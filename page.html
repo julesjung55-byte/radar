@@ -31,7 +31,7 @@ h2{font-size:14px;margin:10px 0 4px}
 .grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .e{position:relative;border:1px solid var(--li);border-radius:12px;padding:8px;text-align:center;font-size:12px;font-weight:600}
 .e img{display:block;height:34px;max-width:100%;object-fit:contain;margin:0 auto 4px}
-table{width:100%;margin:10px 0 4px;border-collapse:collapse;font-size:14px}td{padding:6px 0;border-bottom:1px solid var(--li);text-align:left}td+td{text-align:right}.r small.up{color:var(--up)}
+table{width:100%;margin:10px 0 4px;border-collapse:collapse;font-size:14px}td{padding:6px 0;border-bottom:1px solid var(--li);text-align:left}td+td{text-align:right}.big td a{padding:2px 0}.r small.up{color:var(--up)}
 #opp,.fav{display:block;width:100%;margin-top:10px;border:1px solid var(--li);border-radius:20px;color:var(--fg);padding:10px}
 #retour{display:block;padding:12px 0;font-weight:600}
 [hidden]{display:none!important}
@@ -40,7 +40,7 @@ table{width:100%;margin:10px 0 4px;border-collapse:collapse;font-size:14px}td{pa
 <input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte">
 <main id="vue"></main>
 <script>
-let D, vue={lg:'i',set:null,carte:null,tri:'var'};
+let D, vue={lg:'i',set:null,carte:null,tri:'var',note:'10'};
 const $=i=>document.getElementById(i), eur=n=>n.toFixed(2).replace('.',',')+' €';
 const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 function courbe(h,cl,H){
@@ -83,8 +83,15 @@ function moyennes(c){
 }
 function ebay(c){
   const nom=c.r||c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim()+(c.s?' '+c.s:'');
-  const u='https://www.ebay.fr/sch/i.html?_nkw='+encodeURIComponent('pokemon '+nom+(c.o==='j'?' japonais':''));
-  return `<a href="${u}&LH_Sold=1&LH_Complete=1">Vendues sur eBay</a><a href="${u}">En vente sur eBay</a>`;
+  const base='pokemon '+nom+(c.o==='j'?' japonais':'');
+  const url=q=>'https://www.ebay.fr/sch/i.html?_nkw='+encodeURIComponent(q);
+  const vendues='&LH_Sold=1&LH_Complete=1';
+  const notes=['10','9.5','9','8'].map(n=>`<option${n===vue.note?' selected':''}>${n}</option>`).join('');
+  const societes=['PSA','PCA','CCC','CGC'].filter(s=>!(s==='PSA'&&vue.note==='9.5'));
+  return `<a href="${url(base)}${vendues}">Vendues sur eBay</a><a href="${url(base)}">En vente sur eBay</a>`
+    +`<h2>Cartes gradées</h2><select id="note" aria-label="Note">${notes}</select><table>`
+    +societes.map(s=>{const u=url(base+' '+s+' '+vue.note);return `<tr><td>${s} ${vue.note}</td><td><a href="${u}${vendues}">Vendues</a></td><td><a href="${u}">En vente</a></td></tr>`}).join('')
+    +'</table><p>Recherches eBay : vérifiez la société et la note sur la photo.</p>';
 }
 const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.n)}<small>${esc(c.s||'')}</small>${fragile(c)}${confirmation(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${courbe(c.h,c.c<0?'dn':'up',36)}${etoile(c)}</div>`;
 function detail(c){
@@ -129,7 +136,7 @@ function voir(){
 }
 $('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
 $('q').oninput=()=>{vue.carte=null;voir()};
-$('vue').onchange=e=>{if(e.target.id==='t'){vue.tri=e.target.value;voir()}};
+$('vue').onchange=e=>{const {id,value}=e.target;if(id==='t'){vue.tri=value;voir()}else if(id==='note'){vue.note=value;const y=scrollY;voir();scrollTo(0,y)}};
 let hauteur=0;
 $('vue').onclick=e=>{
   if(e.target.closest('#retour')){
