@@ -458,13 +458,14 @@ function reglages(){
     +`<div class="couronnee">${premium()?couronne:''}<div class="av grand">${tete()}</div></div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
     +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Ce profil reste sur cet iPhone : il n’y a pas de compte en ligne ni de mot de passe.</p>`
     +'<h2>✨ Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
+    +(premium()?'<h2>📈 Alerte sur mes cartes</h2><p>Prévenir quand une carte possédée dépasse son prix d’achat de :</p>'+choix('data-seuil',[['0','Non'],['10','+10 %'],['20','+20 %'],['30','+30 %'],['50','+50 %']],String(seuil))+'<p>Cartes non gradées avec un prix d’achat, avant frais. Après chaque changement de vos cartes, recopiez vos alertes avec le bouton ci-dessous.</p>'+boutonAlertes():'')
     +notifications()
     +`<h2>💶 Frais de revente</h2><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label><p>5 % correspond à un vendeur particulier sur Cardmarket. Mettez la valeur du site où vous vendez.</p>`
     +`<h2>💾 Sauvegarde</h2><p>Tout s’enregistre automatiquement sur cet appareil. Pour ne rien perdre si vous supprimez l’icône ou changez de téléphone, gardez une copie dans iCloud.</p><button class="fav" id="fichier">Enregistrer dans Fichiers (iCloud)</button><label class="fav photo">Restaurer depuis un fichier<input id="depuis" type="file" accept=".txt,text/plain" hidden></label><p>Ou à la main : copiez la sauvegarde et collez-la dans Notes. Elle contient vos cartes, ventes, favoris, prix cibles et votre profil, mais pas vos coordonnées.</p><p>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString('fr-FR'):'Aucune copie faite pour le moment'}.</p><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button><p id="msg" role="status">${avis}</p>`
     +`<h2>ℹ️ L’application</h2><p>CardRise · version ${esc(VERSION.slice(0,6))}<br>Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}<br>Source : fichier public Cardmarket, tendance toutes langues et tous états.<br>Application non officielle, sans lien avec Nintendo ni The Pokémon Company.</p>`;
 }
 let avis='';
-const texteSauvegarde=()=>JSON.stringify({radar:1,miennes,favoris,frais,cibles,ventes,porte,profil:{pseudo:profil.pseudo,avatar:profil.avatar,photo:profil.photo,calme:profil.calme}});
+const texteSauvegarde=()=>JSON.stringify({radar:1,miennes,favoris,frais,cibles,ventes,porte,observes,seuil,profil:{pseudo:profil.pseudo,avatar:profil.avatar,photo:profil.photo,calme:profil.calme}});
 // Date de la dernière copie, affichée dans les réglages
 const derniereCopie=()=>{try{return +localStorage.getItem('sauvele')||0}catch(e){return 0}};
 function sauvee(){
@@ -486,6 +487,12 @@ function restaurer(texte){
   if(d.frais) frais={com:Math.min(90,Math.max(0,+d.frais.com||0)),envoi:Math.max(0,+d.frais.envoi||0)};
   for(const [k,t] of Object.entries(d.cibles||{}))
     if(t&&+t.prix>0) cibles[k]={prix:+t.prix,sens:t.sens==='achat'?'achat':'vente'};
+  for(const [k,l] of Object.entries(d.observes||{}))
+    for(const x of Array.isArray(l)?l:[])
+      if(x&&+x.id&&+x.p>0&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&!(observes[k]||[]).some(y=>y.id===+x.id))
+        (observes[k]=observes[k]||[]).push({id:+x.id,p:+x.p,d:x.d});
+  ecrire('observes',observes);
+  if([0,10,20,30,50].includes(d.seuil)){seuil=d.seuil;ecrire('seuil',String(seuil))}
   for(const v of Array.isArray(d.ventes)?d.ventes:[])
     if(v&&typeof v.nom==='string'&&+v.id&&!ventes.some(x=>x.id===+v.id))
       ventes.push({id:+v.id,k:String(v.k),nom:v.nom,qte:Math.max(1,Math.round(+v.qte)||1),achat:+v.achat||0,prix:+v.prix||0,com:+v.com||0,...lireGrade(v.grade),...(+v.le?{le:+v.le}:{}),envoi:+v.envoi||0,date:String(v.date||'')});
@@ -616,11 +623,25 @@ function comparateur(c){
 const lire=(nom,defaut)=>{try{return JSON.parse(localStorage.getItem(nom))||defaut}catch(e){return defaut}};
 const ecrire=(nom,v)=>{try{localStorage.setItem(nom,JSON.stringify(v))}catch(e){}};
 let cibles=lire('cibles',{}), ventes=lire('ventes',[]);
+// Ventes relevées à la main (eBay, etc.) et seuil d’alerte sur les cartes possédées (0 = désactivé)
+let observes=lire('observes',{}), seuil=+lire('seuil','20');
+const aujourdhui=()=>new Date().toLocaleDateString('sv-SE');
+function observe(c){
+  const k=cle(c), l=[...(observes[k]||[])].sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id);
+  const limite=new Date(Date.now()-90*864e5).toLocaleDateString('sv-SE'), r=l.filter(x=>x.d>=limite);
+  const moy=r.length?r.reduce((t,x)=>t+x.p,0)/r.length:0, d=moy?(c.p/moy-1)*100:0;
+  return '<h2>👀 Mes prix observés</h2>'
+    +(r.length?`<div class="total"><small>Moyenne de ${r.length} vente${r.length>1?'s':''} (90 jours)</small><span class="gros">${eur(moy)}</span><p>Cardmarket : ${eur(c.p)} (${d>0?'+':''}${d.toFixed(0)} % par rapport à votre moyenne)</p></div>`:'<p>Notez les ventes conclues que vous voyez : même carte, même langue, même état, non gradée.</p>')
+    +(l.length?`<table>${l.map(x=>`<tr><td>${x.d.split('-').reverse().join('/')}</td><td>${eur(x.p)}</td><td><button class="fav" data-obsdel="${x.id}" aria-label="Supprimer">✕</button></td></tr>`).join('')}</table>`:'')
+    +`<label>Prix vendu (€)<input id="op" type="text" inputmode="decimal" autocomplete="off"></label><label>Date de la vente<input id="od" type="date" value="${aujourdhui()}" max="${aujourdhui()}"></label><button class="fav" data-obs="${esc(k)}">Noter cette vente</button><p id="om" class="dn" role="status"></p>`;
+}
 for(const v of ventes) if(v.grade&&!v.k.endsWith('#g')) v.k+='#g';
 const atteint=c=>{const t=cibles[cle(c)];return !!t&&(t.sens==='achat'?c.p<=t.prix:c.p>=t.prix)};
 // Liste à coller dans le secret GitHub ALERTES : « carte:prix:a » (achat) ou « :v » (vente)
-const texteAlertes=()=>Object.entries(cibles).map(([k,t])=>`${k}:${t.prix}:${t.sens==='achat'?'a':'v'}`).join(',');
-const boutonAlertes=()=>Object.keys(cibles).length?`<button class="fav" data-alertes>Copier mes alertes (${Object.keys(cibles).length})</button><p>Pour la notification de 8h, collez-les sur GitHub dans un secret nommé ALERTES. Refaites-le après chaque changement.</p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions">Ouvrir les secrets GitHub</a><textarea id="al" rows="2" aria-label="Mes alertes" readonly hidden></textarea><p id="am" role="status"></p>`:'';
+// Cartes possédées non gradées, avec un prix d’achat : prix à partir duquel prévenir
+const seuilsGain=()=>!premium()||!seuil?[]:Object.entries(miennes).filter(([k,m])=>!k.endsWith('#g')&&!m.grade&&m.achat>0).map(([k,m])=>[k,Math.round(m.achat*(1+seuil/100)*100)/100]);
+const texteAlertes=()=>[...Object.entries(cibles).map(([k,t])=>`${k}:${t.prix}:${t.sens==='achat'?'a':'v'}`),...seuilsGain().filter(([k])=>cibles[k]?.sens!=='vente').map(([k,p])=>`${k}:${p}:v`)].join(',');
+const boutonAlertes=()=>texteAlertes()?`<button class="fav" data-alertes>Copier mes alertes (${texteAlertes().split(',').length})</button><p>Pour la notification de 8h, collez-les sur GitHub dans un secret nommé ALERTES. Refaites-le après chaque changement.</p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions">Ouvrir les secrets GitHub</a><textarea id="al" rows="2" aria-label="Mes alertes" readonly hidden></textarea><p id="am" role="status"></p>`:'';
 function cible(c){
   const k=esc(cle(c)), t=cibles[cle(c)];
   const etat=t?`<div class="avis"><span>${t.sens==='achat'?'Acheter à':'Vendre à'}</span><span class="up">${eur(t.prix)}</span></div><p class="${atteint(c)?'up':'mu'}">${atteint(c)?'🔔 Prix atteint : '+eur(c.p)+'.':'En attente : prix actuel '+eur(c.p)+'.'}</p>`:`<p>Prix actuel : ${eur(c.p)}. Touchez un prix à suivre.</p>`;
@@ -687,8 +708,8 @@ function detail(c){
   const choix=`<nav>${[[k,'Non gradée'],[k+'#g','Gradée']].map(([v,n])=>`<button data-copie="${v}" class="${(v!==k)===gr?'on':''}">${n}${miennes[v]?' ✔︎':''}</button>`).join('')}</nav>`;
   const contenu=vue.onglet==='col'?(premium()?choix+fiche(x)+vendre(x):offre())
     :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos favoris. Elle apparaît en haut de l’accueil.':'Cette carte n’est pas dans vos favoris.'}</p><button class="fav${voulu?' on':''}" data-f="${esc(k)}">${icone(I.coeur)}${voulu?'Retirer de mes favoris':'Ajouter à mes favoris'}</button>`
-    :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${cible(c)}${ebay(c)}`
-    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${veille(c)}${confirmation(c)}${fragile(c)}${periodes()}${surPeriode(c)}${cible(c)}${ebay(c)}`;
+    :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${cible(c)}${observe(c)}${ebay(c)}`
+    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${veille(c)}${confirmation(c)}${fragile(c)}${periodes()}${surPeriode(c)}${cible(c)}${observe(c)}${ebay(c)}`;
   const autre=D.cartes.findIndex(x=>x!==c&&x.id===c.id);
   const versions=autre<0?'':`<nav>${[c,D.cartes[autre]].sort((a,b)=>holo(a)-holo(b)).map(x=>`<button data-version="${D.cartes.indexOf(x)}" class="${x===c?'on':''}">${holo(x)?'Holo / reverse':'Normale'} · ${eur(x.p)}</button>`).join('')}</nav>`;
   return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur${voulu?' on':''}" data-f="${esc(k)}" aria-label="Favori" aria-pressed="${voulu}">${icone(I.coeur)}</button></div><p>${esc([c.num&&'n° '+c.num,c.s].filter(Boolean).join(' · '))}</p>`
@@ -701,6 +722,19 @@ function rail(titre,l){
 const TRANCHES=[['Tous les prix',0,Infinity],['30 à 70 €',30,70],['70 à 100 €',70,100],['100 à 500 €',100,500],['500 € et +',500,Infinity]];
 const dansTranche=c=>{const [,min,max]=TRANCHES[vue.px||0];return c.p>=min&&c.p<max};
 const tranches=()=>`<details class="filtre"><summary aria-label="Filtrer par prix">${icone('M3 5h18l-7 8v6l-4-2v-4z')}${vue.px?TRANCHES[vue.px][0]:''}</summary><div class="tranches">${TRANCHES.map(([n],i)=>`<button data-px="${i}" class="${(vue.px||0)===i?'on':''}" aria-pressed="${(vue.px||0)===i}">${n}</button>`).join('')}</div></details>`;
+// Évolution depuis la veille, seulement si les deux derniers jours ont un relevé
+function deHier(c){
+  const l=releves(c.h), a=l.at(-1), b=l.at(-2);
+  return !c.instable&&a&&b&&a.i===D.jours.length-1&&a.i-b.i===1?(a.p/b.p-1)*100:0;
+}
+function classement(l){
+  if(vue.top!=='hier') return rail('🚀 Plus fortes hausses',l.filter(c=>c.ok&&c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
+    +rail('📉 Plus fortes baisses',l.filter(c=>c.ok&&c.c<0).sort((a,b)=>a.c-b.c).slice(0,20));
+  const h=l.map(c=>[c,deHier(c)]);
+  const bande=(titre,x)=>`<h2>${titre}</h2>`+(x.length?`<div class="rail">${x.slice(0,20).map(([c,d])=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}${Math.round(c.p)} €<br><span class="${d<0?'dn':'up'}">${d>0?'+':''}${d.toFixed(1).replace('.',',')} %</span></div>`).join('')}</div>`:'<p>Aucune depuis hier.</p>');
+  return bande('🚀 Hausses depuis hier',h.filter(x=>x[1]>=.05).sort((a,b)=>b[1]-a[1]))
+    +bande('📉 Baisses depuis hier',h.filter(x=>x[1]<=-.05).sort((a,b)=>a[1]-b[1]));
+}
 function accueil(){
   const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok&&assezChere(c)&&dansTranche(c));
   const nb={};
@@ -713,8 +747,8 @@ function accueil(){
   return (prets.length?rail('🔔 Prix cible atteint',prets):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
-    +rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
-    +rail('📉 Plus fortes baisses',l.filter(c=>c.c<0).sort((a,b)=>a.c-b.c).slice(0,20))
+    +`<div class="duo">${[['mois','Sur 1 mois'],['hier','Depuis hier']].map(([v,n])=>`<button class="fav${v===(vue.top||'mois')?' on':''}" data-top="${v}">${n}</button>`).join('')}</div>`
+    +classement(D.cartes.filter(c=>c.o===vue.lg&&assezChere(c)&&dansTranche(c)))
     +(premium()?`<div class="perso">${resume()}${mes.length?rail('💼 Mes cartes',mes):''}</div>`:`<div class="perso"><button id="coll">${couronne} Porte-monnaie · Premium</button></div>`)
     +'<h2>Extensions</h2><input id="qx" type="search" placeholder="Chercher une extension" aria-label="Chercher une extension"><p id="qx0" hidden>Aucune extension trouvée.</p>'+groupes(ext,nb)
     +(autres?`<div class="grille"><div class="e" data-x="?">Extension inconnue<p>${autres} carte${autres>1?'s':''}</p></div></div>`:'')
@@ -942,6 +976,18 @@ $('vue').onclick=e=>{
   if(o){vue.onglet=o.dataset.o;const y=scrollY;voir();scrollTo(0,y);return}
   if(va){glisser(+va.dataset.va);return}
   const redessiner=()=>{const y=scrollY;voir();scrollTo(0,y)};
+  const tp=e.target.closest('[data-top]');
+  if(tp){vue.top=tp.dataset.top;redessiner();return}
+  const sl=e.target.closest('[data-seuil]');
+  if(sl){seuil=+sl.dataset.seuil;try{localStorage.setItem('seuil',JSON.stringify(String(seuil)))}catch(x){}redessiner();return}
+  const ob=e.target.closest('[data-obs]');
+  if(ob){
+    const p=nombre($('op').value), d=$('od').value;
+    if(!(p>0)||!d){$('om').textContent='Écrivez le prix et la date de la vente.';return}
+    (observes[ob.dataset.obs]=observes[ob.dataset.obs]||[]).push({id:Date.now(),p,d});ecrire('observes',observes);redessiner();return;
+  }
+  const od=e.target.closest('[data-obsdel]');
+  if(od){for(const k in observes) observes[k]=observes[k].filter(x=>x.id!==+od.dataset.obsdel);ecrire('observes',observes);redessiner();return}
   const tc=e.target.closest('[data-cible]');
   if(tc){
     const c=D.cartes[vue.carte], x=nombre(tc.dataset.prix||$('cb').value);
