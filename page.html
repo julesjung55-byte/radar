@@ -113,16 +113,17 @@ svg.g{display:block;height:110px;margin-top:10px}
 .filtre .tranches{position:absolute;left:0;right:0;top:100%;z-index:20;margin:6px 0 0;padding:10px;background:var(--bg);border:1px solid var(--li);border-radius:18px;box-shadow:0 10px 30px #000c}
 header{gap:10px}header h1{flex:1;min-width:0;font-size:24px}.logo{width:44px;height:44px;flex:none;border-radius:11px}
 .releve{text-align:center;color:var(--mu);font-size:12px;margin:20px 0 8px}
-#reg{flex:none;position:relative;width:46px;height:46px;padding:0;border-radius:50%;background:var(--su);border:2px solid var(--ac)}
-.av{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:22px;border-radius:50%;overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
-#reg .roue{position:absolute;right:-5px;bottom:-5px;font-size:15px}
+#reg{flex:none;position:relative;width:34px;height:34px;padding:0;border-radius:50%;background:var(--su);border:2px solid var(--ac)}
+.av{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:17px;border-radius:50%;overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}
+#reg .roue{position:absolute;right:-5px;bottom:-5px;font-size:12px}
+#nom{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--mu)}#nom:empty{display:none}
 .av.grand{width:96px;height:96px;margin:0 auto 12px;font-size:52px;background:var(--su);border:2px solid var(--ac)}
 .avatars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.avatars button{font-size:24px;padding:8px 0;border-radius:14px;background:var(--su);border:1.5px solid transparent}.avatars button.on{border-color:var(--ac)}
 label.photo{display:block;box-sizing:border-box;width:100%;text-align:center;margin:10px 0}
 .duo .fav.on{border:1.5px solid var(--ac);color:var(--ac);background:var(--su)}#zf:empty{display:none}
 .calme .img::after{display:none}
 </style>
-<header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
+<header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><div id="zf"></div></div>
 <main id="vue"></main>
 <script>
@@ -269,6 +270,7 @@ try{profil={...profil,...JSON.parse(localStorage.getItem('profil'))}}catch(e){}
 const tete=()=>profil.photo?`<img src="${esc(profil.photo)}" alt="">`:esc(profil.avatar);
 function appliquerProfil(){
   $('reg').innerHTML=`<span class="av">${tete()}</span><span class="roue">⚙️</span>`;
+  $('nom').textContent=profil.pseudo;
   document.body.classList.toggle('calme',!!profil.calme);
 }
 function garderProfil(){
