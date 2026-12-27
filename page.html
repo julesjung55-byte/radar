@@ -278,9 +278,40 @@ function garderProfil(){
   try{localStorage.setItem('profil',JSON.stringify(profil))}catch(e){}
   appliquerProfil();
 }
+// Verrou par Face ID ou code du téléphone : il cache l’onglet, il ne chiffre pas les données
+let ongletReg='regl', ouvert=false, erreurVerrou='';
+const alea=n=>crypto.getRandomValues(new Uint8Array(n));
+async function deverrouiller(recreer){
+  erreurVerrou='';
+  try{
+    if(!window.PublicKeyCredential) throw 0;
+    let id=null;
+    try{id=localStorage.getItem('verrou')}catch(e){}
+    if(id&&!recreer){
+      await navigator.credentials.get({publicKey:{challenge:alea(32),allowCredentials:[{type:'public-key',id:Uint8Array.from(atob(id),x=>x.charCodeAt(0))}],userVerification:'required'}});
+    }else{
+      const cred=await navigator.credentials.create({publicKey:{challenge:alea(32),rp:{name:'CardRise'},user:{id:alea(16),name:'CardRise',displayName:'CardRise'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'}}});
+      localStorage.setItem('verrou',btoa(String.fromCharCode(...new Uint8Array(cred.rawId))));
+    }
+    ouvert=true;
+  }catch(e){erreurVerrou='Déverrouillage annulé ou impossible sur cet appareil.'}
+  if(vue.set==='%'&&vue.carte==null) voir();
+}
+function infos(){
+  if(!ouvert) return `<div class="avis">🔒 Informations protégées</div><button class="fav" data-ouvrir="">Déverrouiller</button><p>Face ID ou le code de votre iPhone. La première fois, l’iPhone propose de créer une clé d’accès « CardRise » : acceptez.</p><p class="dn" role="status">${erreurVerrou}</p>${erreurVerrou?'<button class="fav" data-ouvrir="neuf">Recréer le verrou</button>':''}`;
+  const ligneInfo=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`, table=(titre,l)=>`<h2>${titre}</h2>`+(l.length?`<table>${l.join('')}</table>`:'<p>Rien pour l’instant.</p>');
+  return table('👤 Profil',[ligneInfo('Pseudo',esc(profil.pseudo||'—')),ligneInfo('Image',profil.photo?'Photo personnelle':esc(profil.avatar))])
+    +table('💼 Mes cartes',Object.values(miennes).map(m=>ligneInfo(esc(m.nom)+(m.grade?' · '+esc(texteGrade(m.grade)):''),`${m.qte} × ${m.achat?eur(m.achat):'prix non saisi'}`)))
+    +table('🔔 Prix cibles',Object.entries(cibles).map(([k,t])=>{const c=D.cartes.find(x=>cle(x)===k.replace('#g',''));return ligneInfo(c?esc(titre(c)):esc(k),(t.sens==='achat'?'Acheter à ':'Vendre à ')+eur(t.prix))}))
+    +table('💰 Mes ventes',ventes.map(v=>ligneInfo(esc(v.nom)+' · '+esc(v.date),`${v.qte} × ${eur(v.prix)}`)))
+    +table('💶 Mes frais',[ligneInfo('Commission',frais.com+' %'),ligneInfo('Envoi par carte',eur(frais.envoi))])
+    +'<button class="fav" data-fermer="">Verrouiller</button><p>Ce verrou cache cet onglet seulement. Le porte-monnaie et les fiches des cartes restent visibles sans code.</p>';
+}
 function reglages(){
+  const onglets=`<nav>${[['regl','Réglages'],['infos','🔒 Mes infos']].map(([v,n])=>`<button data-onglet-reg="${v}" class="${v===ongletReg?'on':''}">${n}</button>`).join('')}</nav>`;
+  if(ongletReg==='infos') return onglets+infos();
   const choix=(attr,l,actif)=>`<div class="duo">${l.map(([v,n])=>`<button class="fav${v===actif?' on':''}" ${attr}="${v}">${n}</button>`).join('')}</div>`;
-  return '<h2>👤 Mon compte</h2>'
+  return onglets+'<h2>👤 Mon compte</h2>'
     +`<div class="av grand">${tete()}</div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
     +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Ce profil reste sur cet iPhone : il n’y a pas de compte en ligne ni de mot de passe.</p>`
     +'<h2>✨ Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
@@ -539,6 +570,7 @@ function liste(){
     +(l.length>400?`<p>400 cartes affichées sur ${l.length}. Précisez la recherche.</p>`:'');
 }
 function voir(){
+  if(vue.set!=='%'||vue.carte!=null) ouvert=false;
   // l’icône de filtre n’a de sens que sur l’accueil et les listes
   $('zf').innerHTML=vue.carte==null&&($('q').value||vue.set!=='$'&&vue.set!=='%')?tranches():'';
   if(!D)return;
@@ -560,7 +592,7 @@ $('vue').addEventListener('change',e=>{
   ecrire('etatmin',+e.target.value);const y=scrollY;voir();scrollTo(0,y);
 });
 $('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
-$('reg').onclick=()=>{if(!D)return;avis='';vue.set='%';vue.carte=null;$('q').value='';chargerTout();voir();scrollTo(0,0)};
+$('reg').onclick=()=>{if(!D)return;avis='';ongletReg='regl';ouvert=false;erreurVerrou='';vue.set='%';vue.carte=null;$('q').value='';chargerTout();voir();scrollTo(0,0)};
 $('vue').addEventListener('click',e=>{
   const a=e.target.closest('[data-avatar]'), c=e.target.closest('[data-calme]');
   if(a){profil.avatar=a.dataset.avatar;profil.photo=''}
@@ -580,6 +612,14 @@ $('vue').addEventListener('change',e=>{
   };
   img.src=url;
 });
+$('vue').addEventListener('click',e=>{
+  const o=e.target.closest('[data-onglet-reg]'), v=e.target.closest('[data-ouvrir]');
+  if(o){ongletReg=o.dataset.ongletReg;ouvert=false;erreurVerrou='';voir()}
+  else if(v) deverrouiller(v.dataset.ouvrir==='neuf');
+  else if(e.target.closest('[data-fermer]')){ouvert=false;voir()}
+});
+// on reverrouille dès que l’application passe en arrière-plan
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ouvert){ouvert=false;if(vue.set==='%')voir()}});
 appliquerProfil();
 $('vue').oninput=e=>{
   const id=e.target.id;
