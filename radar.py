@@ -213,3 +213,5 @@ if not deja:
     else:
         texte = f"Collecte du {jour} OK ({len(jours)} jour(s)). Alertes après 10 jours."
     notifier("Radar", texte[:3500])
+# Logo affiché sur l’écran d’accueil
+(site / "icone.png").write_bytes(pathlib.Path("icone.png").read_bytes())
