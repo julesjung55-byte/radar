@@ -33,6 +33,7 @@ h2{font-size:14px;margin:10px 0 4px}h3{font-size:15px;margin:18px 0 8px;padding-
 .e img{display:block;height:34px;max-width:100%;object-fit:contain;margin:0 auto 4px}
 .tete{display:flex;justify-content:space-between;align-items:center}.coeur{flex:none;font-size:30px;color:var(--fg)}.nav{display:flex}.gd{border:0;padding-top:12px}
 table{width:100%;margin:10px 0 4px;border-collapse:collapse;font-size:14px}td{padding:6px 0;border-bottom:1px solid var(--li);text-align:left}td+td{text-align:right}.big td a{padding:2px 0}.r small.up{color:var(--up)}
+textarea{box-sizing:border-box;width:100%;margin-top:10px;padding:12px;border-radius:14px;border:0;background:var(--su);color:var(--fg);font-size:16px}
 label{display:block;margin:8px 0;font-size:14px;text-align:left}#opp,#coll,.fav{display:block;width:100%;margin-top:10px;border:1px solid var(--li);border-radius:20px;color:var(--fg);padding:10px}
 #retour{display:block;padding:12px 0;font-weight:600}
 [hidden]{display:none!important}
@@ -174,7 +175,26 @@ function collection(){
     +l.map(ligne).join('')
     +absentes.map(k=>`<p>${esc(miennes[k].nom)} : prix introuvable pour le moment.</p><button class="fav" data-del="${esc(k)}">Retirer</button>`).join('')
     +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Cherchez son nom, touchez-la, puis « Je la possède ».</p>'
-    +`<h2>Mes frais de revente</h2><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label><p>5 % correspond à un vendeur particulier sur Cardmarket. Mettez la valeur du site où vous vendez.</p>`;
+    +`<h2>Mes frais de revente</h2><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label><p>5 % correspond à un vendeur particulier sur Cardmarket. Mettez la valeur du site où vous vendez.</p>`
+    +`<h2>Sauvegarde</h2><p>Vos cartes sont enregistrées seulement sur cet appareil. Copiez la sauvegarde et collez-la dans Notes.</p><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button><p id="msg" role="status">${avis}</p>`;
+}
+let avis='';
+const texteSauvegarde=()=>JSON.stringify({radar:1,miennes,favoris,frais});
+// Ajoute les cartes sauvegardées sans effacer les autres
+function restaurer(texte){
+  let d;
+  try{d=JSON.parse(texte.trim().replace(/[“”]/g,'"'))}catch(e){return null}
+  if(!d||d.radar!==1||typeof d.miennes!=='object') return null;
+  let n=0;
+  for(const [k,m] of Object.entries(d.miennes||{})){
+    if(!m||typeof m.nom!=='string') continue;
+    miennes[k]={nom:m.nom,achat:Math.max(0,+m.achat||0),qte:Math.max(1,Math.round(+m.qte)||1)};n++;
+  }
+  if(Array.isArray(d.favoris)) favoris=[...new Set([...favoris,...d.favoris.filter(x=>typeof x==='string')])];
+  if(d.frais) frais={com:Math.min(90,Math.max(0,+d.frais.com||0)),envoi:Math.max(0,+d.frais.envoi||0)};
+  garder();
+  try{localStorage.setItem('favoris',JSON.stringify(favoris));localStorage.setItem('frais',JSON.stringify(frais))}catch(e){}
+  return n;
 }
 // Résumé de la collection en haut de l’accueil
 function resume(){
@@ -343,8 +363,20 @@ $('vue').onclick=e=>{
     garder();const y=scrollY;voir();scrollTo(0,y);return;
   }
   if(del){delete miennes[del.dataset.del];garder();const y=scrollY;voir();scrollTo(0,y);return}
-  if(e.target.closest('#coll')){vue.set='$';chargerTout();voir();scrollTo(0,0);return}
+  if(e.target.closest('#coll')){avis='';vue.set='$';chargerTout();voir();scrollTo(0,0);return}
   if(e.target.closest('#ajout')){$('q').focus();return}
+  if(e.target.closest('#copier')){
+    const t=texteSauvegarde(), echec=()=>{$('sauv').value=t;$('sauv').select();$('msg').textContent='Copie automatique impossible : copiez le texte ci-dessus.'};
+    if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>$('msg').textContent='✓ Copiée. Collez-la maintenant dans Notes.',echec); else echec();
+    return;
+  }
+  if(e.target.closest('#restaurer')){
+    const n=restaurer($('sauv').value);
+    if(n==null){$('msg').textContent='Sauvegarde non reconnue : collez le texte en entier.';return}
+    avis=`✓ ${n} carte${n>1?'s':''} restaurée${n>1?'s':''}.`;
+    chargerTout();const y=scrollY;voir();scrollTo(0,y);
+    return;
+  }
   if(e.target.closest('#opp')){vue.set='!';voir();scrollTo(0,0);return}
   const x=e.target.closest('[data-x]'), c=e.target.closest('[data-c]');
   if(x){vue.set=x.dataset.x;vue.tri='num';chargerTout();voir();scrollTo(0,0)}
