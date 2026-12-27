@@ -316,18 +316,11 @@ function liste(){
     .sort((a,b)=>vue.tri==='haut'?b.p-a.p:vue.tri==='bas'?a.p-b.p:vue.tri==='num'?String(a.num||'').localeCompare(String(b.num||''),'fr',{numeric:true})||holo(a)-holo(b):hausse(b)-hausse(a)||b.p-a.p);
   l=uneFois(l);
   const entete=q?'Résultats':vue.set==='!'?'🎯 Opportunités':vue.set==='?'?'Extension inconnue':D.extensions[vue.set].n;
-  const options=[['var','📈 Hausse'],['bas','Moins chères'],['haut','Plus chères'],['num','Collection de base']]
+  const options=[['var','📈 Hausse'],['bas','Moins chères'],['haut','Plus chères'],['num','Par numéro']]
     .map(([v,n])=>`<button data-tri="${v}" class="${v===vue.tri?'on':''}">${n}</button>`).join('');
   const cases=x=>`<div class="grille">${x.map(tuile).join('')}</div>`;
   const vues=l.slice(0,400);
-  let contenu=cases(vues);
-  // Ordre de la collection : la base, puis les cartes au-delà du numéro officiel
-  const total=!q&&D.extensions[vue.set]&&+D.extensions[vue.set].t;
-  if(vue.tri==='num'&&total){
-    const deBase=c=>/^\d+$/.test(c.num||'')&&+c.num<=total;
-    const base=vues.filter(deBase), plus=vues.filter(c=>!deBase(c));
-    contenu=(base.length?`<h3>Collection de base (1 à ${total})</h3>${cases(base)}`:'')+(plus.length?`<h3>Cartes secrètes et spéciales</h3>${cases(plus)}`:'');
-  }
+  const contenu=cases(vues);
   return `<h2>${esc(entete)}</h2>${vue.set==='!'&&!q?'<p>Hausses au-dessus de vos seuils, confirmées par la moyenne 7 jours et non fragiles. Ce n’est pas une garantie de gain.</p>':''}<div class="tris">${options}</div>`
     +(etat?`<p>${etat}</p>`:'')+(l.length?contenu:etat?'':'<p>Aucune carte trouvée.</p>')
     +(l.length>400?`<p>400 cartes affichées sur ${l.length}. Précisez la recherche.</p>`:'');
