@@ -29,12 +29,35 @@ def huit_heures(maintenant):
     huit = maintenant.replace(hour=8, minute=0, second=0, microsecond=0)
     return int(huit.timestamp()) if (huit - maintenant).total_seconds() > 60 else None
 
+def en_baisse(p, m):
+    """Même règle que enBaisse() dans page.html : m = [mini, moyenne 1 j, 7 j, 30 j]."""
+    _, _, a7, a30 = m or [None] * 4
+    return bool(p >= 30 and a30 and p <= a30 * 0.9 and not (a7 and abs(p / a7 - 1) > 0.35))
+
+def baisses_favoris(liste, prix, moyennes, nom):
+    """Favoris « carte:0:s » (Premium+) au moins 10 % sous leur moyenne 30 jours."""
+    lignes = []
+    for morceau in (liste or "").split(","):
+        try:
+            carte, _, sens = morceau.strip().split(":")
+            holo = carte.endswith("h")
+            ident = str(int(carte.rstrip("h")))
+        except ValueError:
+            continue
+        cle = ident + "|" + (" (holo/reverse)" if holo else "")
+        p = prix.get(cle)
+        if sens == "s" and p and en_baisse(p, moyennes.get(cle)):
+            lignes.append(f"{nom(ident)}{' (holo/reverse)' if holo else ''} : {p:.2f} € (moyenne 30 j {moyennes[cle][3]:.2f} €)")
+    return lignes
+
 def alertes_atteintes(liste, prix, nom):
     """Lignes à notifier pour la liste « carte:prix:a|v » copiée depuis l'application."""
     lignes = []
     for morceau in (liste or "").split(","):
         try:
             carte, seuil_voulu, sens = morceau.strip().split(":")
+            if sens == "s":
+                continue
             seuil_voulu = float(seuil_voulu)
             holo = carte.endswith("h")
             ident = str(int(carte.rstrip("h")))
@@ -267,6 +290,9 @@ if not deja:
     atteintes = alertes_atteintes(os.environ.get("ALERTES"), prix, nom_carte)
     if atteintes:
         notifier("CardRise : prix atteint", "\n".join(atteintes)[:3500])
+    bons = baisses_favoris(os.environ.get("ALERTES"), prix, moyennes, nom_carte)
+    if bons:
+        notifier("CardRise : carte en baisse de 10 %", "\n".join(bons)[:3500])
 # Logo affiché sur l’écran d’accueil
 for nom_fichier in ("icone.png", "sw.js", "manifest.json"):
     (site / nom_fichier).write_bytes(pathlib.Path(nom_fichier).read_bytes())

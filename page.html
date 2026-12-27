@@ -136,6 +136,7 @@ nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .voile{position:relative}.flou{filter:blur(7px);-webkit-filter:blur(7px);opacity:.75;pointer-events:none;user-select:none;-webkit-user-select:none}.voile .dessus{position:absolute;left:8px;right:8px;top:36px}
 #rq{margin:10px 0}#rr button.fav{display:block;width:100%;text-align:left;margin:0 0 8px}
 .duo.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.duo.trio button{width:100%;min-width:0;margin:0}
+.cour.diam{filter:drop-shadow(0 0 5px #9fd4ffaa)}h2 .cour.diam{position:static;width:24px;height:20px;vertical-align:-3px;transform:none}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
@@ -288,13 +289,16 @@ const AVATARS=['👤','🦊','🐺','🦁','🔥','⚡','🌙','💎','🚀','�
 let profil={pseudo:'',avatar:'👤',photo:'',calme:false,premium:true};
 try{profil={...profil,...JSON.parse(localStorage.getItem('profil'))}}catch(e){}
 const premium=()=>profil.premium!==false;
+const plus=()=>premium()&&profil.plus!==false;
 const couronne='<svg class="cour" viewBox="0 0 24 18" aria-label="Premium"><path d="M2 16 1 3l6 5 5-7 5 7 6-5-1 13z"/></svg>';
+const couronneP='<svg class="cour diam" viewBox="0 0 32 26" aria-label="Premium+"><path fill="#7b8cff" d="M3 8l7 6 6-10v18H6z"/><path fill="#c77dff" d="M29 8l-7 6-6-10v18h10z"/><path fill="#ff6fb5" d="M10 14l6-10 6 10-6 8z"/><path fill="#9fd4ff" d="M16 4l-2 10 2 8 2-8z"/><path fill="#5a6bff" d="M6 22h20v3H6z"/><path fill="#9fd4ff" d="M3 4l3 3.500L3 11 0 7.500zM29 4l3 3.500-3 3.500-3-3.500zM16 0l3 3.500L16 7l-3-3.500z"/><path fill="#ff9fd0" d="M16 14.500l2.500 3-2.500 3-2.500-3z"/></svg>';
+const offrePlus=()=>`<div class="total offre plus">${couronneP}<b>CardRise Premium+</b><p>Tout le Premium, plus la notification quand un de vos favoris baisse de 10 %.</p><span class="gros">3,99 € / mois</span><p>Bientôt disponible : aucun paiement n’est possible pour le moment.</p></div>`;
 const offre=()=>`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Porte-monnaie, collection, alertes de prix, achats et ventes et bilan.</p><span class="gros">1,99 € / mois</span><p>Bientôt disponible : aucun paiement n’est possible pour le moment. Vos cartes enregistrées sont conservées.</p></div>`;
 // Contenu flouté d’exemple : aucune vraie donnée n’est affichée derrière le cadenas
 const floute=()=>`<div class="voile"><div class="flou" aria-hidden="true">${[['Carte Exemple','120,00 €'],['Autre carte','64,50 €'],['Troisième carte','38,00 €'],['Achat récent','15,00 €'],['Bénéfice du mois','+45,00 €'],['Dernière vente','72,00 €']].map(([a,b])=>`<div class="mc"><b>${a}</b><p>${b}</p></div>`).join('')}</div><div class="dessus">${offre()}</div></div>`;
 const tete=()=>profil.photo?`<img src="${esc(profil.photo)}" alt="">`:esc(profil.avatar);
 function appliquerProfil(){
-  $('reg').innerHTML=`${premium()?couronne:''}<span class="av">${tete()}</span><span class="roue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.5M12 18.500V22M2 12h3.500M18.500 12H22M4.900 4.900l2.500 2.500M16.600 16.600l2.500 2.500M19.100 4.900l-2.500 2.500M7.400 16.600l-2.500 2.500"/></svg></span>`;
+  $('reg').innerHTML=`${plus()?couronneP:premium()?couronne:''}<span class="av">${tete()}</span><span class="roue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.5M12 18.500V22M2 12h3.500M18.500 12H22M4.900 4.900l2.500 2.500M16.600 16.600l2.500 2.500M19.100 4.900l-2.500 2.500M7.400 16.600l-2.500 2.500"/></svg></span>`;
   $('nom').textContent=profil.pseudo;
   document.body.classList.toggle('calme',!!profil.calme);
 }
@@ -465,8 +469,8 @@ function reglages(){
     const ferme=!premium()&&['alertes','coll','recent'].includes(v);
     const texte=v==='prem'?couronne+' Premium':ferme?`${couronne}<span>🔒 ${n.slice(n.indexOf(' ')+1)}</span><small>1,99 € / mois</small>`:n;
     return `<button data-onglet-reg="${v}" class="${v===ongletReg?'on':''}${ferme?' ferme':''}">${texte}</button>`}).join('')}</nav>`;
-  if(ongletReg==='prem') return onglets+(premium()?`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Activé : aperçu gratuit. Porte-monnaie, collection, alertes de prix, achats et ventes et bilan sont ouverts.</p></div>`:offre())
-    +`<div class="duo">${[['1','Premium'],['0','Version gratuite']].map(([v,n])=>`<button class="fav${v===(premium()?'1':'0')?' on':''}" data-premium="${v}">${n}</button>`).join('')}</div><p>Bouton d’essai, pour comparer les deux versions. Aucun paiement n’est possible pour le moment.</p>`;
+  if(ongletReg==='prem') return onglets+(premium()?`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Activé : aperçu gratuit. Porte-monnaie, collection, alertes de prix, achats et ventes et bilan sont ouverts.</p></div>`:offre())+offrePlus()
+    +`<div class="duo">${[['2','Premium+'],['1','Premium'],['0','Gratuite']].map(([v,n])=>`<button class="fav${v===(plus()?'2':premium()?'1':'0')?' on':''}" data-premium="${v}">${n}</button>`).join('')}</div><p>Bouton d’essai, pour comparer les deux versions. Aucun paiement n’est possible pour le moment.</p>`;
   if(['alertes','coll','recent'].includes(ongletReg)&&!premium()) return onglets+floute();
   if(ongletReg==='infos') return onglets+infos();
   if(ongletReg==='alertes') return onglets+mesAlertes();
@@ -474,7 +478,7 @@ function reglages(){
   if(ongletReg==='recent') return onglets+recents();
   const choix=(attr,l,actif)=>`<div class="duo">${l.map(([v,n])=>`<button class="fav${v===actif?' on':''}" ${attr}="${v}">${n}</button>`).join('')}</div>`;
   return onglets+'<h2>👤 Mon compte</h2>'
-    +`<div class="couronnee">${premium()?couronne:''}<div class="av grand">${tete()}</div></div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
+    +`<div class="couronnee">${plus()?couronneP:premium()?couronne:''}<div class="av grand">${tete()}</div></div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
     +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Ce profil reste sur cet iPhone : il n’y a pas de compte en ligne ni de mot de passe.</p>`
     +'<h2>✨ Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
     +(premium()?'<h2>📈 Alerte sur mes cartes</h2><p>Prévenir quand une carte possédée dépasse son prix d’achat de :</p>'+choix('data-seuil',[['0','Non'],['10','+10 %'],['20','+20 %'],['30','+30 %'],['50','+50 %']],String(seuil))+'<p>Cartes non gradées avec un prix d’achat, avant frais. Après chaque changement de vos cartes, recopiez vos alertes avec le bouton ci-dessous.</p>'+boutonAlertes():'')
@@ -553,6 +557,16 @@ function noteFiabilite(c){
   if(!f) return '';
   const [icone_,titre_,texte]={solide:['🔵','Prix solide','Il a évolué récemment et reste proche de la moyenne 7 jours.'],verif:['🟣','Prix à vérifier','Comparez avec des ventes conclues avant d’acheter.'],douteux:['🔴','Prix douteux','Instable ou loin de la moyenne 7 jours.']}[f];
   return `<p><b class="${f==='douteux'?'dn':f==='solide'?'up':''}">${icone_} ${titre_}</b><br><small>${texte} Indice, pas une garantie.</small></p>`;
+}
+// Alerte de baisse (Premium+) : au moins 10 % sous la moyenne 30 jours. Elle informe, sans conseiller d’acheter.
+// La même règle est recopiée dans radar.py pour la notification.
+const enBaisse=c=>{const [,,a7,a30]=c.m||[];return assezChere(c)&&!!a30&&c.p<=a30*0.9&&!(a7&&Math.abs(c.p/a7-1)>0.35)};
+function alerteBaisse(c){
+  if(c.gr||c.hors||sansCourbe(c)) return '';
+  if(!plus()) return `<h2>${couronneP} Alerte baisse</h2><div class="total offre plus">${couronneP}<b>🔒 CardRise Premium+</b><p>Soyez prévenu quand un de vos favoris baisse de 10 %.</p><span class="gros">3,99 € / mois</span></div>`;
+  const a30=c.m&&c.m[3];
+  const texte=!a30||!assezChere(c)?'Pas assez de données pour cette carte.':enBaisse(c)?`<b class="dn">📉 Carte en baisse de ${Math.round((1-c.p/a30)*100)} %</b> sous sa moyenne 30 jours (${eur(a30)}).`:`Pas de baisse de 10 % sous la moyenne 30 jours (${eur(a30)}).`;
+  return `<h2>${couronneP} Alerte baisse</h2><p>${texte}</p><p><small>Information sur les prix Cardmarket, pas un conseil d’achat : une carte peut continuer de baisser. Mettez-la en ♥ pour être prévenu.</small></p>`;
 }
 function confirmation(c){
   const a=c.h[D.jours.indexOf(D.depuis)], m7=c.m&&c.m[2];
@@ -673,7 +687,7 @@ const atteint=c=>{const t=cibles[cle(c)];return !!t&&(t.sens==='achat'?c.p<=t.pr
 // Liste à coller dans le secret GitHub ALERTES : « carte:prix:a » (achat) ou « :v » (vente)
 // Cartes possédées non gradées, avec un prix d’achat : prix à partir duquel prévenir
 const seuilsGain=()=>!premium()||!seuil?[]:Object.entries(miennes).filter(([k,m])=>!k.endsWith('#g')&&!m.grade&&m.achat>0).map(([k,m])=>[k,Math.round(m.achat*(1+seuil/100)*100)/100]);
-const texteAlertes=()=>!premium()?'':[...Object.entries(cibles).map(([k,t])=>`${k}:${t.prix}:${t.sens==='achat'?'a':'v'}`),...seuilsGain().filter(([k])=>cibles[k]?.sens!=='vente').map(([k,p])=>`${k}:${p}:v`)].join(',');
+const texteAlertes=()=>!premium()?'':[...Object.entries(cibles).map(([k,t])=>`${k}:${t.prix}:${t.sens==='achat'?'a':'v'}`),...seuilsGain().filter(([k])=>cibles[k]?.sens!=='vente').map(([k,p])=>`${k}:${p}:v`),...(plus()?favoris.filter(k=>!k.endsWith('#g')).map(k=>`${k}:0:s`):[])].join(',');
 const boutonAlertes=()=>texteAlertes()?`<button class="fav" data-alertes>Copier mes alertes (${texteAlertes().split(',').length})</button><p>Pour la notification de 8h, collez-les sur GitHub dans un secret nommé ALERTES. Refaites-le après chaque changement.</p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions">Ouvrir les secrets GitHub</a><textarea id="al" rows="2" aria-label="Mes alertes" readonly hidden></textarea><p id="am" role="status"></p>`:'';
 function cible(c){
   if(!premium()) return `<h2>🔔 Prix cible</h2><div class="total offre">${couronne}<b>🔒 Alertes de prix</b><p>Soyez prévenu quand une carte atteint votre prix.</p><span class="gros">1,99 € / mois</span></div>`;
@@ -792,7 +806,7 @@ function detail(c){
   const contenu=vue.onglet==='col'?(premium()?choix+fiche(x)+vendre(x):offre())
     :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos favoris. Elle apparaît en haut de l’accueil.':'Cette carte n’est pas dans vos favoris.'}</p><button class="fav${voulu?' on':''}" data-f="${esc(k)}">${icone(I.coeur)}${voulu?'Retirer de mes favoris':'Ajouter à mes favoris'}</button>`
     :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${cible(c)}${observe(c)}${ebay(c)}`
-    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${noteFiabilite(c)}${veille(c)}${confirmation(c)}${fragile(c)}${periodes()}${surPeriode(c)}${cible(c)}${observe(c)}${ebay(c)}`;
+    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${noteFiabilite(c)}${veille(c)}${confirmation(c)}${fragile(c)}${periodes()}${surPeriode(c)}${alerteBaisse(c)}${cible(c)}${observe(c)}${ebay(c)}`;
   const autre=D.cartes.findIndex(x=>x!==c&&x.id===c.id);
   const versions=autre<0?'':`<nav>${[c,D.cartes[autre]].sort((a,b)=>holo(a)-holo(b)).map(x=>`<button data-version="${D.cartes.indexOf(x)}" class="${x===c?'on':''}">${holo(x)?'Holo / reverse':'Normale'} · ${eur(x.p)}</button>`).join('')}</nav>`;
   return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur${voulu?' on':''}" data-f="${esc(k)}" aria-label="Favori" aria-pressed="${voulu}">${icone(I.coeur)}</button></div><p>${esc([c.num&&'n° '+c.num,c.s].filter(Boolean).join(' · '))}</p>`
@@ -832,8 +846,10 @@ function accueil(){
   const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
   const mes=possedees();
   const prets=premium()?D.cartes.filter(atteint):[];
+  const bons=plus()?D.cartes.filter(c=>c.o===vue.lg&&dansTranche(c)&&dansAge(c)&&favoris.includes(cle(c))&&enBaisse(c)).sort((a,b)=>a.p/a.m[3]-b.p/b.m[3]).slice(0,20):[];
   return onglesAge()
     +(prets.length?rail('🔔 Prix cible atteint',prets):'')
+    +(bons.length?rail('📉 Favoris en baisse de 10 %',bons):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
     +`<div class="duo">${[['mois','Sur 1 mois'],['sem','7 derniers jours']].map(([v,n])=>`<button class="fav${v===(vue.top||'mois')?' on':''}" data-top="${v}">${n}</button>`).join('')}</div>`
@@ -912,7 +928,7 @@ $('vue').addEventListener('click',e=>{
   const a=e.target.closest('[data-avatar]'), c=e.target.closest('[data-calme]'), pr=e.target.closest('[data-premium]');
   if(a){profil.avatar=a.dataset.avatar;profil.photo=''}
   else if(c) profil.calme=c.dataset.calme==='1';
-  else if(pr) profil.premium=pr.dataset.premium==='1';
+  else if(pr){profil.premium=pr.dataset.premium!=='0';profil.plus=pr.dataset.premium==='2'}
   else return;
   garderProfil();const y=scrollY;voir();scrollTo(0,y);
 });
