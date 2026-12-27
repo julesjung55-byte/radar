@@ -88,9 +88,12 @@ try:
         f = t["fields"].index
         for l in t["rows"]:
             nom_serie = sets.get((langue, l[f("setId")]))
+            if nom_serie and origine == "j":
+                nom_serie += " (JP)"
+            image = l[f("image")] or ""
             for v in l[f("variants")] or []:
-                if nom_serie and len(v) > 1 and v[1]:
-                    series[str(v[1])] = (nom_serie + (" (JP)" if origine == "j" else ""), origine)
+                if len(v) > 1 and v[1]:
+                    series[str(v[1])] = (nom_serie or "", origine, image)
 except Exception as e:
     print("Séries indisponibles :", repr(e))
 
@@ -102,8 +105,8 @@ for cle, v in prix.items():
     idp, variante = cle.split("|")
     nom = noms.get(int(idp), idp) + variante
     pct = (v / a - 1) * 100
-    s, o = series.get(idp, ("", ""))
-    cartes.append({"id": idp, "n": nom, "p": v, "c": round(pct, 1), "s": s, "o": o,
+    s, o, img = series.get(idp, ("", "", ""))
+    cartes.append({"id": idp, "n": nom, "p": v, "c": round(pct, 1), "s": s, "o": o, "img": img,
                    "h": [r.get(cle) for r in releves]})
     if anciens and abs(pct) >= seuil(max(a, v) if pct < 0 else max(v, 25)):
         (hausses if pct > 0 else baisses).append(
