@@ -29,6 +29,23 @@ def huit_heures(maintenant):
     huit = maintenant.replace(hour=8, minute=0, second=0, microsecond=0)
     return int(huit.timestamp()) if (huit - maintenant).total_seconds() > 60 else None
 
+def alertes_atteintes(liste, prix, nom):
+    """Lignes à notifier pour la liste « carte:prix:a|v » copiée depuis l'application."""
+    lignes = []
+    for morceau in (liste or "").split(","):
+        try:
+            carte, seuil_voulu, sens = morceau.strip().split(":")
+            seuil_voulu = float(seuil_voulu)
+            holo = carte.endswith("h")
+            ident = str(int(carte.rstrip("h")))
+        except ValueError:
+            continue
+        p = prix.get(ident + "|" + (" (holo/reverse)" if holo else ""))
+        if p and (p <= seuil_voulu if sens == "a" else p >= seuil_voulu):
+            action = "à acheter" if sens == "a" else "à vendre"
+            lignes.append(f"{nom(ident)}{' (holo/reverse)' if holo else ''} : {p:.2f} €, {action} (cible {seuil_voulu:.2f} €)")
+    return lignes
+
 def notifier(titre, texte):
     sujet = os.environ.get("NTFY_TOPIC")
     if not sujet:
@@ -232,5 +249,15 @@ if not deja:
     else:
         texte = f"Collecte du {jour} OK ({len(jours)} jour(s)). Alertes après 30 jours."
     notifier("CardRise", texte[:3500])
+
+    def nom_carte(ident):
+        infos = (list(series.get(ident, [])) + [""] * 7)[:7]
+        base = noms.get(int(ident), ident).split(" [")[0]
+        nom_fr = infos[5] or traductions.get(base, base)
+        return f"{nom_fr} {infos[6]}".strip()
+
+    atteintes = alertes_atteintes(os.environ.get("ALERTES"), prix, nom_carte)
+    if atteintes:
+        notifier("CardRise : prix atteint", "\n".join(atteintes)[:3500])
 # Logo affiché sur l’écran d’accueil
 (site / "icone.png").write_bytes(pathlib.Path("icone.png").read_bytes())

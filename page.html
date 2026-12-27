@@ -362,10 +362,13 @@ const ecrire=(nom,v)=>{try{localStorage.setItem(nom,JSON.stringify(v))}catch(e){
 let cibles=lire('cibles',{}), ventes=lire('ventes',[]);
 for(const v of ventes) if(v.grade&&!v.k.endsWith('#g')) v.k+='#g';
 const atteint=c=>{const t=cibles[cle(c)];return !!t&&(t.sens==='achat'?c.p<=t.prix:c.p>=t.prix)};
+// Liste à coller dans le secret GitHub ALERTES : « carte:prix:a » (achat) ou « :v » (vente)
+const texteAlertes=()=>Object.entries(cibles).map(([k,t])=>`${k}:${t.prix}:${t.sens==='achat'?'a':'v'}`).join(',');
+const boutonAlertes=()=>Object.keys(cibles).length?`<button class="fav" data-alertes>Copier mes alertes (${Object.keys(cibles).length})</button><p>Pour la notification de 8h, collez-les sur GitHub dans un secret nommé ALERTES. Refaites-le après chaque changement.</p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions">Ouvrir les secrets GitHub</a><textarea id="al" rows="2" aria-label="Mes alertes" readonly hidden></textarea><p id="am" role="status"></p>`:'';
 function cible(c){
   const k=esc(cle(c)), t=cibles[cle(c)];
   const etat=t?(atteint(c)?`<p class="up">🔔 Prix atteint : ${eur(c.p)}.</p>`:`<p>En attente : vous serez prévenu quand le prix ${t.sens==='achat'?'descend':'monte'} à ${eur(t.prix)}.</p>`):'<p>Sous le prix actuel : pour acheter. Au-dessus : pour vendre.</p>';
-  return `<h2>🔔 Prix cible</h2><label>Mon prix cible (€)<input id="cb" inputmode="decimal" value="${t?t.prix:''}"></label><button class="fav" data-cible="${k}">${t?'Changer le prix cible':'Suivre ce prix'}</button>${t?`<button class="fav" data-nocible="${k}">Retirer le prix cible</button>`:''}${etat}`;
+  return `<h2>🔔 Prix cible</h2><label>Mon prix cible (€)<input id="cb" inputmode="decimal" value="${t?t.prix:''}"></label><button class="fav" data-cible="${k}">${t?'Changer le prix cible':'Suivre ce prix'}</button>${t?`<button class="fav" data-nocible="${k}">Retirer le prix cible</button>`:''}${etat}${boutonAlertes()}`;
 }
 // Anciens mouvements saisis à la main : plus affichés, mais gardés dans la sauvegarde
 let porte=lire('porte',[]);
@@ -595,6 +598,11 @@ $('vue').onclick=e=>{
   if(tc){
     const c=D.cartes[vue.carte], x=nombre($('cb').value);
     if(x>0){cibles[tc.dataset.cible]={prix:x,sens:x<c.p?'achat':'vente'};ecrire('cibles',cibles);redessiner()}
+    return;
+  }
+  if(e.target.closest('[data-alertes]')){
+    const t=texteAlertes(), echec=()=>{$('al').hidden=false;$('al').value=t;$('al').select();$('am').textContent='Copie automatique impossible : copiez le texte ci-dessus.'};
+    if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>$('am').textContent='✔︎ Copiées.',echec); else echec();
     return;
   }
   const nc=e.target.closest('[data-nocible]');
