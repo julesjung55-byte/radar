@@ -112,6 +112,7 @@ svg.g{display:block;height:110px;margin-top:10px}
 .filtre summary::-webkit-details-marker{display:none}
 .filtre .tranches{position:absolute;left:0;right:0;top:100%;z-index:20;margin:6px 0 0;padding:10px;background:var(--bg);border:1px solid var(--li);border-radius:18px;box-shadow:0 10px 30px #000c}
 header{gap:10px}header h1{flex:1;min-width:0;font-size:24px}.logo{width:44px;height:44px;flex:none;border-radius:11px}
+.releve{text-align:center;color:var(--mu);font-size:12px;margin:20px 0 8px}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><button id="lg">🇫🇷 FR</button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><div id="zf"></div></div>
@@ -189,8 +190,10 @@ function photo(c){
 }
 const badge=c=>sansCourbe(c)?'':`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'+':'')+String(c.c).replace('.',',')+' %':c.instable?'⚠️ Prix instable':'non fiable'}</span>`;
 const fragile=c=>c.f?'<small class="w">⚠️ Hausse fragile</small>':'';
-const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}${Math.round(c.p)} €<br>${badge(c)}</div>`;
-const cle=c=>c.id+(c.n.includes('(holo/reverse)')?'h':'');
+const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}">${photo(c)}${Math.round(c.p)} €<br>${badge(c)}</div>`;
+// Une carte peut être possédée non gradée et gradée : la copie gradée a sa propre clé, terminée par #g
+const cle=c=>c.id+(c.n.includes('(holo/reverse)')?'h':'')+(c.gr?'#g':'');
+const copie=c=>Object.assign(Object.create(c),{gr:true,base:c});
 let favoris=[];
 try{favoris=JSON.parse(localStorage.getItem('favoris'))||[]}catch(e){}
 // Hausse au-dessus du seuil selon le prix, confirmée et non fragile
@@ -200,6 +203,11 @@ function opportunite(c){
 }
 let miennes={};
 try{miennes=JSON.parse(localStorage.getItem('miennes'))||{}}catch(e){}
+// Les cartes gradées enregistrées avant prennent la nouvelle clé
+function migrer(){
+  for(const [k,m] of Object.entries(miennes)) if(m.grade&&!k.endsWith('#g')){miennes[k+'#g']=m;delete miennes[k]}
+}
+migrer();
 const garder=()=>{try{localStorage.setItem('miennes',JSON.stringify(miennes))}catch(e){}};
 // Minimum 30 €, ou un peu moins (25 €) pour une hausse
 const assezChere=c=>c.p>=30||(c.p>=25&&c.c>0);
@@ -212,10 +220,11 @@ const val=c=>gradee(c)?.valeur||c.p;
 const serie=c=>{if(gradee(c)) return D.jours.map(()=>val(c));let d=c.h.find(x=>x!=null);return c.h.map(x=>d=x??d)};
 const texteGrade=g=>g?`${g.soc} ${g.note}`.trim():'';
 function choixGrade(c){
+  if(!c.gr) return '';
   const g=gradee(c);
   const soc=['PSA','PCA','CCC','CGC','BGS','Autre'].map(x=>`<option${g?.soc===x?' selected':''}>${x}</option>`).join('');
   const url=q=>'https://www.ebay.fr/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent(q);
-  return `<label>Gradation<select id="gs"><option value="">Non gradée</option>${soc}</select></label><div class="duo"><label>Note<input id="gn" inputmode="decimal" value="${esc(g?.note||'')}"></label><label>Valeur actuelle, par carte (€)<input id="gv" inputmode="decimal" value="${g?.valeur||''}"></label></div><p>Pour une carte gradée, notez sa valeur d’après les ventes réelles : elle ne bouge pas toute seule.</p>`
+  return `<label>Gradation<select id="gs">${soc}</select></label><div class="duo"><label>Note<input id="gn" inputmode="decimal" value="${esc(g?.note||'')}"></label><label>Valeur actuelle, par carte (€)<input id="gv" inputmode="decimal" value="${g?.valeur||''}"></label></div><p>Pour une carte gradée, notez sa valeur d’après les ventes réelles : elle ne bouge pas toute seule.</p>`
     +(g?`<p><a href="${url(`pokemon ${titre(c)} ${c.num||''} ${texteGrade(g)}`)}">Voir les ventes eBay en ${esc(texteGrade(g))}</a></p>`:'')+'<p id="gm" class="dn" role="status"></p>';
 }
 function gain(c){
@@ -226,13 +235,13 @@ function gain(c){
 }
 function fiche(c){
   const m=miennes[cle(c)];
-  return `<h2>💼 Ma carte</h2>${m&&m.achat?pilule((val(c)-m.achat)*m.qte,m.achat*m.qte)+`<p>${ligneNet(net(c))}</p><p>Rentable à partir de ${eur(rentable(c))}.</p>`:''}${m&&!m.grade?periodes()+graphe(c.h,m.achat):''}<label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label>${choixGrade(c)}<button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
+  return `<h2>💼 Ma carte</h2>${m&&m.achat?pilule((val(c)-m.achat)*m.qte,m.achat*m.qte)+`<p>${ligneNet(net(c))}</p><p>Rentable à partir de ${eur(rentable(c))}.</p>`:''}${m&&!c.gr?periodes()+graphe(c.h,m.achat):''}<label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label>${choixGrade(c)}<button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
 }
-const possedees=()=>D.cartes.filter(c=>miennes[cle(c)]).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
+const possedees=()=>D.cartes.flatMap(c=>{const k=cle(c);return [...(miennes[k]?[c]:[]),...(miennes[k+'#g']?[copie(c)]:[])]}).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
 function ligne(c){
   chercherCourbe(c);
   const m=miennes[cle(c)];
-  return `<div class="mc" data-c="${D.cartes.indexOf(c)}"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}${m.qte>1?' · × '+m.qte:''}</small><div class="v">${eur(val(c))}${m.grade?` <span class="mu">${esc(texteGrade(m.grade))}</span>`:''}</div>${m.achat?pilule((val(c)-m.achat)*m.qte,m.achat*m.qte):'<span class="pill up">Ajouter le prix payé ›</span>'}${m.achat?ligneNet(net(c)):''}</div></div>${m.grade?'':graphe(c.h,m.achat)}</div>`;
+  return `<div class="mc" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}${m.qte>1?' · × '+m.qte:''}</small><div class="v">${eur(val(c))}${m.grade?` <span class="mu">${esc(texteGrade(m.grade))}</span>`:''}</div>${m.achat?pilule((val(c)-m.achat)*m.qte,m.achat*m.qte):'<span class="pill up">Ajouter le prix payé ›</span>'}${m.achat?ligneNet(net(c)):''}</div></div>${m.grade?'':graphe(c.h,m.achat)}</div>`;
 }
 function collection(){
   const cles=Object.keys(miennes), l=possedees();
@@ -269,7 +278,9 @@ function restaurer(texte){
   for(const x of Array.isArray(d.porte)?d.porte:[])
     if(x&&+x.id&&Number.isFinite(+x.montant)&&!porte.some(y=>y.id===+x.id))
       porte.push({id:+x.id,date:String(x.date||''),texte:String(x.texte||''),montant:+x.montant,...(x.vente?{vente:+x.vente}:{})});
-  ecrire('cibles',cibles);ecrire('ventes',ventes);ecrire('porte',porte);
+  migrer();
+  for(const v of ventes) if(v.grade&&!v.k.endsWith('#g')) v.k+='#g';
+  garder();ecrire('cibles',cibles);ecrire('ventes',ventes);ecrire('porte',porte);
   garder();
   try{localStorage.setItem('favoris',JSON.stringify(favoris));localStorage.setItem('frais',JSON.stringify(frais))}catch(e){}
   return n;
@@ -311,7 +322,7 @@ function ebay(c){
 const holo=c=>c.n.includes('(holo/reverse)');
 // Petite case d’une carte dans les listes
 function tuile(c){
-  const k=esc(cle(c)), m=miennes[cle(c)];
+  const k=esc(cle(c)), m=miennes[cle(c)]||miennes[cle(c)+'#g'];
   return `<div class="t" data-c="${D.cartes.indexOf(c)}"><button class="cr${favoris.includes(cle(c))?' on':''}" data-f="${k}" aria-label="Favori" aria-pressed="${favoris.includes(cle(c))}">${icone(I.coeur)}</button>${photo(c)}<b>${esc(c.nf||c.n.replace(' (holo/reverse)',''))}</b><small>${esc([c.num&&'n° '+c.num,holo(c)&&'holo/reverse'].filter(Boolean).join(' · '))}</small><div class="v">${eur(c.p)} ${badge(c)}</div><div class="bas">${m?`<button class="fav ok">${icone(I.coche)}Dans ma collection${m.qte>1?' × '+m.qte:''}</button>`:`<button class="fav" data-add="${k}">${icone(I.plus)}Je l’ai</button>`}</div></div>`;
 }
 // Une seule case par carte : on garde la version la mieux classée
@@ -349,6 +360,7 @@ function comparateur(c){
 const lire=(nom,defaut)=>{try{return JSON.parse(localStorage.getItem(nom))||defaut}catch(e){return defaut}};
 const ecrire=(nom,v)=>{try{localStorage.setItem(nom,JSON.stringify(v))}catch(e){}};
 let cibles=lire('cibles',{}), ventes=lire('ventes',[]);
+for(const v of ventes) if(v.grade&&!v.k.endsWith('#g')) v.k+='#g';
 const atteint=c=>{const t=cibles[cle(c)];return !!t&&(t.sens==='achat'?c.p<=t.prix:c.p>=t.prix)};
 function cible(c){
   const k=esc(cle(c)), t=cibles[cle(c)];
@@ -409,14 +421,17 @@ function detail(c){
   const fleches=i<0||vue.voisins.length<2?'':`<div class="nav"><button data-va="-1">‹ Précédente</button><button data-va="1">Suivante ›</button></div>`;
   const onglets=[['col','Collection'],['prix','Prix'],['souhait','Favoris']]
     .map(([id,n])=>`<button data-o="${id}" class="${vue.onglet===id?'on':''}">${n}</button>`).join('');
-  const contenu=vue.onglet==='col'?fiche(c)+vendre(c)
+  const gr=vue.copie===k+'#g'||(vue.copie!==k&&!miennes[k]&&!!miennes[k+'#g']);
+  const x=gr?copie(c):c;
+  const choix=`<nav>${[[k,'Non gradée'],[k+'#g','Gradée']].map(([v,n])=>`<button data-copie="${v}" class="${(v!==k)===gr?'on':''}">${n}${miennes[v]?' ✔︎':''}</button>`).join('')}</nav>`;
+  const contenu=vue.onglet==='col'?choix+fiche(x)+vendre(x)
     :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos favoris. Elle apparaît en haut de l’accueil.':'Cette carte n’est pas dans vos favoris.'}</p><button class="fav${voulu?' on':''}" data-f="${esc(k)}">${icone(I.coeur)}${voulu?'Retirer de mes favoris':'Ajouter à mes favoris'}</button>`
     :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${cible(c)}${ebay(c)}`
     :`<div class="v">${eur(c.p)} ${badge(c)}</div>${confirmation(c)}${fragile(c)}${periodes()}${surPeriode(c)}${cible(c)}${ebay(c)}`;
   const autre=D.cartes.findIndex(x=>x!==c&&x.id===c.id);
   const versions=autre<0?'':`<nav>${[c,D.cartes[autre]].sort((a,b)=>holo(a)-holo(b)).map(x=>`<button data-version="${D.cartes.indexOf(x)}" class="${x===c?'on':''}">${holo(x)?'Holo / reverse':'Normale'} · ${eur(x.p)}</button>`).join('')}</nav>`;
   return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur${voulu?' on':''}" data-f="${esc(k)}" aria-label="Favori" aria-pressed="${voulu}">${icone(I.coeur)}</button></div><p>${esc([c.num&&'n° '+c.num,c.s].filter(Boolean).join(' · '))}</p>`
-    +`<div class="r gd">${photo(c)}${gain(c)}</div>${fleches}${versions}<nav>${onglets}</nav><div class="big">${contenu}</div>`;
+    +`<div class="r gd">${photo(c)}${gain(c)}${gain(copie(c))}</div>${fleches}${versions}<nav>${onglets}</nav><div class="big">${contenu}</div>`;
 }
 function rail(titre,l){
   return `<h2>${titre}</h2>`+(l.length?`<div class="rail">${l.map(mini).join('')}</div>`:'<p>Aucune pour le moment.</p>');
@@ -441,7 +456,8 @@ function accueil(){
     +rail('📉 Plus fortes baisses',l.filter(c=>c.c<0).sort((a,b)=>a.c-b.c).slice(0,20))
     +`<div class="perso">${resume()}${mes.length?rail('💼 Mes cartes',mes):''}</div>`
     +'<h2>Extensions</h2>'+groupes(ext,nb)
-    +(autres?`<div class="grille"><div class="e" data-x="?">Extension inconnue<p>${autres} carte${autres>1?'s':''}</p></div></div>`:'');
+    +(autres?`<div class="grille"><div class="e" data-x="?">Extension inconnue<p>${autres} carte${autres>1?'s':''}</p></div></div>`:'')
+    +`<p class="releve">Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}</p>`;
 }
 // Logo d’extension : si l’adresse échoue, on essaie les variantes connues
 function logoExt(u,k){
@@ -569,6 +585,8 @@ $('vue').onclick=e=>{
   if(tri){vue.tri=tri.dataset.tri;const y=scrollY;voir();scrollTo(0,y);return}
   const per=e.target.closest('[data-per]');
   if(per){vue.per=+per.dataset.per;const y=scrollY;voir();scrollTo(0,y);return}
+  const cp=e.target.closest('[data-copie]');
+  if(cp){vue.copie=cp.dataset.copie;const y=scrollY;voir();scrollTo(0,y);return}
   const o=e.target.closest('[data-o]'), va=e.target.closest('[data-va]');
   if(o){vue.onglet=o.dataset.o;const y=scrollY;voir();scrollTo(0,y);return}
   if(va){glisser(+va.dataset.va);return}
@@ -608,7 +626,7 @@ $('vue').onclick=e=>{
   if(own){
     const c=D.cartes[vue.carte], nombre=v=>parseFloat(String(v).replace(',','.'))||0;
     const neuf={nom:titre(c),achat:Math.max(0,nombre($('pa').value)),qte:Math.max(1,Math.round(nombre($('qt').value)))};
-    if($('gs').value){
+    if($('gs')){
       const valeur=nombre($('gv').value);
       if(valeur<=0){$('gm').textContent='Indiquez la valeur actuelle de la carte gradée.';return}
       neuf.grade={soc:$('gs').value,note:$('gn').value.trim(),valeur};
@@ -634,7 +652,7 @@ $('vue').onclick=e=>{
   if(e.target.closest('#opp')){vue.set='!';voir();scrollTo(0,0);return}
   const x=e.target.closest('[data-x]'), c=e.target.closest('[data-c]');
   if(x){vue.set=x.dataset.x;vue.tri='var';chargerTout();voir();scrollTo(0,0)}
-  else if(c&&vue.carte==null){hauteur=scrollY;vue.onglet=vue.set==='$'&&!$('q').value?'col':'prix';vue.voisins=[...new Set([...$('vue').innerHTML.matchAll(/data-c="(\d+)"/g)].map(m=>+m[1]))];vue.carte=+c.dataset.c;voir();scrollTo(0,0)}
+  else if(c&&vue.carte==null){hauteur=scrollY;vue.onglet=vue.set==='$'&&!$('q').value?'col':'prix';vue.voisins=[...new Set([...$('vue').innerHTML.matchAll(/data-c="(\d+)"/g)].map(m=>+m[1]))];vue.carte=+c.dataset.c;vue.copie=c.dataset.g?cle(D.cartes[vue.carte])+'#g':'';voir();scrollTo(0,0)}
 };
 // États minimum proposés par Cardmarket (valeur du paramètre minCondition)
 const ETATS=[[1,'Mint'],[2,'Near Mint'],[3,'Excellent'],[4,'Good'],[5,'Light Played'],[6,'Played'],[7,'Poor']];
@@ -674,6 +692,7 @@ function nettoyer(d){
 const paquets={};
 const sansCourbe=c=>!c.h.some(x=>x!=null);
 function chercherCourbe(c){
+  c=c.base||c;
   if(!c.hors||c.demande) return;
   c.demande=true;
   const n=c.id%100;
@@ -696,6 +715,6 @@ function verifierVersion(){
 }
 verifierVersion();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifierVersion()});
-fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes),...Object.keys(cibles)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent='';voir()})
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes).map(k=>k.replace('#g','')),...Object.keys(cibles)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent='';voir()})
   .catch(()=>$('info').textContent='Données indisponibles. Relancez « Radar » dans Actions.');
 </script></html>
