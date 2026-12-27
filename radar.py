@@ -173,9 +173,22 @@ for cle, v in prix.items():
 print("Cartes avec série :", sum(1 for c in cartes if c["s"]), "sur", len(cartes))
 
 site = pathlib.Path("site"); site.mkdir(exist_ok=True)
+
+# Toutes les autres cartes connues (sans courbe), pour la recherche et la collection
+suivies = {(c["id"], "(holo/reverse)" in c["n"]) for c in cartes}
+autres, cles_autres = [], set()
+for cle, v in prix.items():
+    idp, variante = cle.split("|")
+    if (idp, bool(variante)) in suivies or idp not in series:
+        continue
+    s, o, img, x, r, nom_fr, numero = (list(series[idp]) + [""] * 7)[:7]
+    base = noms.get(int(idp), idp).split(" [")[0]
+    autres.append([idp, 1 if variante else 0, v, nom_fr or traductions.get(base, base), x, numero, img, o, s])
+    cles_autres.add(x)
+(site / "tous.json").write_text(json.dumps(autres, separators=(",", ":")), encoding="utf-8")
 (site / "data.json").write_text(json.dumps(
     {"jours": jours, "depuis": jours[ref], "cartes": cartes,
-     "extensions": {c["x"]: extensions[c["x"]] for c in cartes if c["x"]}}), encoding="utf-8")
+     "extensions": {x: extensions[x] for x in {c["x"] for c in cartes} | cles_autres if x in extensions}}), encoding="utf-8")
 (site / "index.html").write_text(
     pathlib.Path("page.html").read_text(encoding="utf-8"), encoding="utf-8")
 
