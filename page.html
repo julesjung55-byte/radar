@@ -103,6 +103,9 @@ svg.g{display:block;height:110px;margin-top:10px}
 .img.brille::after{animation:reflet 3.2s ease-in-out infinite}
 @keyframes reflet{0%{transform:translateX(-101%)}55%,100%{transform:translateX(101%)}}
 @media (prefers-reduced-motion:reduce){.img.brille::after{animation:none}}
+.perso{margin-top:18px}.perso h2{font-size:15px;margin:10px 0 6px}
+.perso #coll{padding:10px 14px;margin:0;font-size:13px}.perso #coll b{font-size:17px;margin-right:8px}
+.perso .rail{padding:8px}.perso .rail .m{flex:0 0 44px;font-size:9px}
 </style>
 <header><h1>Pokémon trading</h1><button id="lg">🇫🇷 FR</button></header><p id="info">Chargement…</p>
 <input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte">
@@ -270,7 +273,7 @@ function resume(){
   const l=possedees(), n=Object.keys(miennes).length;
   l.forEach(chercherCourbe);
   const t=portefeuille(l);
-  if(t) return `<button id="coll">${bilan(t,'👛 Porte-monnaie · '+n+' carte'+(n>1?'s':'')+' ›',30)}</button>`;
+  if(t) return `<button id="coll"><small>👛 Porte-monnaie · ${n} carte${n>1?'s':''} ›</small><b>${eur(t.valeur)}</b> ${gainTotal(t)}</button>`;
   return `<button id="coll">👛 Porte-monnaie (${n} carte${n>1?'s':''}) ›<small>${n?'Ajoutez le prix payé pour voir vos gains.':'Ajoutez vos cartes pour suivre leur valeur.'}</small></button>`;
 }
 function confirmation(c){
@@ -424,12 +427,12 @@ function accueil(){
   const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
   const mes=possedees();
   const prets=D.cartes.filter(atteint);
-  return (prets.length?rail('🔔 Prix cible atteint',prets):'')+resume()
-    +(mes.length?rail('💼 Mes cartes : les plus gros mouvements',mes):'')
+  return (prets.length?rail('🔔 Prix cible atteint',prets):'')
     +tranches()+`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
     +rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
     +rail('📉 Plus fortes baisses',l.filter(c=>c.c<0).sort((a,b)=>a.c-b.c).slice(0,20))
+    +`<div class="perso">${resume()}${mes.length?rail('💼 Mes cartes',mes):''}</div>`
     +'<h2>Extensions</h2>'+groupes(ext,nb)
     +(autres?`<div class="grille"><div class="e" data-x="?">Extension inconnue<p>${autres} carte${autres>1?'s':''}</p></div></div>`:'');
 }
