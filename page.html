@@ -456,9 +456,8 @@ function reglages(){
 }
 let avis='';
 const texteSauvegarde=()=>JSON.stringify({radar:1,miennes,favoris,frais,cibles,ventes,porte,profil:{pseudo:profil.pseudo,avatar:profil.avatar,photo:profil.photo,calme:profil.calme}});
-// Date de la dernière copie, pour rappeler d’en refaire une après 7 jours
+// Date de la dernière copie, affichée dans les réglages
 const derniereCopie=()=>{try{return +localStorage.getItem('sauvele')||0}catch(e){return 0}};
-const aSauver=()=>(Object.keys(miennes).length||ventes.length)&&Date.now()-derniereCopie()>7*864e5;
 function sauvee(){
   try{localStorage.setItem('sauvele',Date.now())}catch(e){}
   $('msg').textContent='✓ Copiée. Collez-la maintenant dans Notes.';
@@ -703,8 +702,7 @@ function accueil(){
   const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
   const mes=possedees();
   const prets=D.cartes.filter(atteint);
-  return (aSauver()?'<button class="fav" data-rappel="">💾 Pensez à sauvegarder vos cartes</button>':'')
-    +(prets.length?rail('🔔 Prix cible atteint',prets):'')
+  return (prets.length?rail('🔔 Prix cible atteint',prets):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
     +rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
@@ -986,7 +984,6 @@ $('vue').onclick=e=>{
     chargerTout();const y=scrollY;voir();scrollTo(0,y);
     return;
   }
-  if(e.target.closest('[data-rappel]')){$('reg').onclick();$('copier').scrollIntoView({block:'center'});return}
   if(e.target.closest('#opp')){vue.set='!';voir();scrollTo(0,0);return}
   const x=e.target.closest('[data-x]'), c=e.target.closest('[data-c]');
   if(x){vue.set=x.dataset.x;vue.tri='var';chargerTout();voir();scrollTo(0,0)}
