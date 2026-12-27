@@ -46,7 +46,10 @@ def alertes_atteintes(liste, prix, nom):
             lignes.append(f"{nom(ident)}{' (holo/reverse)' if holo else ''} : {p:.2f} €, {action} (cible {seuil_voulu:.2f} €)")
     return lignes
 
+A_ENVOYER = []  # repris par push.py pour les notifications de l'application
+
 def notifier(titre, texte, immediat=False):
+    A_ENVOYER.append([titre, texte])
     sujet = os.environ.get("NTFY_TOPIC")
     if not sujet:
         return
@@ -243,11 +246,7 @@ version = hashlib.sha256(page.encode("utf-8")).hexdigest()[:12]
 
 # Case « test » cochée dans « Run workflow » : message envoyé tout de suite, pour vérifier ntfy
 if os.environ.get("TEST_NOTIF") == "true":
-    if os.environ.get("NTFY_TOPIC"):
-        notifier("CardRise : test", "Les notifications fonctionnent.", immediat=True)
-        print("Notification de test envoyée.")
-    else:
-        print("::error::Secret NTFY_TOPIC absent : aucune notification possible.")
+    notifier("CardRise : test", "Les notifications fonctionnent.", immediat=True)
 
 if not deja:
     if anciens:
@@ -268,4 +267,6 @@ if not deja:
     if atteintes:
         notifier("CardRise : prix atteint", "\n".join(atteintes)[:3500])
 # Logo affiché sur l’écran d’accueil
-(site / "icone.png").write_bytes(pathlib.Path("icone.png").read_bytes())
+for nom_fichier in ("icone.png", "sw.js", "manifest.json"):
+    (site / nom_fichier).write_bytes(pathlib.Path(nom_fichier).read_bytes())
+pathlib.Path("notifications.json").write_text(json.dumps(A_ENVOYER, ensure_ascii=False), encoding="utf-8")

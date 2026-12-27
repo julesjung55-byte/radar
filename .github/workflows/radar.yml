@@ -20,6 +20,7 @@ jobs:
       name: github-pages
     steps:
       - uses: actions/checkout@v4
+      - run: python3 -m pip install --quiet --break-system-packages cryptography
       - run: python3 radar.py
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
@@ -34,3 +35,7 @@ jobs:
         with:
           path: site
       - uses: actions/deploy-pages@v4
+      - run: python3 push.py
+        env:
+          PUSH: ${{ secrets.PUSH }}
+          TEST_NOTIF: ${{ inputs.test }}

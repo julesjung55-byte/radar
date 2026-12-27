@@ -3,6 +3,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CardRise">
 <title>CardRise</title>
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone.png?v=3">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -322,6 +323,36 @@ function infos(){
     )+table('💶 Mes frais',[ligneInfo('Commission',frais.com+' %'),ligneInfo('Envoi par carte',eur(frais.envoi))])
     +'<button class="fav" data-fermer="">Verrouiller</button><p>Ce verrou cache cet onglet seulement. Le porte-monnaie et les fiches des cartes restent visibles sans code.</p>';
 }
+// Notifications de CardRise : l’iPhone s’abonne, le code obtenu va dans le secret GitHub PUSH
+const pushPossible='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+if(pushPossible) navigator.serviceWorker.register('sw.js').catch(()=>{});
+let codePush='', msgPush='';
+try{codePush=localStorage.getItem('codepush')||''}catch(e){}
+const enB64=o=>btoa(String.fromCharCode(...new Uint8Array(o))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const deB64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
+async function activerPush(){
+  msgPush='';
+  try{
+    if(await Notification.requestPermission()!=='granted'){msgPush='Autorisation refusée. Vous pouvez la changer dans les Réglages de l’iPhone, à Notifications.'}
+    else{
+      const reg=await navigator.serviceWorker.ready;
+      const paire=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+      const pub=await crypto.subtle.exportKey('raw',paire.publicKey), prive=await crypto.subtle.exportKey('jwk',paire.privateKey);
+      const ancien=await reg.pushManager.getSubscription();
+      if(ancien) await ancien.unsubscribe();
+      const abo=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:new Uint8Array(pub)});
+      codePush=JSON.stringify({cle:prive.d,pub:enB64(pub),abonnement:abo.toJSON()});
+      localStorage.setItem('codepush',codePush);
+    }
+  }catch(e){msgPush='Activation impossible sur cet appareil.'}
+  if(vue.set==='%'&&vue.carte==null){const y=scrollY;voir();scrollTo(0,y)}
+}
+function notifications(){
+  const titre='<h2>🔔 Notifications</h2>';
+  if(!pushPossible) return titre+'<p>Indisponibles ici. Il faut iOS 16.4 ou plus récent et CardRise ouverte depuis l’écran d’accueil. Si c’est le cas, copiez votre sauvegarde puis réinstallez l’icône.</p>';
+  return titre+`<button class="fav" data-push="">${codePush?'Refaire un code':'Activer les notifications'}</button><p class="dn" role="status">${msgPush}</p>`
+    +(codePush?'<p>1. Copiez ce code.<br>2. Sur GitHub, créez un secret nommé PUSH et collez-le.<br>Ne le partagez avec personne.</p><button class="fav" data-copier-push="">Copier le code</button><p id="mp" role="status"></p><textarea id="codep" rows="3" readonly aria-label="Code de notification">'+esc(codePush)+'</textarea><p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions/new" target="_blank" rel="noopener">Créer le secret sur GitHub</a></p>':'');
+}
 function reglages(){
   const onglets=`<nav>${[['regl','Réglages'],['infos','🔒 Mes infos']].map(([v,n])=>`<button data-onglet-reg="${v}" class="${v===ongletReg?'on':''}">${n}</button>`).join('')}</nav>`;
   if(ongletReg==='infos') return onglets+infos();
@@ -331,6 +362,7 @@ function reglages(){
     +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Ce profil reste sur cet iPhone : il n’y a pas de compte en ligne ni de mot de passe.</p>`
     +`<h2>${couronne} Premium</h2>`+(premium()?'<p>Activé : aperçu gratuit.</p>':offre())+choix('data-premium',[['1','Premium'],['0','Version gratuite']],premium()?'1':'0')+'<p>Bouton d’essai, pour comparer les deux versions.</p>'
     +'<h2>✨ Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
+    +notifications()
     +`<h2>💶 Frais de revente</h2><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label><p>5 % correspond à un vendeur particulier sur Cardmarket. Mettez la valeur du site où vous vendez.</p>`
     +`<h2>💾 Sauvegarde</h2><p>Vos cartes sont enregistrées seulement sur cet appareil. Copiez la sauvegarde et collez-la dans Notes. Elle contient vos cartes, ventes, favoris, prix cibles et votre profil, mais pas vos coordonnées.</p><p>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString('fr-FR'):'Aucune copie faite pour le moment'}.</p><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button><p id="msg" role="status">${avis}</p>`
     +`<h2>ℹ️ L’application</h2><p>CardRise · version ${esc(VERSION.slice(0,6))}<br>Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}<br>Source : fichier public Cardmarket, tendance toutes langues et tous états.<br>Application non officielle, sans lien avec Nintendo ni The Pokémon Company.</p>`;
@@ -655,6 +687,13 @@ $('vue').addEventListener('input',e=>{
   if(!k||!ouvert) return;
   coord[k]=e.target.value;
   try{localStorage.setItem('coordonnees',JSON.stringify(coord))}catch(x){}
+});
+$('vue').addEventListener('click',e=>{
+  if(e.target.closest('[data-push]')) activerPush();
+  else if(e.target.closest('[data-copier-push]')){
+    const echec=()=>{$('codep').select();$('mp').textContent='Copiez le texte ci-dessous.'};
+    if(navigator.clipboard) navigator.clipboard.writeText(codePush).then(()=>$('mp').textContent='✓ Code copié.',echec); else echec();
+  }
 });
 // on reverrouille dès que l’application passe en arrière-plan
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ouvert){ouvert=false;if(vue.set==='%')voir()}});
