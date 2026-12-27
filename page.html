@@ -132,6 +132,8 @@ header{padding-top:6px}
 .zone{touch-action:pan-y;user-select:none;-webkit-user-select:none}.trace{position:relative}.repere{position:absolute;top:10px;width:2px;margin-left:-1px;background:var(--ac);pointer-events:none}
 .lu{min-height:34px;margin-top:6px}.lu b{color:var(--fg)}summary{cursor:pointer;color:var(--ac);padding:10px 0;font-size:14px}.filtre summary{color:inherit;padding:10px 12px}
 nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.quatre button[data-onglet-reg=prem]{grid-column:1/-1}.quatre .ferme{display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.75}.quatre .ferme small{font-size:11px;font-weight:400}
+.voile{position:relative}.flou{filter:blur(7px);-webkit-filter:blur(7px);opacity:.75;pointer-events:none;user-select:none;-webkit-user-select:none}.voile .dessus{position:absolute;left:8px;right:8px;top:36px}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
@@ -281,7 +283,9 @@ let profil={pseudo:'',avatar:'👤',photo:'',calme:false,premium:true};
 try{profil={...profil,...JSON.parse(localStorage.getItem('profil'))}}catch(e){}
 const premium=()=>profil.premium!==false;
 const couronne='<svg class="cour" viewBox="0 0 24 18" aria-label="Premium"><path d="M2 16 1 3l6 5 5-7 5 7 6-5-1 13z"/></svg>';
-const offre=()=>`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Porte-monnaie, mes cartes et leurs fluctuations.</p><span class="gros">1,99 € / mois</span><p>Bientôt disponible : aucun paiement n’est possible pour le moment. Vos cartes enregistrées sont conservées.</p></div>`;
+const offre=()=>`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Porte-monnaie, collection, achats et ventes, bilan et informations personnelles.</p><span class="gros">1,99 € / mois</span><p>Bientôt disponible : aucun paiement n’est possible pour le moment. Vos cartes enregistrées sont conservées.</p></div>`;
+// Contenu flouté d’exemple : aucune vraie donnée n’est affichée derrière le cadenas
+const floute=()=>`<div class="voile"><div class="flou" aria-hidden="true">${[['Carte Exemple','120,00 €'],['Autre carte','64,50 €'],['Troisième carte','38,00 €'],['Mon adresse','12 rue Exemple'],['Bénéfice du mois','+45,00 €'],['Dernière vente','72,00 €']].map(([a,b])=>`<div class="mc"><b>${a}</b><p>${b}</p></div>`).join('')}</div><div class="dessus">${offre()}</div></div>`;
 const tete=()=>profil.photo?`<img src="${esc(profil.photo)}" alt="">`:esc(profil.avatar);
 function appliquerProfil(){
   $('reg').innerHTML=`${premium()?couronne:''}<span class="av">${tete()}</span><span class="roue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.5M12 18.500V22M2 12h3.500M18.500 12H22M4.900 4.900l2.500 2.500M16.600 16.600l2.500 2.500M19.100 4.900l-2.500 2.500M7.400 16.600l-2.500 2.500"/></svg></span>`;
@@ -420,7 +424,13 @@ function recents(){
     +'<h2>💰 Ventes récentes</h2>'+(vendues||'<p>Aucune vente enregistrée.</p>');
 }
 function reglages(){
-  const onglets=`<nav class="quatre">${[['regl','Réglages'],['coll','💼 Ma collection'],['recent','🔁 Achats et ventes'],['infos','🔒 Mes infos']].map(([v,n])=>`<button data-onglet-reg="${v}" class="${v===ongletReg?'on':''}">${n}</button>`).join('')}</nav>`;
+  const onglets=`<nav class="quatre">${[['regl','Réglages'],['coll','💼 Ma collection'],['recent','🔁 Achats et ventes'],['infos','🔒 Mes infos'],['prem','Premium']].map(([v,n])=>{
+    const ferme=!premium()&&['coll','recent','infos'].includes(v);
+    const texte=v==='prem'?couronne+' Premium':ferme?`${couronne}<span>🔒 ${n.slice(n.indexOf(' ')+1)}</span><small>1,99 € / mois</small>`:n;
+    return `<button data-onglet-reg="${v}" class="${v===ongletReg?'on':''}${ferme?' ferme':''}">${texte}</button>`}).join('')}</nav>`;
+  if(ongletReg==='prem') return onglets+(premium()?`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Activé : aperçu gratuit. Collection, achats et ventes, bilan et informations personnelles sont ouverts.</p></div>`:offre())
+    +`<div class="duo">${[['1','Premium'],['0','Version gratuite']].map(([v,n])=>`<button class="fav${v===(premium()?'1':'0')?' on':''}" data-premium="${v}">${n}</button>`).join('')}</div><p>Bouton d’essai, pour comparer les deux versions. Aucun paiement n’est possible pour le moment.</p>`;
+  if(ongletReg!=='regl'&&!premium()) return onglets+floute();
   if(ongletReg==='infos') return onglets+infos();
   if(ongletReg==='coll') return onglets+maCollection();
   if(ongletReg==='recent') return onglets+recents();
@@ -428,7 +438,6 @@ function reglages(){
   return onglets+'<h2>👤 Mon compte</h2>'
     +`<div class="couronnee">${premium()?couronne:''}<div class="av grand">${tete()}</div></div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
     +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Ce profil reste sur cet iPhone : il n’y a pas de compte en ligne ni de mot de passe.</p>`
-    +`<h2>${couronne} Premium</h2>`+(premium()?'<p>Activé : aperçu gratuit.</p>':offre())+choix('data-premium',[['1','Premium'],['0','Version gratuite']],premium()?'1':'0')+'<p>Bouton d’essai, pour comparer les deux versions.</p>'
     +'<h2>✨ Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
     +notifications()
     +`<h2>💶 Frais de revente</h2><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label><p>5 % correspond à un vendeur particulier sur Cardmarket. Mettez la valeur du site où vous vendez.</p>`
