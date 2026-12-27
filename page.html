@@ -97,6 +97,13 @@ function graphe(h,achat){
     +`</svg><div class="leg"><span>${D.jours[0]}</span><span>${achat?'┄ prix payé '+eur(achat):''}</span><span>${D.jours.at(-1)}</span></div>`;
 }
 const pilule=(g,base)=>`<span class="pill ${g<0?'dn':'up'}">${signe(g)} (${(g>0?'+':'')+(g/base*100).toFixed(1).replace('.',',')} %)</span>`;
+// Frais de revente, réglables dans « Mes cartes »
+let frais={com:5,envoi:0};
+try{frais={...frais,...JSON.parse(localStorage.getItem('frais'))}}catch(e){}
+// Gain une fois la commission et l’envoi retirés
+const net=c=>{const m=miennes[cle(c)];return (c.p*(1-frais.com/100)-frais.envoi-m.achat)*m.qte};
+const rentable=c=>(miennes[cle(c)].achat+frais.envoi)/(1-frais.com/100);
+const ligneNet=g=>`<small>Si vous vendez, après frais : <b class="${g<0?'dn':'up'}">${signe(g)}</b></small>`;
 // Total de la collection, jour par jour
 function portefeuille(l){
   const payees=l.filter(c=>miennes[cle(c)].achat&&!sansCourbe(c));
@@ -107,9 +114,9 @@ function portefeuille(l){
   // un jour sans relevé reprend le dernier prix connu
   const series=payees.map(c=>{let d=c.h.find(x=>x!=null);return c.h.map(x=>d=x??d)});
   const h=D.jours.map((_,i)=>series.reduce((t,s,n)=>t+s[i]*qte(payees[n]),0));
-  return {achat,valeur,h};
+  return {achat,valeur,h,net:payees.reduce((s,c)=>s+net(c),0)};
 }
-const bilan=(t,titre)=>`<small>${titre}</small><span class="gros">${eur(t.valeur)}</span>${pilule(t.valeur-t.achat,t.achat)}${graphe(t.h,t.achat)}`;
+const bilan=(t,titre)=>`<small>${titre}</small><span class="gros">${eur(t.valeur)}</span>${pilule(t.valeur-t.achat,t.achat)}${ligneNet(t.net)}${graphe(t.h,t.achat)}`;
 function photo(c){
   let u=c.img||'', secours='';
   if(u && !u.startsWith('http')){
@@ -149,13 +156,13 @@ function gain(c){
 const ajout=c=>miennes[cle(c)]?`<button class="fav">✓ Dans mes cartes (× ${miennes[cle(c)].qte})</button>`:`<button class="fav" data-add="${esc(cle(c))}">+ Je la possède</button>`;
 function fiche(c){
   const m=miennes[cle(c)];
-  return `<h2>💼 Ma carte</h2>${m&&m.achat?pilule((c.p-m.achat)*m.qte,m.achat*m.qte):''}${m?graphe(c.h,m.achat):''}<label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label><button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
+  return `<h2>💼 Ma carte</h2>${m&&m.achat?pilule((c.p-m.achat)*m.qte,m.achat*m.qte)+ligneNet(net(c))+`<p>Rentable à partir de ${eur(rentable(c))}.</p>`:''}${m?graphe(c.h,m.achat):''}<label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label><button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
 }
 const possedees=()=>D.cartes.filter(c=>miennes[cle(c)]).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
 function ligne(c){
   chercherCourbe(c);
   const m=miennes[cle(c)];
-  return `<div class="mc" data-c="${D.cartes.indexOf(c)}"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}${m.qte>1?' · × '+m.qte:''}</small><div class="v">${eur(c.p)}</div>${m.achat?pilule((c.p-m.achat)*m.qte,m.achat*m.qte):'<span class="pill up">Ajouter le prix payé ›</span>'}</div></div>${graphe(c.h,m.achat)}</div>`;
+  return `<div class="mc" data-c="${D.cartes.indexOf(c)}"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}${m.qte>1?' · × '+m.qte:''}</small><div class="v">${eur(c.p)}</div>${m.achat?pilule((c.p-m.achat)*m.qte,m.achat*m.qte):'<span class="pill up">Ajouter le prix payé ›</span>'}${m.achat?ligneNet(net(c)):''}</div></div>${graphe(c.h,m.achat)}</div>`;
 }
 function collection(){
   const cles=Object.keys(miennes), l=possedees();
@@ -163,10 +170,11 @@ function collection(){
   const t=portefeuille(l);
   const absentes=cles.filter(k=>!l.some(c=>cle(c)===k));
   return '<h2>💼 Mes cartes</h2>'
-    +(t?`<div class="total">${bilan(t,'Valeur de mes cartes')}<small>Comparée au prix payé, avant commission et frais d’envoi.</small></div>`:'')
+    +(t?`<div class="total">${bilan(t,'Valeur de mes cartes')}<small>Courbe comparée au prix payé.</small></div>`:'')
     +l.map(ligne).join('')
     +absentes.map(k=>`<p>${esc(miennes[k].nom)} : prix introuvable pour le moment.</p><button class="fav" data-del="${esc(k)}">Retirer</button>`).join('')
-    +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Cherchez son nom, touchez-la, puis « Je la possède ».</p>';
+    +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Cherchez son nom, touchez-la, puis « Je la possède ».</p>'
+    +`<h2>Mes frais de revente</h2><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label><p>5 % correspond à un vendeur particulier sur Cardmarket. Mettez la valeur du site où vous vendez.</p>`;
 }
 // Résumé de la collection en haut de l’accueil
 function resume(){
@@ -286,7 +294,12 @@ function chargerTout(){
     etat='';voir();
   }).catch(()=>{tout=null;etat='Liste complète non chargée. Vérifiez la connexion et réessayez.';voir()});
 }
-$('vue').onchange=e=>{const {id,value}=e.target;if(id==='t'){vue.tri=value;voir()}else if(id==='note'){vue.note=value;const y=scrollY;voir();scrollTo(0,y)}};
+$('vue').onchange=e=>{const {id,value}=e.target;if(id==='com'||id==='env'){
+  const n=Math.max(0,parseFloat(value.replace(',','.'))||0);
+  if(id==='com') frais.com=Math.min(n,90); else frais.envoi=n;
+  try{localStorage.setItem('frais',JSON.stringify(frais))}catch(e){}
+  const y=scrollY;voir();scrollTo(0,y);
+}else if(id==='t'){vue.tri=value;voir()}else if(id==='note'){vue.note=value;const y=scrollY;voir();scrollTo(0,y)}};
 let hauteur=0, debut=null;
 function glisser(pas){
   const l=vue.voisins||[], i=l.indexOf(vue.carte);
