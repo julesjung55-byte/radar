@@ -262,6 +262,17 @@ function accueil(){
     +'<h2>Extensions</h2>'+groupes(ext,nb)
     +(autres?`<div class="grille"><div class="e" data-x="?">Extension inconnue<p>${autres} carte${autres>1?'s':''}</p></div></div>`:'');
 }
+// Logo d’extension : si l’adresse échoue, on essaie les variantes connues
+function logoExt(u,k){
+  if(!u) return '';
+  const l=[u];
+  if(u.includes('assets.tcgdex.net/fr/')) l.push(u.replace('/fr/','/en/'));
+  if(u.includes('images.scrydex.com')) l.push(u.replace(/\.webp$/,''));
+  // Dernier recours : symbole de Nuit Noire, logo du 30e Anniversaire pour sa collection classique
+  if(k==='i:me05') l.push('https://den-media.pokellector.com/logos/Pitch-Black.symbol.432.png');
+  if(k==='i:30th-c'&&D.extensions['i:30th']) l.push(D.extensions['i:30th'].logo);
+  return `<img loading="lazy" alt="" src="${esc(l[0])}" data-s="${esc(l.slice(1).join(' '))}" onerror="const s=this.dataset.s.split(' '),u=s.shift();this.dataset.s=s.join(' ');if(u)this.src=u;else this.remove()">`;
+}
 // Extensions rangées par série, la plus récente en premier
 function groupes(ext,nb){
   const g=new Map();
@@ -273,7 +284,7 @@ function groupes(ext,nb){
   // McDonald's tout en bas
   const mc=([nom])=>nom==='McDonald’s'?1:0;
   return [...g].sort((a,b)=>mc(a)-mc(b)).map(([nom,l])=>`<h3>${esc(nom)}</h3><div class="grille">`
-    +l.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}">${e.logo?`<img loading="lazy" alt="" src="${esc(e.logo)}" onerror="this.remove()">`:''}${esc(e.n)}<p>${nb[k]||0} suivie${nb[k]>1?'s':''}</p></div>`}).join('')+'</div>').join('');
+    +l.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}">${logoExt(e.logo,k)}${esc(e.n)}<p>${nb[k]||0} suivie${nb[k]>1?'s':''}</p></div>`}).join('')+'</div>').join('');
 }
 function liste(){
   const q=simple($('q').value.trim()), mots=q.split(/\s+/);
