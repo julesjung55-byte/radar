@@ -46,12 +46,12 @@ def alertes_atteintes(liste, prix, nom):
             lignes.append(f"{nom(ident)}{' (holo/reverse)' if holo else ''} : {p:.2f} €, {action} (cible {seuil_voulu:.2f} €)")
     return lignes
 
-def notifier(titre, texte):
+def notifier(titre, texte, immediat=False):
     sujet = os.environ.get("NTFY_TOPIC")
     if not sujet:
         return
     entetes = {"Title": titre, "Click": "https://julesjung55-byte.github.io/radar/"}
-    heure = huit_heures(dt.datetime.now(ZoneInfo("Europe/Paris")))
+    heure = None if immediat else huit_heures(dt.datetime.now(ZoneInfo("Europe/Paris")))
     if heure:
         entetes["At"] = str(heure)  # ntfy garde le message jusqu'à 8 h, heure de Paris
     req = urllib.request.Request("https://ntfy.sh/" + sujet, data=texte.encode(), headers=entetes)
@@ -240,6 +240,14 @@ page = pathlib.Path("page.html").read_text(encoding="utf-8")
 version = hashlib.sha256(page.encode("utf-8")).hexdigest()[:12]
 (site / "index.html").write_text(page.replace("__VERSION__", version), encoding="utf-8")
 (site / "version.txt").write_text(version, encoding="utf-8")
+
+# Case « test » cochée dans « Run workflow » : message envoyé tout de suite, pour vérifier ntfy
+if os.environ.get("TEST_NOTIF") == "true":
+    if os.environ.get("NTFY_TOPIC"):
+        notifier("CardRise : test", "Les notifications fonctionnent.", immediat=True)
+        print("Notification de test envoyée.")
+    else:
+        print("::error::Secret NTFY_TOPIC absent : aucune notification possible.")
 
 if not deja:
     if anciens:

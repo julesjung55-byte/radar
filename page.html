@@ -332,11 +332,18 @@ function reglages(){
     +`<h2>${couronne} Premium</h2>`+(premium()?'<p>Activé : aperçu gratuit.</p>':offre())+choix('data-premium',[['1','Premium'],['0','Version gratuite']],premium()?'1':'0')+'<p>Bouton d’essai, pour comparer les deux versions.</p>'
     +'<h2>✨ Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
     +`<h2>💶 Frais de revente</h2><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label><p>5 % correspond à un vendeur particulier sur Cardmarket. Mettez la valeur du site où vous vendez.</p>`
-    +`<h2>💾 Sauvegarde</h2><p>Vos cartes sont enregistrées seulement sur cet appareil. Copiez la sauvegarde et collez-la dans Notes.</p><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button><p id="msg" role="status">${avis}</p>`
+    +`<h2>💾 Sauvegarde</h2><p>Vos cartes sont enregistrées seulement sur cet appareil. Copiez la sauvegarde et collez-la dans Notes. Elle contient vos cartes, ventes, favoris, prix cibles et votre profil, mais pas vos coordonnées.</p><p>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString('fr-FR'):'Aucune copie faite pour le moment'}.</p><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button><p id="msg" role="status">${avis}</p>`
     +`<h2>ℹ️ L’application</h2><p>CardRise · version ${esc(VERSION.slice(0,6))}<br>Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}<br>Source : fichier public Cardmarket, tendance toutes langues et tous états.<br>Application non officielle, sans lien avec Nintendo ni The Pokémon Company.</p>`;
 }
 let avis='';
-const texteSauvegarde=()=>JSON.stringify({radar:1,miennes,favoris,frais,cibles,ventes,porte});
+const texteSauvegarde=()=>JSON.stringify({radar:1,miennes,favoris,frais,cibles,ventes,porte,profil:{pseudo:profil.pseudo,avatar:profil.avatar,photo:profil.photo,calme:profil.calme}});
+// Date de la dernière copie, pour rappeler d’en refaire une après 7 jours
+const derniereCopie=()=>{try{return +localStorage.getItem('sauvele')||0}catch(e){return 0}};
+const aSauver=()=>(Object.keys(miennes).length||ventes.length)&&Date.now()-derniereCopie()>7*864e5;
+function sauvee(){
+  try{localStorage.setItem('sauvele',Date.now())}catch(e){}
+  $('msg').textContent='✓ Copiée. Collez-la maintenant dans Notes.';
+}
 // Ajoute les cartes sauvegardées sans effacer les autres
 const lireGrade=g=>g&&typeof g.soc==='string'&&+g.valeur>0?{grade:{soc:g.soc,note:String(g.note||''),valeur:+g.valeur}}:{};
 function restaurer(texte){
@@ -358,6 +365,13 @@ function restaurer(texte){
   for(const x of Array.isArray(d.porte)?d.porte:[])
     if(x&&+x.id&&Number.isFinite(+x.montant)&&!porte.some(y=>y.id===+x.id))
       porte.push({id:+x.id,date:String(x.date||''),texte:String(x.texte||''),montant:+x.montant,...(x.vente?{vente:+x.vente}:{})});
+  const pr=d.profil;
+  if(pr&&typeof pr==='object'){
+    if(typeof pr.pseudo==='string') profil.pseudo=pr.pseudo.slice(0,30);
+    if(AVATARS.includes(pr.avatar)) profil.avatar=pr.avatar;
+    if(typeof pr.photo==='string') profil.photo=pr.photo.startsWith('data:image/')?pr.photo:'';
+    profil.calme=!!pr.calme;garderProfil();
+  }
   migrer();
   for(const v of ventes) if(v.grade&&!v.k.endsWith('#g')) v.k+='#g';
   garder();ecrire('cibles',cibles);ecrire('ventes',ventes);ecrire('porte',porte);
@@ -534,7 +548,8 @@ function accueil(){
   const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
   const mes=possedees();
   const prets=D.cartes.filter(atteint);
-  return (prets.length?rail('🔔 Prix cible atteint',prets):'')
+  return (aSauver()?'<button class="fav" data-rappel="">💾 Pensez à sauvegarder vos cartes</button>':'')
+    +(prets.length?rail('🔔 Prix cible atteint',prets):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
     +rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
@@ -769,7 +784,7 @@ $('vue').onclick=e=>{
   if(e.target.closest('#ajout')){$('q').focus();return}
   if(e.target.closest('#copier')){
     const t=texteSauvegarde(), echec=()=>{$('sauv').value=t;$('sauv').select();$('msg').textContent='Copie automatique impossible : copiez le texte ci-dessus.'};
-    if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>$('msg').textContent='✓ Copiée. Collez-la maintenant dans Notes.',echec); else echec();
+    if(navigator.clipboard) navigator.clipboard.writeText(t).then(sauvee,echec); else echec();
     return;
   }
   if(e.target.closest('#restaurer')){
@@ -779,6 +794,7 @@ $('vue').onclick=e=>{
     chargerTout();const y=scrollY;voir();scrollTo(0,y);
     return;
   }
+  if(e.target.closest('[data-rappel]')){$('reg').onclick();$('copier').scrollIntoView({block:'center'});return}
   if(e.target.closest('#opp')){vue.set='!';voir();scrollTo(0,0);return}
   const x=e.target.closest('[data-x]'), c=e.target.closest('[data-c]');
   if(x){vue.set=x.dataset.x;vue.tri='var';chargerTout();voir();scrollTo(0,0)}
