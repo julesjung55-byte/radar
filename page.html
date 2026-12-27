@@ -38,6 +38,18 @@ textarea{box-sizing:border-box;width:100%;margin-top:10px;padding:12px;border-ra
 label{display:block;margin:8px 0;font-size:14px;text-align:left}#opp,#coll,.fav{display:block;width:100%;margin-top:10px;border:1px solid var(--li);border-radius:20px;color:var(--fg);padding:10px}
 #retour{display:block;padding:12px 0;font-weight:600}
 [hidden]{display:none!important}
+button{-webkit-tap-highlight-color:transparent;transition:transform .12s}button:active,#retour:active{transform:scale(.95)}
+svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#retour{display:inline-flex;align-items:center;gap:6px;margin:12px 0 2px;padding:10px 18px 10px 12px;border-radius:30px;background:var(--su);border:1px solid var(--li);color:var(--fg);text-decoration:none;font-size:15px}
+#retour svg{color:var(--up)}
+.t{position:relative}
+.cr{position:absolute;top:7px;right:7px;width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:1px solid var(--li);background:#000c;color:#fff;z-index:1}
+.cr.on,.coeur.on{color:#ff4d6d;border-color:#ff4d6d}.cr.on svg,.coeur.on svg,.fav.on svg{fill:currentColor}
+.coeur{width:46px;height:46px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;background:var(--su);border:1px solid var(--li)}.coeur svg.ic{width:24px;height:24px}
+.fav{display:flex;align-items:center;justify-content:center;gap:8px}
+.t .fav,.t .fav[data-add]{padding:8px 4px;border-radius:30px;font-weight:700;background:transparent;border:1.5px solid var(--up);color:var(--up)}
+.t .fav.ok{background:var(--up);color:#000}.t .fav svg.ic{width:15px;height:15px}
+.fav[data-f].on{background:#ff4d6d1f;border-color:#ff4d6d;color:#ff4d6d}
 .tris{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 12px}.tris button{background:var(--su);border:1px solid transparent;border-radius:12px;padding:10px 4px;font-size:14px}.tris button.on{border-color:var(--up);color:var(--fg)}
 .t{background:var(--su);border-radius:16px;padding:10px 8px;text-align:center;font-size:12px;min-width:0;display:flex;flex-direction:column}
 .t .img{width:112px;margin:0 auto 8px;border-radius:7px;font-size:9px}
@@ -128,6 +140,8 @@ function portefeuille(l){
   return {achat,valeur,h,net:payees.reduce((s,c)=>s+net(c),0)};
 }
 const bilan=(t,titre)=>`<small>${titre}</small><span class="gros">${eur(t.valeur)}</span>${pilule(t.valeur-t.achat,t.achat)}${ligneNet(t.net)}${graphe(t.h,t.achat)}`;
+const icone=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const I={retour:'M15 5l-7 7 7 7',plus:'M12 5v14M5 12h14',coche:'M5 13l4 4L19 7',coeur:'M12 20s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.1-8 11-8 11z'};
 function photo(c){
   let u=c.img||'', secours='';
   if(u && !u.startsWith('http')){
@@ -144,7 +158,6 @@ const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}${Math.
 const cle=c=>c.id+(c.n.includes('(holo/reverse)')?'h':'');
 let favoris=[];
 try{favoris=JSON.parse(localStorage.getItem('favoris'))||[]}catch(e){}
-const etoile=c=>`<button class="fav" data-f="${esc(cle(c))}">${favoris.includes(cle(c))?'♥ Dans mes souhaits':'♡ Ajouter à mes souhaits'}</button>`;
 // Hausse au-dessus du seuil selon le prix, confirmée et non fragile
 function opportunite(c){
   const seuil=c.p>=500?10:c.p>=100?12:c.p>=50?15:c.p>=30?20:25;
@@ -164,7 +177,6 @@ function gain(c){
   const g=(c.p-m.achat)*m.qte;
   return `<small class="${g<0?'dn':'up'}">${m.qte} × achetée ${eur(m.achat)} : ${signe(g)}</small>`;
 }
-const ajout=c=>miennes[cle(c)]?`<button class="fav">✓ Dans mes cartes (× ${miennes[cle(c)].qte})</button>`:`<button class="fav" data-add="${esc(cle(c))}">+ Je la possède</button>`;
 function fiche(c){
   const m=miennes[cle(c)];
   return `<h2>💼 Ma carte</h2>${m&&m.achat?pilule((c.p-m.achat)*m.qte,m.achat*m.qte)+ligneNet(net(c))+`<p>Rentable à partir de ${eur(rentable(c))}.</p>`:''}${m?graphe(c.h,m.achat):''}<label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label><button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
@@ -241,7 +253,7 @@ const holo=c=>c.n.includes('(holo/reverse)');
 // Petite case d’une carte dans les listes
 function tuile(c){
   const k=esc(cle(c)), m=miennes[cle(c)];
-  return `<div class="t" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.nf||c.n.replace(' (holo/reverse)',''))}</b><small>${esc([c.num&&'n° '+c.num,holo(c)&&'holo/reverse'].filter(Boolean).join(' · '))}</small><div class="v">${eur(c.p)} ${badge(c)}</div><div class="bas">${m?`<button class="fav">✓ × ${m.qte}</button>`:`<button class="fav" data-add="${k}">+ Je l’ai</button>`}</div></div>`;
+  return `<div class="t" data-c="${D.cartes.indexOf(c)}"><button class="cr${favoris.includes(cle(c))?' on':''}" data-f="${k}" aria-label="Favori" aria-pressed="${favoris.includes(cle(c))}">${icone(I.coeur)}</button>${photo(c)}<b>${esc(c.nf||c.n.replace(' (holo/reverse)',''))}</b><small>${esc([c.num&&'n° '+c.num,holo(c)&&'holo/reverse'].filter(Boolean).join(' · '))}</small><div class="v">${eur(c.p)} ${badge(c)}</div><div class="bas">${m?`<button class="fav ok">${icone(I.coche)}Dans ma collection${m.qte>1?' × '+m.qte:''}</button>`:`<button class="fav" data-add="${k}">${icone(I.plus)}Je l’ai</button>`}</div></div>`;
 }
 // Une seule case par carte : on garde la version la mieux classée
 function uneFois(l){
@@ -253,15 +265,15 @@ function detail(c){
   const v=c.h.filter(x=>x!=null), k=cle(c), voulu=favoris.includes(k);
   const i=(vue.voisins||[]).indexOf(vue.carte);
   const fleches=i<0||vue.voisins.length<2?'':`<div class="nav"><button data-va="-1">‹ Précédente</button><button data-va="1">Suivante ›</button></div>`;
-  const onglets=[['col','Collection'],['prix','Prix'],['souhait','Souhaits']]
+  const onglets=[['col','Collection'],['prix','Prix'],['souhait','Favoris']]
     .map(([id,n])=>`<button data-o="${id}" class="${vue.onglet===id?'on':''}">${n}</button>`).join('');
   const contenu=vue.onglet==='col'?fiche(c)
-    :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos souhaits. Elle apparaît en haut de l’accueil.':'Vous ne recherchez pas encore cette carte.'}</p><button class="fav" data-f="${esc(k)}">${voulu?'♥ Retirer de mes souhaits':'♡ Ajouter à mes souhaits'}</button>`
+    :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos favoris. Elle apparaît en haut de l’accueil.':'Cette carte n’est pas dans vos favoris.'}</p><button class="fav${voulu?' on':''}" data-f="${esc(k)}">${icone(I.coeur)}${voulu?'Retirer de mes favoris':'Ajouter à mes favoris'}</button>`
     :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${liens(c)}${ebay(c)}`
     :`<div class="v">${eur(c.p)} ${badge(c)}</div>${confirmation(c)}${fragile(c)}${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p>${moyennes(c)}${liens(c)}${ebay(c)}`;
   const autre=D.cartes.findIndex(x=>x!==c&&x.id===c.id);
   const versions=autre<0?'':`<nav>${[c,D.cartes[autre]].sort((a,b)=>holo(a)-holo(b)).map(x=>`<button data-version="${D.cartes.indexOf(x)}" class="${x===c?'on':''}">${holo(x)?'Holo / reverse':'Normale'} · ${eur(x.p)}</button>`).join('')}</nav>`;
-  return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur" data-f="${esc(k)}" aria-label="Souhaits">${voulu?'♥':'♡'}</button></div><p>${esc([c.num&&'n° '+c.num,c.s].filter(Boolean).join(' · '))}</p>`
+  return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur${voulu?' on':''}" data-f="${esc(k)}" aria-label="Favori" aria-pressed="${voulu}">${icone(I.coeur)}</button></div><p>${esc([c.num&&'n° '+c.num,c.s].filter(Boolean).join(' · '))}</p>`
     +`<div class="r gd">${photo(c)}${gain(c)}</div>${fleches}${versions}<nav>${onglets}</nav><div class="big">${contenu}</div>`;
 }
 function rail(titre,l){
@@ -278,7 +290,7 @@ function accueil(){
   return resume()
     +(mes.length?rail('💼 Mes cartes : les plus gros mouvements',mes):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
-    +(favs.length?rail('♥ Mes souhaits',favs):'')
+    +(favs.length?rail('♥ Mes favoris',favs):'')
     +rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
     +rail('📉 Plus fortes baisses',l.filter(c=>c.c<0).sort((a,b)=>a.c-b.c).slice(0,20))
     +'<h2>Extensions</h2>'+groupes(ext,nb)
@@ -328,7 +340,7 @@ function liste(){
 function voir(){
   if(!D)return;
   $('lg').textContent=vue.lg==='i'?'🇫🇷 FR':'🇯🇵 JP';
-  const retour='<a id="retour" href="#">‹ Retour</a>';
+  const retour=`<a id="retour" href="#">${icone(I.retour)}Retour</a>`;
   $('vue').innerHTML=vue.carte!=null?retour+detail(D.cartes[vue.carte])
     :$('q').value?retour+liste():vue.set==='$'?retour+collection():vue.set?retour+liste():accueil();
 }
