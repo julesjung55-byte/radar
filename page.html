@@ -388,6 +388,15 @@ function maCollection(){
 // Derniers achats (cartes encore possédées) et dernières ventes
 // Gains et pertes sur toutes les cartes, puis bilan mois par mois
 let vueRecent='hist';
+// Date de départ du bilan général : la plus ancienne connue
+let debutCompte=0;
+try{debutCompte=+localStorage.getItem('depuis')||0;if(!debutCompte){debutCompte=Date.now();localStorage.setItem('depuis',debutCompte)}}catch(e){debutCompte=Date.now()}
+function bilanGeneral(){
+  const tout=[...Object.values(miennes),...ventes], tr=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
+  const depuis=Math.min(debutCompte,...Object.values(miennes).map(m=>m.le||Infinity),...ventes.map(v=>Math.min(v.le||Infinity,v.id)));
+  const nb=l=>l.reduce((t,x)=>t+x.qte,0), somme=(l,k)=>l.reduce((t,x)=>t+x[k]*x.qte,0);
+  return `<h2>📊 Bilan général</h2><div class="mc"><b>Depuis le ${new Date(depuis).toLocaleDateString('fr-FR')}</b><table>${tr(`Achats (${nb(tout)})`,eur(somme(tout,'achat')))}${tr(`Ventes (${nb(ventes)})`,eur(somme(ventes,'prix')))}${tr('Bénéfice sur les ventes',couleur(ventes.reduce((t,v)=>t+benefice(v),0)))}${tr('Cartes encore gardées',nb(Object.values(miennes)))}</table></div>`;
+}
 const sousOnglets=()=>`<nav>${[['hist','Historique'],['bilan','Bénéfices et bilan']].map(([v,n])=>`<button data-vue-recent="${v}" class="${v===vueRecent?'on':''}">${n}</button>`).join('')}</nav>`;
 const couleur=x=>`<span class="${x<0?'dn':'up'}">${signe(x)}</span>`;
 function bilanGlobal(){
@@ -407,6 +416,7 @@ function bilanGlobal(){
   return `<div class="total"><small>Bénéfice ou perte au total, frais déduits</small><span class="gros ${total<0?'dn':'up'}">${signe(total)}</span></div>`
     +`<table>${tr('Déjà encaissé (cartes vendues)',couleur(realise))}${tr('En cours (cartes gardées, si vendues aujourd’hui)',couleur(encours))}</table>`
     +(l.length>payees.length?`<p>${l.length-payees.length} carte(s) sans prix d’achat, non comptée(s).</p>`:'')
+    +bilanGeneral()
     +'<h2>📆 Bilan du mois</h2>'+Object.keys(mois).map(Number).sort((a,b)=>b-a).map((k,i)=>{const x=mois[k];
       return `${i===1?'<h2>Mois précédents</h2>':''}<div class="mc"><b>${nomMois(k)}</b><table>${tr(`Achats (${x.nbA})`,eur(x.achats))}${tr(`Ventes (${x.nbV})`,eur(x.ventes))}${tr('Bénéfice sur les ventes',couleur(x.gain))}</table></div>`}).join('')
     +'<p>Les cartes ajoutées sans date ne figurent pas dans les achats du mois.</p>'
