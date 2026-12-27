@@ -499,6 +499,10 @@ $('zf').onclick=e=>{
   const px=e.target.closest('[data-px]');
   if(px){vue.px=+px.dataset.px;const y=scrollY;voir();scrollTo(0,y)}
 };
+$('vue').addEventListener('change',e=>{
+  if(e.target.id!=='etat') return;
+  ecrire('etatmin',+e.target.value);const y=scrollY;voir();scrollTo(0,y);
+});
 $('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
 $('vue').oninput=e=>{
   const id=e.target.id;
@@ -631,10 +635,14 @@ $('vue').onclick=e=>{
   if(x){vue.set=x.dataset.x;vue.tri='var';chargerTout();voir();scrollTo(0,0)}
   else if(c&&vue.carte==null){hauteur=scrollY;vue.onglet=vue.set==='$'&&!$('q').value?'col':'prix';vue.voisins=[...new Set([...$('vue').innerHTML.matchAll(/data-c="(\d+)"/g)].map(m=>+m[1]))];vue.carte=+c.dataset.c;voir();scrollTo(0,0)}
 };
+// États minimum proposés par Cardmarket (valeur du paramètre minCondition)
+const ETATS=[[1,'Mint'],[2,'Near Mint'],[3,'Excellent'],[4,'Good'],[5,'Light Played'],[6,'Played'],[7,'Poor']];
+const etatMin=()=>+lire('etatmin',2)||2;
+const nomEtat=()=>{const e=etatMin();return ETATS[e-1][1]+(e===1?'':' ou mieux')};
 function liens(c){
   const u='https://www.cardmarket.com/fr/Pokemon/Products?idProduct='+encodeURIComponent(c.id);
   const l=c.o==='j'?[['japonaises',7]]:c.o?[['françaises',2]]:[['françaises',2],['japonaises',7]];
-  return '<h2>En vente actuellement</h2>'+l.map(([n,i])=>`<a href="${u}&language=${i}&minCondition=2">Annonces ${n}, Near Mint ou mieux</a>`).join('')+`<a href="${u}">Toutes les annonces</a>`;
+  return '<h2>En vente actuellement</h2>'+`<label>État minimum<select id="etat">${ETATS.map(([v,n])=>`<option value="${v}"${v===etatMin()?' selected':''}>${n}</option>`).join('')}</select></label><p>Ce choix filtre les annonces, pas le prix affiché par CardRise.</p>`+l.map(([n,i])=>`<a href="${u}&language=${i}&minCondition=${etatMin()}">Annonces ${n}, ${nomEtat()}</a>`).join('')+`<a href="${u}">Toutes les annonces</a>`;
 }
 // Écarte les prix aberrants et les variations non fiables
 function evaluer(c,j){
