@@ -722,18 +722,19 @@ function rail(titre,l){
 const TRANCHES=[['Tous les prix',0,Infinity],['30 à 70 €',30,70],['70 à 100 €',70,100],['100 à 500 €',100,500],['500 € et +',500,Infinity]];
 const dansTranche=c=>{const [,min,max]=TRANCHES[vue.px||0];return c.p>=min&&c.p<max};
 const tranches=()=>`<details class="filtre"><summary aria-label="Filtrer par prix">${icone('M3 5h18l-7 8v6l-4-2v-4z')}${vue.px?TRANCHES[vue.px][0]:''}</summary><div class="tranches">${TRANCHES.map(([n],i)=>`<button data-px="${i}" class="${(vue.px||0)===i?'on':''}" aria-pressed="${(vue.px||0)===i}">${n}</button>`).join('')}</div></details>`;
-// Évolution depuis la veille, seulement si les deux derniers jours ont un relevé
-function deHier(c){
-  const l=releves(c.h), a=l.at(-1), b=l.at(-2);
-  return !c.instable&&a&&b&&a.i===D.jours.length-1&&a.i-b.i===1?(a.p/b.p-1)*100:0;
+// Évolution sur les 7 derniers jours, même début que la période « 7 jours » des courbes
+function deSemaine(c){
+  if(c.instable||c.h.at(-1)==null) return 0;
+  const a=c.h.slice(debutPeriode(7)).find(x=>x!=null);
+  return a?(c.p/a-1)*100:0;
 }
 function classement(l){
-  if(vue.top!=='hier') return rail('🚀 Plus fortes hausses',l.filter(c=>c.ok&&c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
+  if(vue.top!=='sem') return rail('🚀 Plus fortes hausses',l.filter(c=>c.ok&&c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
     +rail('📉 Plus fortes baisses',l.filter(c=>c.ok&&c.c<0).sort((a,b)=>a.c-b.c).slice(0,20));
-  const h=l.map(c=>[c,deHier(c)]);
-  const bande=(titre,x)=>`<h2>${titre}</h2>`+(x.length?`<div class="rail">${x.slice(0,20).map(([c,d])=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}${Math.round(c.p)} €<br><span class="${d<0?'dn':'up'}">${d>0?'+':''}${d.toFixed(1).replace('.',',')} %</span></div>`).join('')}</div>`:'<p>Aucune depuis hier.</p>');
-  return bande('🚀 Hausses depuis hier',h.filter(x=>x[1]>=.05).sort((a,b)=>b[1]-a[1]))
-    +bande('📉 Baisses depuis hier',h.filter(x=>x[1]<=-.05).sort((a,b)=>a[1]-b[1]));
+  const h=l.map(c=>[c,deSemaine(c)]);
+  const bande=(titre,x)=>`<h2>${titre}</h2>`+(x.length?`<div class="rail">${x.slice(0,20).map(([c,d])=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}${Math.round(c.p)} €<br><span class="${d<0?'dn':'up'}">${d>0?'+':''}${d.toFixed(1).replace('.',',')} %</span></div>`).join('')}</div>`:'<p>Aucune sur 7 jours.</p>');
+  return bande('🚀 Hausses sur 7 jours',h.filter(x=>x[1]>=.05).sort((a,b)=>b[1]-a[1]))
+    +bande('📉 Baisses sur 7 jours',h.filter(x=>x[1]<=-.05).sort((a,b)=>a[1]-b[1]));
 }
 function accueil(){
   const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok&&assezChere(c)&&dansTranche(c));
@@ -747,7 +748,7 @@ function accueil(){
   return (prets.length?rail('🔔 Prix cible atteint',prets):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
-    +`<div class="duo">${[['mois','Sur 1 mois'],['hier','Depuis hier']].map(([v,n])=>`<button class="fav${v===(vue.top||'mois')?' on':''}" data-top="${v}">${n}</button>`).join('')}</div>`
+    +`<div class="duo">${[['mois','Sur 1 mois'],['sem','7 derniers jours']].map(([v,n])=>`<button class="fav${v===(vue.top||'mois')?' on':''}" data-top="${v}">${n}</button>`).join('')}</div>`
     +classement(D.cartes.filter(c=>c.o===vue.lg&&assezChere(c)&&dansTranche(c)))
     +(premium()?`<div class="perso">${resume()}${mes.length?rail('💼 Mes cartes',mes):''}</div>`:`<div class="perso"><button id="coll">${couronne} Porte-monnaie · Premium</button></div>`)
     +'<h2>Extensions</h2><input id="qx" type="search" placeholder="Chercher une extension" aria-label="Chercher une extension"><p id="qx0" hidden>Aucune extension trouvée.</p>'+groupes(ext,nb)
