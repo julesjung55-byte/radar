@@ -100,7 +100,7 @@ svg.g{display:block;height:110px;margin-top:10px}
 <input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte">
 <main id="vue"></main>
 <script>
-let D, vue={lg:'i',set:null,carte:null,tri:'var',note:'10'};
+let D, vue={lg:'i',set:null,carte:null,tri:'var',note:'10',per:30};
 const $=i=>document.getElementById(i), eur=n=>n.toFixed(2).replace('.',',')+' €';
 const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 function courbe(h,cl,H){
@@ -257,7 +257,7 @@ function resume(){
   const l=possedees(), n=Object.keys(miennes).length;
   l.forEach(chercherCourbe);
   const t=portefeuille(l);
-  if(t) return `<button id="coll">${bilan(t,'👛 Porte-monnaie · '+n+' carte'+(n>1?'s':'')+' ›',0)}</button>`;
+  if(t) return `<button id="coll">${bilan(t,'👛 Porte-monnaie · '+n+' carte'+(n>1?'s':'')+' ›',30)}</button>`;
   return `<button id="coll">👛 Porte-monnaie (${n} carte${n>1?'s':''}) ›<small>${n?'Ajoutez le prix payé pour voir vos gains.':'Ajoutez vos cartes pour suivre leur valeur.'}</small></button>`;
 }
 function confirmation(c){
