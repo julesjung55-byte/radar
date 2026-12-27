@@ -1,0 +1,179 @@
+{
+ "cle_presente": true,
+ "identify": {
+  "http": 200,
+  "reponse": {
+   "query": "str",
+   "candidates": [
+    {
+     "card": {
+      "card_id": 28246,
+      "game": "str",
+      "name": "str",
+      "name_en": "str",
+      "base_name": "str",
+      "canonical_card_id": "NoneType",
+      "number": "str",
+      "printed_number": "str",
+      "rarity": "str",
+      "rarity_code": "special_illustration_rare",
+      "language": "fr",
+      "edition": {
+       "id": "int",
+       "name": "str",
+       "code": "MEW",
+       "release_date": "str"
+      },
+      "image_url": "str",
+      "variants": [
+       "str"
+      ],
+      "cardmarket_product_id": null,
+      "tcgplayer_product_id": "NoneType"
+     },
+     "score": "float",
+     "matched_on": [
+      "str",
+      "str",
+      "str",
+      "str"
+     ]
+    },
+    {
+     "card": {
+      "card_id": 28197,
+      "game": "str",
+      "name": "str",
+      "name_en": "str",
+      "base_name": "str",
+      "canonical_card_id": "NoneType",
+      "number": "str",
+      "printed_number": "str",
+      "rarity": "str",
+      "rarity_code": "double_rare",
+      "language": "fr",
+      "edition": {
+       "id": "int",
+       "name": "str",
+       "code": "MEW",
+       "release_date": "str"
+      },
+      "image_url": "str",
+      "variants": [
+       "str"
+      ],
+      "cardmarket_product_id": null,
+      "tcgplayer_product_id": "NoneType"
+     },
+     "score": "float",
+     "matched_on": [
+      "str",
+      "str",
+      "str"
+     ]
+    },
+    {
+     "card": {
+      "card_id": 5682,
+      "game": "str",
+      "name": "str",
+      "name_en": "str",
+      "base_name": "str",
+      "canonical_card_id": "NoneType",
+      "number": "str",
+      "printed_number": "str",
+      "rarity": "str",
+      "rarity_code": "uncommon",
+      "language": "fr",
+      "edition": {
+       "id": "int",
+       "name": "str",
+       "code": "ASC",
+       "release_date": "str"
+      },
+      "image_url": "str",
+      "variants": [
+       "str",
+       "str"
+      ],
+      "cardmarket_product_id": null,
+      "tcgplayer_product_id": "NoneType"
+     },
+     "score": "float",
+     "matched_on": [
+      "str",
+      "str",
+      "str"
+     ]
+    },
+    {
+     "card": {
+      "card_id": 22172,
+      "game": "str",
+      "name": "str",
+      "name_en": "str",
+      "base_name": "str",
+      "canonical_card_id": "NoneType",
+      "number": "str",
+      "printed_number": "str",
+      "rarity": "str",
+      "rarity_code": "rare",
+      "language": "fr",
+      "edition": {
+       "id": "int",
+       "name": "str",
+       "code": "SM11",
+       "release_date": "str"
+      },
+      "image_url": "str",
+      "variants": [
+       "str",
+       "str"
+      ],
+      "cardmarket_product_id": null,
+      "tcgplayer_product_id": "NoneType"
+     },
+     "score": "float",
+     "matched_on": [
+      "str",
+      "str",
+      "str"
+     ]
+    },
+    {
+     "card": {
+      "card_id": 28229,
+      "game": "str",
+      "name": "str",
+      "name_en": "str",
+      "base_name": "str",
+      "canonical_card_id": "NoneType",
+      "number": "str",
+      "printed_number": "str",
+      "rarity": "str",
+      "rarity_code": "ultra_rare",
+      "language": "fr",
+      "edition": {
+       "id": "int",
+       "name": "str",
+       "code": "MEW",
+       "release_date": "str"
+      },
+      "image_url": "str",
+      "variants": [
+       "str"
+      ],
+      "cardmarket_product_id": null,
+      "tcgplayer_product_id": "NoneType"
+     },
+     "score": "float",
+     "matched_on": [
+      "str",
+      "str",
+      "str"
+     ]
+    }
+   ]
+  }
+ }
+}
