@@ -231,6 +231,6 @@ if not deja:
                           + [f"{len(baisses)} baisses"] + [t for _, t in baisses[:7]])
     else:
         texte = f"Collecte du {jour} OK ({len(jours)} jour(s)). Alertes après 30 jours."
-    notifier("Pokemon trading", texte[:3500])
+    notifier("CardRise", texte[:3500])
 # Logo affiché sur l’écran d’accueil
 (site / "icone.png").write_bytes(pathlib.Path("icone.png").read_bytes())
