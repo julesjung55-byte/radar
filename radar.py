@@ -139,6 +139,28 @@ anciens = [i for i, d in enumerate(jours) if d <= limite]
 ref = anciens[-1] if anciens else 0
 noms = {c["idProduct"]: c["name"] for c in charger(CARTES)["products"]}
 
+def categorie_scelle(texte):
+    """Rayon français d'un produit scellé d'après sa catégorie Cardmarket, ou None pour l'écarter."""
+    t = (texte or "").lower()
+    if "coin" in t or "lot" in t.split():
+        return None
+    for mot, rayon in [("elite trainer", "Coffrets dresseur d’élite"), ("display", "Displays"), ("booster box", "Displays"),
+                       ("blister", "Blisters"), ("booster", "Boosters"), ("tin", "Pokébox"), ("trainer kit", "Kits du dresseur"),
+                       ("deck", "Decks"), ("box", "Coffrets")]:
+        if mot in t:
+            return rayon
+    return "Autres produits"
+
+# Produits scellés : un échec ne doit pas bloquer les cartes
+scelles = {}
+try:
+    for p in charger(BASE + "productList/products_nonsingles_6.json")["products"]:
+        rayon = categorie_scelle(p.get("categoryName"))
+        if rayon:
+            scelles[p["idProduct"]] = (p["name"], rayon)
+except Exception as e:
+    print("Produits scellés indisponibles :", repr(e))
+
 # Séries et origine de chaque carte (catalogue tiers, non officiel)
 series, extensions, traductions = {}, {}, {}
 ASSETS = "https://assets.tcgdex.net/"
@@ -221,6 +243,22 @@ def instable(historique):
     v = [x for x in historique if x]
     r = [b / a for a, b in zip(v, v[1:])]
     return any(x >= 1.25 for x in r) and any(x <= 0.8 for x in r)
+
+# Les produits scellés suivent le même chemin que les cartes, avec « s » comme origine
+for ident, (nom, rayon) in scelles.items():
+    noms[ident] = nom
+    series[str(ident)] = [rayon, "s", "", "s:" + rayon, "", nom, ""]
+    extensions["s:" + rayon] = {"n": rayon, "logo": "", "d": "", "g": "Catégories"}
+    cle = f"{ident}|"
+    if cle in prix:
+        # Cardmarket ne donne pas toujours leurs moyennes : on les calcule sur l'historique
+        m = list(moyennes.get(cle) or [None] * 4)
+        for i, duree in [(2, 7), (3, 30)]:
+            v = [r[cle] for r in releves[-duree:] if r.get(cle)]
+            if not m[i] and len(v) >= duree * 2 // 3:
+                m[i] = round(sum(v) / len(v), 2)
+        moyennes[cle] = m
+print("Produits scellés :", sum(1 for i in scelles if f"{i}|" in prix))
 
 cartes, hausses, baisses = [], [], []
 for cle, v in prix.items():
