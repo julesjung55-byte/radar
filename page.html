@@ -50,6 +50,7 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .t .fav,.t .fav[data-add]{padding:8px 4px;border-radius:30px;font-weight:700;background:transparent;border:1.5px solid var(--ac);color:var(--ac)}
 .t .fav.ok{background:var(--mix);border-color:transparent;color:#050a18}.t .fav svg.ic{width:15px;height:15px}
 .fav[data-f].on{background:#ff4d6d1f;border-color:#ff4d6d;color:#ff4d6d}
+.tranches{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.tranches button{background:var(--su);border:1px solid transparent;border-radius:99px;padding:9px 13px;font-size:14px;width:auto;margin:0;white-space:nowrap;flex:1 0 auto}.tranches button.on{background:var(--mix);color:#050507;font-weight:700}
 .tris{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 12px}.tris button{background:var(--su);border:1px solid transparent;border-radius:12px;padding:10px 4px;font-size:14px}.tris button.on{border-color:var(--ac);color:var(--fg)}
 .per{display:flex;gap:4px;margin:10px 0 4px;background:var(--su);border-radius:12px;padding:4px}.per button{padding:8px 2px;border:0;border-radius:9px;font-size:13px}.per button.on{background:var(--li);color:var(--fg)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.avis{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;background:var(--su);border-radius:14px;padding:14px;margin:6px 0;font-weight:700}.mu{color:var(--mu)}
@@ -398,8 +399,12 @@ function detail(c){
 function rail(titre,l){
   return `<h2>${titre}</h2>`+(l.length?`<div class="rail">${l.map(mini).join('')}</div>`:'<p>Aucune pour le moment.</p>');
 }
+// Filtre par tranche de prix, commun à l’accueil et aux listes
+const TRANCHES=[['Tous les prix',0,Infinity],['30 à 70 €',30,70],['70 à 100 €',70,100],['100 à 500 €',100,500],['500 € et +',500,Infinity]];
+const dansTranche=c=>{const [,min,max]=TRANCHES[vue.px||0];return c.p>=min&&c.p<max};
+const tranches=()=>`<div class="tranches">${TRANCHES.map(([n],i)=>`<button data-px="${i}" class="${(vue.px||0)===i?'on':''}" aria-pressed="${(vue.px||0)===i}">${n}</button>`).join('')}</div>`;
 function accueil(){
-  const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok&&assezChere(c));
+  const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok&&assezChere(c)&&dansTranche(c));
   const nb={};
   for(const c of D.cartes) if(c.o===vue.lg&&c.x&&!c.hors) nb[c.x]=(nb[c.x]||0)+1;
   const ext=Object.keys(D.extensions).filter(k=>k.startsWith(vue.lg+':')).sort((a,b)=>(D.extensions[b].d||'').localeCompare(D.extensions[a].d||''));
@@ -409,7 +414,7 @@ function accueil(){
   const prets=D.cartes.filter(atteint);
   return (prets.length?rail('🔔 Prix cible atteint',prets):'')+resume()
     +(mes.length?rail('💼 Mes cartes : les plus gros mouvements',mes):'')
-    +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
+    +tranches()+`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
     +rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
     +rail('📉 Plus fortes baisses',l.filter(c=>c.c<0).sort((a,b)=>a.c-b.c).slice(0,20))
@@ -446,14 +451,14 @@ function liste(){
   const q=simple($('q').value.trim()), mots=q.split(/\s+/);
   let l=D.cartes.filter(c=>(q?c.o===vue.lg||!c.o:vue.set==='!'?c.o===vue.lg&&opportunite(c):vue.set==='?'?!c.x:c.x===vue.set)&&(!q||correspond(c,mots)))
     .sort((a,b)=>vue.tri==='haut'?b.p-a.p:vue.tri==='bas'?a.p-b.p:vue.tri==='num'?String(a.num||'').localeCompare(String(b.num||''),'fr',{numeric:true})||holo(a)-holo(b):hausse(b)-hausse(a)||b.p-a.p);
-  l=uneFois(l);
+  l=uneFois(l.filter(dansTranche));
   const entete=q?'Résultats':vue.set==='!'?'🎯 Opportunités':vue.set==='?'?'Extension inconnue':D.extensions[vue.set].n;
   const options=[['var','📈 Hausse'],['bas','Moins chères'],['haut','Plus chères'],['num','Par numéro']]
     .map(([v,n])=>`<button data-tri="${v}" class="${v===vue.tri?'on':''}">${n}</button>`).join('');
   const cases=x=>`<div class="grille">${x.map(tuile).join('')}</div>`;
   const vues=l.slice(0,400);
   const contenu=cases(vues);
-  return `<h2>${esc(entete)}</h2>${vue.set==='!'&&!q?'<p>Hausses au-dessus de vos seuils, confirmées par la moyenne 7 jours et non fragiles. Ce n’est pas une garantie de gain.</p>':''}<div class="tris">${options}</div>`
+  return `<h2>${esc(entete)}</h2>${vue.set==='!'&&!q?'<p>Hausses au-dessus de vos seuils, confirmées par la moyenne 7 jours et non fragiles. Ce n’est pas une garantie de gain.</p>':''}${tranches()}<div class="tris">${options}</div>`
     +(etat?`<p>${etat}</p>`:'')+(l.length?contenu:etat?'':'<p>Aucune carte trouvée.</p>')
     +(l.length>400?`<p>400 cartes affichées sur ${l.length}. Précisez la recherche.</p>`:'');
 }
@@ -525,6 +530,8 @@ $('vue').onclick=e=>{
   }
   const ver=e.target.closest('[data-version]');
   if(ver){const i=(vue.voisins||[]).indexOf(vue.carte);vue.carte=+ver.dataset.version;if(i>=0)vue.voisins[i]=vue.carte;const y=scrollY;voir();scrollTo(0,y);return}
+  const px=e.target.closest('[data-px]');
+  if(px){vue.px=+px.dataset.px;const y=scrollY;voir();scrollTo(0,y);return}
   const tri=e.target.closest('[data-tri]');
   if(tri){vue.tri=tri.dataset.tri;const y=scrollY;voir();scrollTo(0,y);return}
   const per=e.target.closest('[data-per]');
