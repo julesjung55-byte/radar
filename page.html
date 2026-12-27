@@ -135,6 +135,7 @@ nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .al button.fav{margin-top:8px}.quatre .ferme{display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.75}.quatre .ferme small{font-size:11px;font-weight:400}
 .voile{position:relative}.flou{filter:blur(7px);-webkit-filter:blur(7px);opacity:.75;pointer-events:none;user-select:none;-webkit-user-select:none}.voile .dessus{position:absolute;left:8px;right:8px;top:36px}
 #rq{margin:10px 0}#rr button.fav{display:block;width:100%;text-align:left;margin:0 0 8px}
+.duo.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.duo.trio button{width:100%;min-width:0;margin:0}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
@@ -819,8 +820,11 @@ function classement(l){
   return bande('🚀 Hausses sur 7 jours',h.filter(x=>x[1]>=.05).sort((a,b)=>b[1]-a[1]))
     +bande('📉 Baisses sur 7 jours',h.filter(x=>x[1]<=-.05).sort((a,b)=>a[1]-b[1]));
 }
+// Âge de la carte d’après la date de sortie de son extension (récente = depuis 2020)
+const dansAge=c=>{if(!vue.age) return true;const d=(D.extensions[c.x]||{}).d;return !!d&&(d>='2020')===(vue.age==='rec')};
+const onglesAge=()=>`<div class="duo trio">${[['','Tout'],['rec','Récentes'],['anc','Anciennes']].map(([v,n])=>`<button class="fav${v===(vue.age||'')?' on':''}" data-age="${v}" aria-pressed="${v===(vue.age||'')}">${n}</button>`).join('')}</div>`;
 function accueil(){
-  const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok&&assezChere(c)&&dansTranche(c));
+  const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok&&assezChere(c)&&dansTranche(c)&&dansAge(c));
   const nb={};
   for(const c of D.cartes) if(c.o===vue.lg&&c.x&&!c.hors) nb[c.x]=(nb[c.x]||0)+1;
   const ext=Object.keys(D.extensions).filter(k=>k.startsWith(vue.lg+':')).sort((a,b)=>(D.extensions[b].d||'').localeCompare(D.extensions[a].d||''));
@@ -828,11 +832,12 @@ function accueil(){
   const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
   const mes=possedees();
   const prets=premium()?D.cartes.filter(atteint):[];
-  return (prets.length?rail('🔔 Prix cible atteint',prets):'')
+  return onglesAge()
+    +(prets.length?rail('🔔 Prix cible atteint',prets):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
     +`<div class="duo">${[['mois','Sur 1 mois'],['sem','7 derniers jours']].map(([v,n])=>`<button class="fav${v===(vue.top||'mois')?' on':''}" data-top="${v}">${n}</button>`).join('')}</div>`
-    +classement(D.cartes.filter(c=>c.o===vue.lg&&assezChere(c)&&dansTranche(c)))
+    +classement(D.cartes.filter(c=>c.o===vue.lg&&assezChere(c)&&dansTranche(c)&&dansAge(c)))
     +(premium()?`<div class="perso">${resume()}${mes.length?rail('💼 Mes cartes',mes):''}</div>`:`<div class="perso"><button id="coll">${couronne} Porte-monnaie · Premium</button></div>`)
     +'<h2>Extensions</h2><input id="qx" type="search" placeholder="Chercher une extension" aria-label="Chercher une extension"><p id="qx0" hidden>Aucune extension trouvée.</p>'+groupes(ext,nb)
     +(autres?`<div class="grille"><div class="e" data-x="?">Extension inconnue<p>${autres} carte${autres>1?'s':''}</p></div></div>`:'')
@@ -868,7 +873,7 @@ function liste(){
   const q=simple($('q').value.trim()), mots=q.split(/\s+/);
   let l=D.cartes.filter(c=>(q?c.o===vue.lg||!c.o:vue.set==='!'?c.o===vue.lg&&opportunite(c):vue.set==='?'?!c.x:c.x===vue.set)&&(!q||correspond(c,mots)))
     .sort((a,b)=>vue.tri==='haut'?b.p-a.p:vue.tri==='bas'?a.p-b.p:vue.tri==='num'?String(a.num||'').localeCompare(String(b.num||''),'fr',{numeric:true})||holo(a)-holo(b):hausse(b)-hausse(a)||b.p-a.p);
-  l=uneFois(l.filter(dansTranche));
+  l=uneFois(l.filter(c=>dansTranche(c)&&(q||vue.set!=='!'||dansAge(c))));
   const entete=q?'Résultats':vue.set==='!'?'🎯 Opportunités':vue.set==='?'?'Extension inconnue':D.extensions[vue.set].n;
   const options=[['var','📈 Hausse'],['bas','Moins chères'],['haut','Plus chères'],['num','Par numéro']]
     .map(([v,n])=>`<button data-tri="${v}" class="${v===vue.tri?'on':''}">${n}</button>`).join('');
@@ -1069,6 +1074,8 @@ $('vue').onclick=e=>{
   if(rk){rapide.k=rk.dataset.rk;redessiner();return}
   if(e.target.closest('[data-rannule]')){rapide.k=null;redessiner();return}
   if(e.target.closest('[data-rok]')){if(validerRapide()) redessiner();return}
+  const ag=e.target.closest('[data-age]');
+  if(ag){vue.age=ag.dataset.age;redessiner();return}
   const tp=e.target.closest('[data-top]');
   if(tp){vue.top=tp.dataset.top;redessiner();return}
   const sl=e.target.closest('[data-seuil]');
