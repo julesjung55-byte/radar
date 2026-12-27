@@ -266,7 +266,7 @@ const possedees=()=>D.cartes.flatMap(c=>{const k=cle(c);return [...(miennes[k]?[
 function ligne(c){
   chercherCourbe(c);
   const m=miennes[cle(c)];
-  return `<div class="mc" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}${m.qte>1?' · × '+m.qte:''}</small><div class="v">${eur(val(c))}${m.grade?` <span class="mu">${esc(texteGrade(m.grade))}</span>`:''}</div>${m.achat?pilule((val(c)-m.achat)*m.qte,m.achat*m.qte):'<span class="pill up">Ajouter le prix payé ›</span>'}${m.achat?ligneNet(net(c)):''}</div></div>${m.grade?'':graphe(c.h,m.achat)}</div>`;
+  return `<div class="mc" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}${m.qte>1?' · × '+m.qte:''}</small><div class="v">${eur(val(c))}${m.grade?` <span class="mu">${esc(texteGrade(m.grade))}</span>`:''}</div>${m.achat?pilule(net(c),m.achat*m.qte):'<span class="pill up">Ajouter le prix payé ›</span>'}${m.achat?ligneNet(net(c)):''}</div></div>${m.grade?'':graphe(c.h,m.achat)}</div>`;
 }
 function collection(){
   if(!premium()) return offre();
@@ -413,7 +413,7 @@ function bilanGlobal(){
   l.forEach(chercherCourbe);
   const payees=l.filter(c=>miennes[cle(c)].achat);
   const latent=payees.map(c=>({c,g:net(c)})).sort((a,b)=>b.g-a.g);
-  const encours=latent.reduce((t,x)=>t+x.g,0), realise=ventes.reduce((t,v)=>t+benefice(v),0), total=encours+realise;
+  const x=comptes();
   // achats datés : cartes encore là et cartes déjà vendues
   const mois={}, cle_=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
   const ligne=t=>mois[cle_(t)]=mois[cle_(t)]||{achats:0,ventes:0,gain:0,nbA:0,nbV:0};
@@ -422,8 +422,7 @@ function bilanGlobal(){
   for(const v of ventes){const x=ligne(v.id);x.ventes+=v.prix*v.qte;x.gain+=benefice(v);x.nbV+=v.qte}
   const nomMois=k=>new Date(Math.floor(k/12),k%12,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
   const tr=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
-  return `<div class="total"><small>Bénéfice ou perte au total, frais déduits</small><span class="gros ${total<0?'dn':'up'}">${signe(total)}</span></div>`
-    +`<table>${tr('Déjà encaissé (cartes vendues)',couleur(realise))}${tr('En cours (cartes gardées, si vendues aujourd’hui)',couleur(encours))}</table>`
+  return `<div class="total">${totalComptes(x)}</div>`+tableComptes(x)
     +(l.length>payees.length?`<p>${l.length-payees.length} carte(s) sans prix d’achat, non comptée(s).</p>`:'')
     +bilanGeneral()
     +'<h2>📆 Bilan du mois</h2>'+Object.keys(mois).map(Number).sort((a,b)=>b-a).map((k,i)=>{const x=mois[k];
@@ -518,7 +517,7 @@ function resume(){
   const l=possedees(), n=Object.keys(miennes).length;
   l.forEach(chercherCourbe);
   const t=portefeuille(l);
-  if(t) return `<button id="coll"><small>👛 Porte-monnaie · ${n} carte${n>1?'s':''} ›</small><b>${eur(t.valeur)}</b> ${gainTotal(t)}</button>`;
+  if(t) return `<button id="coll"><small>👛 Porte-monnaie · ${n} carte${n>1?'s':''} ›</small><b>${eur(t.valeur)}</b> ${couleur(comptes().total)}</button>`;
   return `<button id="coll">👛 Porte-monnaie (${n} carte${n>1?'s':''}) ›<small>${n?'Ajoutez le prix payé pour voir vos gains.':'Ajoutez vos cartes pour suivre leur valeur.'}</small></button>`;
 }
 function confirmation(c){
@@ -673,17 +672,23 @@ function evolution(){
 function monnaie(){
   const l=possedees();
   l.forEach(chercherCourbe);
-  const t=portefeuille(l), vendu=ventes.reduce((s,v)=>s+benefice(v),0);
+  const t=portefeuille(l), x=comptes();
   const ton=g=>g<0?'dn':g>0?'up':'mu';
-  const ligneVentes=ventes.length?`<small>Bénéfice déjà réalisé sur vos ventes : <b class="${ton(vendu)}">${signe(vendu)}</b></small>`:'';
-  if(!t) return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Ajoutez une carte pour voir sa valeur ici.</small>${ligneVentes}</div>`;
+  if(!t) return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Ajoutez une carte pour voir sa valeur ici.</small>${ventes.length?totalComptes(x):''}</div>${ventes.length?tableComptes(x):''}`;
   const i0=debutPeriode(vue.per), diff=Math.round((t.valeur-t.h[i0])*100)/100;
-  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Valeur actuelle de vos cartes</small><span class="gros">${eur(t.valeur)}</span>${gainTotal(t)}${t.achat?`<small>Prix payé : ${depense(t.achat)}</small>${ligneNet(t.net)}`:''}${ligneVentes}</div>`
+  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Valeur actuelle de vos cartes</small><span class="gros">${eur(t.valeur)}</span></div><div class="total">${totalComptes(x)}</div>${tableComptes(x)}`
     +`${periodes()}<div class="total"><small>Évolution des prix sur la période (depuis le ${D.jours[i0]})</small><span class="gros ${ton(diff)}">${signe(diff)}</span>${graphe(t.h,traitAchat(t))}</div>`
     +(t.sans?`<p>${t.sans} carte${t.sans>1?'s':''} sans prix d’achat : ajoutez-le pour connaître votre gain.</p>`:'')
     +evolution();
 }
 const benefice=v=>(v.prix*(1-v.com/100)-v.envoi-v.achat)*v.qte;
+function comptes(){
+  const somme=(l,k)=>l.reduce((t,x)=>t+x[k]*x.qte,0);
+  const encours=possedees().filter(c=>miennes[cle(c)].achat).reduce((t,c)=>t+net(c),0), realise=ventes.reduce((t,v)=>t+benefice(v),0);
+  return {achats:somme([...Object.values(miennes),...ventes],'achat'),ventes:somme(ventes,'prix'),encours,realise,total:encours+realise};
+}
+const tableComptes=x=>`<table><tr><td>Achats</td><td>${depense(x.achats)}</td></tr><tr><td>Ventes</td><td>${recette(x.ventes)}</td></tr><tr><td>Déjà encaissé (cartes vendues)</td><td>${couleur(x.realise)}</td></tr><tr><td>En cours (cartes gardées, si vendues aujourd’hui)</td><td>${couleur(x.encours)}</td></tr></table>`;
+const totalComptes=x=>`<small>Bénéfice ou perte au total, frais déduits</small><span class="gros ${x.total<0?'dn':'up'}">${signe(x.total)}</span>`;
 function vendre(c){
   const m=miennes[cle(c)];
   if(!m) return '';
