@@ -53,6 +53,7 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .tris{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 12px}.tris button{background:var(--su);border:1px solid transparent;border-radius:12px;padding:10px 4px;font-size:14px}.tris button.on{border-color:var(--ac);color:var(--fg)}
 .per{display:flex;gap:4px;margin:10px 0 4px;background:var(--su);border-radius:12px;padding:4px}.per button{padding:8px 2px;border:0;border-radius:9px;font-size:13px}.per button.on{background:var(--li);color:var(--fg)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.avis{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;background:var(--su);border-radius:14px;padding:14px;margin:6px 0;font-weight:700}.mu{color:var(--mu)}
+.case{display:flex;gap:10px;align-items:center;font-size:14px}.case input{width:22px;height:22px;flex:none}.mvt{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--li);font-size:14px}.mvt div{flex:1;min-width:0}.mvt button{flex:none;padding:8px}
 .t{background:var(--su);border-radius:16px;padding:10px 8px;text-align:center;font-size:12px;min-width:0;display:flex;flex-direction:column}
 .t .img{width:112px;margin:0 auto 8px;border-radius:7px;font-size:9px}
 .t b{font-size:13px;line-height:1.3}.t small{color:var(--mu);font-size:11px}
@@ -190,7 +191,7 @@ function gain(c){
 }
 function fiche(c){
   const m=miennes[cle(c)];
-  return `<h2>💼 Ma carte</h2>${m&&m.achat?pilule((c.p-m.achat)*m.qte,m.achat*m.qte)+ligneNet(net(c))+`<p>Rentable à partir de ${eur(rentable(c))}.</p>`:''}${m?periodes()+graphe(c.h,m.achat):''}<label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label><button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
+  return `<h2>💼 Ma carte</h2>${m&&m.achat?pilule((c.p-m.achat)*m.qte,m.achat*m.qte)+ligneNet(net(c))+`<p>Rentable à partir de ${eur(rentable(c))}.</p>`:''}${m?periodes()+graphe(c.h,m.achat):''}<label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label>${porte.length?`<label class="case"><input type="checkbox" id="paye"${m?'':' checked'}> Nouvel achat : le retirer de mon porte-monnaie (${eur(solde())})</label>`:''}<button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
 }
 const possedees=()=>D.cartes.filter(c=>miennes[cle(c)]).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
 function ligne(c){
@@ -203,17 +204,18 @@ function collection(){
   l.forEach(chercherCourbe);
   const t=portefeuille(l);
   const absentes=cles.filter(k=>!l.some(c=>cle(c)===k));
-  return '<h2>💼 Mes cartes</h2>'
+  return monnaie()+'<h2>💼 Mes cartes</h2>'
     +(l.length?periodes():'')
     +(t?`<div class="total">${bilan(t,'Valeur de mes cartes')}<small>Courbe comparée au prix payé.</small></div>`:'')
     +l.map(ligne).join('')
     +absentes.map(k=>`<p>${esc(miennes[k].nom)} : prix introuvable pour le moment.</p><button class="fav" data-del="${esc(k)}">Retirer</button>`).join('')
     +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Cherchez son nom, touchez-la, puis « Je la possède ».</p>'
+    +journal()
     +`<h2>Mes frais de revente</h2><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label><p>5 % correspond à un vendeur particulier sur Cardmarket. Mettez la valeur du site où vous vendez.</p>`
     +`<h2>Sauvegarde</h2><p>Vos cartes sont enregistrées seulement sur cet appareil. Copiez la sauvegarde et collez-la dans Notes.</p><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button><p id="msg" role="status">${avis}</p>`;
 }
 let avis='';
-const texteSauvegarde=()=>JSON.stringify({radar:1,miennes,favoris,frais});
+const texteSauvegarde=()=>JSON.stringify({radar:1,miennes,favoris,frais,cibles,ventes,porte});
 // Ajoute les cartes sauvegardées sans effacer les autres
 function restaurer(texte){
   let d;
@@ -226,6 +228,15 @@ function restaurer(texte){
   }
   if(Array.isArray(d.favoris)) favoris=[...new Set([...favoris,...d.favoris.filter(x=>typeof x==='string')])];
   if(d.frais) frais={com:Math.min(90,Math.max(0,+d.frais.com||0)),envoi:Math.max(0,+d.frais.envoi||0)};
+  for(const [k,t] of Object.entries(d.cibles||{}))
+    if(t&&+t.prix>0) cibles[k]={prix:+t.prix,sens:t.sens==='achat'?'achat':'vente'};
+  for(const v of Array.isArray(d.ventes)?d.ventes:[])
+    if(v&&typeof v.nom==='string'&&+v.id&&!ventes.some(x=>x.id===+v.id))
+      ventes.push({id:+v.id,k:String(v.k),nom:v.nom,qte:Math.max(1,Math.round(+v.qte)||1),achat:+v.achat||0,prix:+v.prix||0,com:+v.com||0,envoi:+v.envoi||0,date:String(v.date||'')});
+  for(const x of Array.isArray(d.porte)?d.porte:[])
+    if(x&&+x.id&&Number.isFinite(+x.montant)&&!porte.some(y=>y.id===+x.id))
+      porte.push({id:+x.id,date:String(x.date||''),texte:String(x.texte||''),montant:+x.montant,...(x.vente?{vente:+x.vente}:{})});
+  ecrire('cibles',cibles);ecrire('ventes',ventes);ecrire('porte',porte);
   garder();
   try{localStorage.setItem('favoris',JSON.stringify(favoris));localStorage.setItem('frais',JSON.stringify(frais))}catch(e){}
   return n;
@@ -297,6 +308,41 @@ function comparateur(c){
   return `<h2>⚖️ Comparer une annonce</h2><div class="duo"><label>Prix vu (€)<input id="vu" inputmode="decimal" value="${esc(vue.vu||'')}"></label><label>Port à payer (€)<input id="port" inputmode="decimal" value="${esc(vue.port||'')}"></label></div><div id="avis" aria-live="polite">${verdict(c)}</div>`
     +`<p>Estimation au prix tendance de ${eur(c.p)}, commission ${frais.com} % et envoi ${eur(frais.envoi)} (réglables dans Mes cartes). La tendance mélange langues et états : vérifiez la carte sur les photos.${c.f?' ⚠️ Hausse fragile : ce prix peut retomber.':''}</p>`;
 }
+// Prix cibles et journal des ventes, gardés sur l’appareil
+const lire=(nom,defaut)=>{try{return JSON.parse(localStorage.getItem(nom))||defaut}catch(e){return defaut}};
+const ecrire=(nom,v)=>{try{localStorage.setItem(nom,JSON.stringify(v))}catch(e){}};
+let cibles=lire('cibles',{}), ventes=lire('ventes',[]);
+const atteint=c=>{const t=cibles[cle(c)];return !!t&&(t.sens==='achat'?c.p<=t.prix:c.p>=t.prix)};
+function cible(c){
+  const k=esc(cle(c)), t=cibles[cle(c)];
+  const etat=t?(atteint(c)?`<p class="up">🔔 Prix atteint : ${eur(c.p)}.</p>`:`<p>En attente : vous serez prévenu quand le prix ${t.sens==='achat'?'descend':'monte'} à ${eur(t.prix)}.</p>`):'<p>Sous le prix actuel : pour acheter. Au-dessus : pour vendre.</p>';
+  return `<h2>🔔 Prix cible</h2><label>Mon prix cible (€)<input id="cb" inputmode="decimal" value="${t?t.prix:''}"></label><button class="fav" data-cible="${k}">${t?'Changer le prix cible':'Suivre ce prix'}</button>${t?`<button class="fav" data-nocible="${k}">Retirer le prix cible</button>`:''}${etat}`;
+}
+// Porte-monnaie : la somme de tous les mouvements
+let porte=lire('porte',[]);
+const solde=()=>Math.round(porte.reduce((t,x)=>t+x.montant,0)*100)/100;
+function mouvement(texte,montant,vente){
+  porte.push({id:Date.now()+porte.length,date:new Date().toLocaleDateString('fr-FR'),texte,montant:Math.round(montant*100)/100,...(vente?{vente}:{})});
+  ecrire('porte',porte);
+}
+function monnaie(){
+  const s=solde();
+  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Solde</small><span class="gros ${s<0?'dn':''}">${eur(s)}</span></div><label>Montant (€)<input id="mt" inputmode="decimal"></label><div class="duo"><button class="fav" data-porte="1">Ajouter</button><button class="fav" data-porte="-1">Retirer</button></div><button class="fav" data-porte="0">Définir comme solde</button><p id="pm" role="status"></p>`
+    +porte.slice(-10).reverse().map(x=>`<div class="mvt"><div>${esc(x.texte)}<p>${esc(x.date)}</p></div><b class="${x.montant<0?'dn':'up'}">${signe(x.montant)}</b>${x.vente?'':`<button data-eff="${x.id}" aria-label="Effacer">✕</button>`}</div>`).join('');
+}
+const benefice=v=>(v.prix*(1-v.com/100)-v.envoi-v.achat)*v.qte;
+function vendre(c){
+  const m=miennes[cle(c)];
+  if(!m) return '';
+  if(!m.achat) return '<h2>💰 Je l’ai vendue</h2><p>Enregistrez d’abord votre prix d’achat pour noter la vente.</p>';
+  return `<h2>💰 Je l’ai vendue</h2><div class="duo"><label>Prix de vente, par carte (€)<input id="vp" inputmode="decimal" placeholder="${c.p.toFixed(2)}"></label><label>Quantité vendue<input id="vq" inputmode="numeric" value="1"></label><label>Commission (%)<input id="vc" inputmode="decimal" value="${frais.com}"></label><label>Envoi à ma charge (€)<input id="ve" inputmode="decimal" value="${frais.envoi}"></label></div><button class="fav" data-vendre="${esc(cle(c))}">Noter la vente</button><p id="vm" role="status"></p>`;
+}
+function journal(){
+  if(!ventes.length) return '';
+  const total=ventes.reduce((t,v)=>t+benefice(v),0);
+  return `<h2>💰 Mes ventes</h2><div class="total"><small>Bénéfice réalisé, frais déduits</small><span class="gros ${total<0?'dn':'up'}">${signe(total)}</span></div>`
+    +[...ventes].reverse().map(v=>`<div class="mc"><b>${esc(v.nom)}</b><p>${esc(v.date)} · ${v.qte} × vendue ${eur(v.prix)}, achetée ${eur(v.achat)}</p><p class="${benefice(v)<0?'dn':'up'}">${signe(benefice(v))}</p><button class="fav" data-annule="${v.id}">Annuler cette vente</button></div>`).join('');
+}
 function detail(c){
   chercherCourbe(c);
   const v=c.h.filter(x=>x!=null), k=cle(c), voulu=favoris.includes(k);
@@ -304,10 +350,10 @@ function detail(c){
   const fleches=i<0||vue.voisins.length<2?'':`<div class="nav"><button data-va="-1">‹ Précédente</button><button data-va="1">Suivante ›</button></div>`;
   const onglets=[['col','Collection'],['prix','Prix'],['souhait','Favoris']]
     .map(([id,n])=>`<button data-o="${id}" class="${vue.onglet===id?'on':''}">${n}</button>`).join('');
-  const contenu=vue.onglet==='col'?fiche(c)
+  const contenu=vue.onglet==='col'?fiche(c)+vendre(c)
     :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos favoris. Elle apparaît en haut de l’accueil.':'Cette carte n’est pas dans vos favoris.'}</p><button class="fav${voulu?' on':''}" data-f="${esc(k)}">${icone(I.coeur)}${voulu?'Retirer de mes favoris':'Ajouter à mes favoris'}</button>`
-    :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${comparateur(c)}${liens(c)}${ebay(c)}`
-    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${confirmation(c)}${fragile(c)}${periodes()}${surPeriode(c)}${comparateur(c)}${moyennes(c)}${liens(c)}${ebay(c)}`;
+    :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${cible(c)}${comparateur(c)}${liens(c)}${ebay(c)}`
+    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${confirmation(c)}${fragile(c)}${periodes()}${surPeriode(c)}${cible(c)}${comparateur(c)}${moyennes(c)}${liens(c)}${ebay(c)}`;
   const autre=D.cartes.findIndex(x=>x!==c&&x.id===c.id);
   const versions=autre<0?'':`<nav>${[c,D.cartes[autre]].sort((a,b)=>holo(a)-holo(b)).map(x=>`<button data-version="${D.cartes.indexOf(x)}" class="${x===c?'on':''}">${holo(x)?'Holo / reverse':'Normale'} · ${eur(x.p)}</button>`).join('')}</nav>`;
   return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur${voulu?' on':''}" data-f="${esc(k)}" aria-label="Favori" aria-pressed="${voulu}">${icone(I.coeur)}</button></div><p>${esc([c.num&&'n° '+c.num,c.s].filter(Boolean).join(' · '))}</p>`
@@ -324,7 +370,8 @@ function accueil(){
   const autres=D.cartes.filter(c=>!c.x).length;
   const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
   const mes=possedees();
-  return resume()
+  const prets=D.cartes.filter(atteint);
+  return (prets.length?rail('🔔 Prix cible atteint',prets):'')+`<button id="coll">👛 Porte-monnaie ›<span class="gros">${eur(solde())}</span></button>`+resume()
     +(mes.length?rail('💼 Mes cartes : les plus gros mouvements',mes):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
@@ -449,6 +496,42 @@ $('vue').onclick=e=>{
   const o=e.target.closest('[data-o]'), va=e.target.closest('[data-va]');
   if(o){vue.onglet=o.dataset.o;const y=scrollY;voir();scrollTo(0,y);return}
   if(va){glisser(+va.dataset.va);return}
+  const redessiner=()=>{const y=scrollY;voir();scrollTo(0,y)};
+  const pb=e.target.closest('[data-porte]');
+  if(pb){
+    const sens=+pb.dataset.porte, texte=$('mt').value.trim(), x=nombre(texte);
+    if(!texte||x<0||(sens&&!x)){$('pm').textContent='Indiquez un montant.';return}
+    if(sens) mouvement(sens>0?'Ajout':'Retrait',sens*x); else mouvement('Solde corrigé',x-solde());
+    redessiner();return;
+  }
+  const ef=e.target.closest('[data-eff]');
+  if(ef){porte=porte.filter(x=>x.id!==+ef.dataset.eff);ecrire('porte',porte);redessiner();return}
+  const tc=e.target.closest('[data-cible]');
+  if(tc){
+    const c=D.cartes[vue.carte], x=nombre($('cb').value);
+    if(x>0){cibles[tc.dataset.cible]={prix:x,sens:x<c.p?'achat':'vente'};ecrire('cibles',cibles);redessiner()}
+    return;
+  }
+  const nc=e.target.closest('[data-nocible]');
+  if(nc){delete cibles[nc.dataset.nocible];ecrire('cibles',cibles);redessiner();return}
+  const vd=e.target.closest('[data-vendre]');
+  if(vd){
+    const k=vd.dataset.vendre, m=miennes[k], prix=nombre($('vp').value), qte=Math.round(nombre($('vq').value));
+    if(!m||prix<=0||qte<1||qte>m.qte){$('vm').textContent=`Indiquez un prix de vente et une quantité de 1 à ${m?m.qte:1}.`;return}
+    const id=Date.now();
+    ventes.push({id,k,nom:m.nom,qte,achat:m.achat,prix,com:Math.min(90,Math.max(0,nombre($('vc').value))),envoi:Math.max(0,nombre($('ve').value)),date:new Date().toLocaleDateString('fr-FR')});
+    if(porte.length) mouvement(`Vente : ${m.nom}${qte>1?' × '+qte:''}`,(prix*(1-ventes.at(-1).com/100)-ventes.at(-1).envoi)*qte,id);
+    if(qte>=m.qte) delete miennes[k]; else m.qte-=qte;
+    garder();ecrire('ventes',ventes);vue.set='$';vue.carte=null;$('q').value='';voir();scrollTo(0,0);return;
+  }
+  const an=e.target.closest('[data-annule]');
+  if(an){
+    const i=ventes.findIndex(v=>v.id===+an.dataset.annule), v=ventes[i];
+    if(!v) return;
+    const m=miennes[v.k];
+    miennes[v.k]=m?{...m,qte:m.qte+v.qte}:{nom:v.nom,achat:v.achat,qte:v.qte};
+    ventes.splice(i,1);porte=porte.filter(x=>x.vente!==v.id);ecrire('porte',porte);garder();ecrire('ventes',ventes);chargerTout();redessiner();return;
+  }
   const own=e.target.closest('[data-own]'), del=e.target.closest('[data-del]');
   const add=e.target.closest('[data-add]');
   if(add){
@@ -458,7 +541,10 @@ $('vue').onclick=e=>{
   }
   if(own){
     const c=D.cartes[vue.carte], nombre=v=>parseFloat(String(v).replace(',','.'))||0;
-    miennes[own.dataset.own]={nom:titre(c),achat:Math.max(0,nombre($('pa').value)),qte:Math.max(1,Math.round(nombre($('qt').value)))};
+    const avant=miennes[own.dataset.own]?.qte||0, neuf={nom:titre(c),achat:Math.max(0,nombre($('pa').value)),qte:Math.max(1,Math.round(nombre($('qt').value)))};
+    const achetees=neuf.qte-avant;
+    if($('paye')?.checked&&achetees>0&&neuf.achat) mouvement(`Achat : ${neuf.nom}${achetees>1?' × '+achetees:''}`,-neuf.achat*achetees);
+    miennes[own.dataset.own]=neuf;
     garder();const y=scrollY;voir();scrollTo(0,y);return;
   }
   if(del){delete miennes[del.dataset.del];garder();const y=scrollY;voir();scrollTo(0,y);return}
@@ -527,6 +613,6 @@ function verifierVersion(){
 }
 verifierVersion();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifierVersion()});
-fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent=`Mis à jour le ${d.jours.at(-1)}, variation depuis le ${d.depuis}`;voir()})
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes),...Object.keys(cibles)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent=`Mis à jour le ${d.jours.at(-1)}, variation depuis le ${d.depuis}`;voir()})
   .catch(()=>$('info').textContent='Données indisponibles. Relancez « Radar » dans Actions.');
 </script></html>
