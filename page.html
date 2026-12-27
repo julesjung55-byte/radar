@@ -203,7 +203,7 @@ function gain(c){
 }
 function fiche(c){
   const m=miennes[cle(c)];
-  return `<h2>💼 Ma carte</h2>${m&&m.achat?pilule((val(c)-m.achat)*m.qte,m.achat*m.qte)+`<p>${ligneNet(net(c))}</p><p>Rentable à partir de ${eur(rentable(c))}.</p>`:''}${m&&!m.grade?periodes()+graphe(c.h,m.achat):''}<label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label>${choixGrade(c)}${porte.length?`<label class="case"><input type="checkbox" id="paye"${m?'':' checked'}> Nouvel achat : le retirer de mon porte-monnaie (${eur(solde())})</label>`:''}<button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
+  return `<h2>💼 Ma carte</h2>${m&&m.achat?pilule((val(c)-m.achat)*m.qte,m.achat*m.qte)+`<p>${ligneNet(net(c))}</p><p>Rentable à partir de ${eur(rentable(c))}.</p>`:''}${m&&!m.grade?periodes()+graphe(c.h,m.achat):''}<label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label>${choixGrade(c)}<button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
 }
 const possedees=()=>D.cartes.filter(c=>miennes[cle(c)]).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
 function ligne(c){
@@ -214,10 +214,8 @@ function ligne(c){
 function collection(){
   const cles=Object.keys(miennes), l=possedees();
   l.forEach(chercherCourbe);
-  const t=portefeuille(l);
   const absentes=cles.filter(k=>!l.some(c=>cle(c)===k));
   return monnaie()+'<h2>💼 Mes cartes</h2>'
-    +(t?`<div class="total">${bilan(t,'Valeur de mes cartes')}<small>Courbe comparée au prix payé.</small></div>`:'')
     +l.map(ligne).join('')
     +absentes.map(k=>`<p>${esc(miennes[k].nom)} : prix introuvable pour le moment.</p><button class="fav" data-del="${esc(k)}">Retirer</button>`).join('')
     +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Cherchez son nom, touchez-la, puis « Je la possède ».</p>'
@@ -258,8 +256,8 @@ function resume(){
   const l=possedees(), n=Object.keys(miennes).length;
   l.forEach(chercherCourbe);
   const t=portefeuille(l);
-  if(t) return `<button id="coll">${bilan(t,'💼 Mes cartes ('+n+') ›',0)}</button>`;
-  return `<button id="coll">💼 Mes cartes (${n}) ›<small>${n?'Ajoutez le prix payé pour voir vos gains.':'Ajoutez vos cartes pour suivre leur valeur.'}</small></button>`;
+  if(t) return `<button id="coll">${bilan(t,'👛 Porte-monnaie · '+n+' carte'+(n>1?'s':'')+' ›',0)}</button>`;
+  return `<button id="coll">👛 Porte-monnaie (${n} carte${n>1?'s':''}) ›<small>${n?'Ajoutez le prix payé pour voir vos gains.':'Ajoutez vos cartes pour suivre leur valeur.'}</small></button>`;
 }
 function confirmation(c){
   const a=c.h[D.jours.indexOf(D.depuis)], m7=c.m&&c.m[2];
@@ -333,39 +331,40 @@ function cible(c){
   const etat=t?(atteint(c)?`<p class="up">🔔 Prix atteint : ${eur(c.p)}.</p>`:`<p>En attente : vous serez prévenu quand le prix ${t.sens==='achat'?'descend':'monte'} à ${eur(t.prix)}.</p>`):'<p>Sous le prix actuel : pour acheter. Au-dessus : pour vendre.</p>';
   return `<h2>🔔 Prix cible</h2><label>Mon prix cible (€)<input id="cb" inputmode="decimal" value="${t?t.prix:''}"></label><button class="fav" data-cible="${k}">${t?'Changer le prix cible':'Suivre ce prix'}</button>${t?`<button class="fav" data-nocible="${k}">Retirer le prix cible</button>`:''}${etat}`;
 }
-// Porte-monnaie : la somme de tous les mouvements
+// Anciens mouvements saisis à la main : plus affichés, mais gardés dans la sauvegarde
 let porte=lire('porte',[]);
-const solde=()=>Math.round(porte.reduce((t,x)=>t+x.montant,0)*100)/100;
-function mouvement(texte,montant,vente){
-  porte.push({id:Date.now()+porte.length,date:new Date().toLocaleDateString('fr-FR'),texte,montant:Math.round(montant*100)/100,...(vente?{vente}:{})});
-  ecrire('porte',porte);
-}
-// Total : l’argent disponible plus les cartes au prix du jour
-const valeurCartes=()=>possedees().reduce((t,c)=>t+val(c)*miennes[cle(c)].qte,0);
-const resumeMonnaie=()=>`<span class="gros">${eur(solde()+valeurCartes())}</span><small>Argent ${eur(solde())} + cartes ${eur(valeurCartes())}</small>`;
 // Gain ou perte de chaque jour sur les cartes possédées aujourd’hui
 function evolution(){
-  const l=possedees();
-  l.forEach(chercherCourbe);
+  const l=possedees().filter(c=>miennes[cle(c)].achat);
   const avec=l.filter(c=>gradee(c)||!sansCourbe(c));
   if(!avec.length||D.jours.length<2) return '';
   // un jour sans relevé reprend le dernier prix connu
   const series=avec.map(serie);
   const total=D.jours.map((_,i)=>series.reduce((t,s,n)=>t+s[i]*miennes[cle(avec[n])].qte,0));
   const ecarts=total.slice(1).map((v,i)=>({jour:D.jours[i+1],g:Math.round((v-total[i])*100)/100}));
-  const i0=debutPeriode(vue.per), vus=ecarts.slice(i0);
+  const i0=Math.min(debutPeriode(vue.per),ecarts.length-1), vus=ecarts.slice(i0);
   const max=Math.max(...vus.map(x=>Math.abs(x.g)))||1, pas=300/vus.length;
   const barres=vus.map((x,i)=>{const h=Math.abs(x.g)/max*52;return `<rect class="${x.g<0?'dn':'up'}" fill="currentColor" x="${i*pas}" y="${x.g<0?55:55-h}" width="${pas*.75}" height="${h}"/>`}).join('');
-  const periode=Math.round((total.at(-1)-total[i0])*100)/100, jour=ecarts.at(-1).g;
+  const jour=ecarts.at(-1).g;
   const ton=g=>g<0?'dn':g>0?'up':'mu';
-  return `<h2>📊 Gains et pertes par jour</h2><div class="total"><small>Dernier jour relevé (${ecarts.at(-1).jour})</small><span class="gros ${ton(jour)}">${signe(jour)}</span><small>Sur la période : <b class="${ton(periode)}">${signe(periode)}</b></small></div>${periodes()}`
+  return `<h2>📊 Gains et pertes par jour</h2><div class="total"><small>Dernier jour relevé (${ecarts.at(-1).jour})</small><span class="gros ${ton(jour)}">${signe(jour)}</span></div>`
     +`<svg class="g" viewBox="0 0 300 110" preserveAspectRatio="none" role="img" aria-label="Gains et pertes par jour"><line x1="0" x2="300" y1="55" y2="55" stroke="currentColor" opacity=".35" vector-effect="non-scaling-stroke"/>${barres}</svg><div class="leg"><span>${vus[0].jour}</span><span>${vus.at(-1).jour}</span></div>`
     +ecarts.slice(-7).reverse().map(x=>`<div class="mvt"><div>${x.jour}</div><b class="${ton(x.g)}">${signe(x.g)}</b></div>`).join('')
-    +'<p>Variation de la valeur de vos cartes actuelles. Ce n’est pas de l’argent encaissé.</p>';
+    +'<p>Variation du prix de vos cartes actuelles. Ce n’est pas de l’argent encaissé.</p>';
 }
 function monnaie(){
-  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Total</small>${resumeMonnaie()}</div>${evolution()}<h2>💶 Mon argent</h2><label>Montant (€)<input id="mt" inputmode="decimal"></label><div class="duo"><button class="fav" data-porte="1">Ajouter</button><button class="fav" data-porte="-1">Retirer</button></div><button class="fav" data-porte="0">Définir comme argent disponible</button><p id="pm" role="status"></p>`
-    +porte.slice(-10).reverse().map(x=>`<div class="mvt"><div>${esc(x.texte)}<p>${esc(x.date)}</p></div><b class="${x.montant<0?'dn':'up'}">${signe(x.montant)}</b>${x.vente?'':`<button data-eff="${x.id}" aria-label="Effacer">✕</button>`}</div>`).join('');
+  const l=possedees();
+  l.forEach(chercherCourbe);
+  const t=portefeuille(l), vendu=ventes.reduce((s,v)=>s+benefice(v),0);
+  const sans=l.filter(c=>!miennes[cle(c)].achat).length;
+  const ton=g=>g<0?'dn':g>0?'up':'mu';
+  const ligneVentes=ventes.length?`<small>Bénéfice déjà réalisé sur vos ventes : <b class="${ton(vendu)}">${signe(vendu)}</b></small>`:'';
+  if(!t) return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Ajoutez une carte avec son prix d’achat pour voir vos gains.</small>${ligneVentes}</div>`;
+  const i0=debutPeriode(vue.per), diff=Math.round((t.valeur-t.h[i0])*100)/100;
+  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Valeur actuelle de vos cartes</small><span class="gros">${eur(t.valeur)}</span>${pilule(t.valeur-t.achat,t.achat)}<small>Prix payé : ${eur(t.achat)}</small>${ligneNet(t.net)}${ligneVentes}</div>`
+    +`${periodes()}<div class="total"><small>Évolution des prix sur la période (depuis le ${D.jours[i0]})</small><span class="gros ${ton(diff)}">${signe(diff)}</span>${graphe(t.h,t.achat)}</div>`
+    +(sans?`<p>${sans} carte${sans>1?'s':''} sans prix d’achat : non comptée${sans>1?'s':''}.</p>`:'')
+    +evolution();
 }
 const benefice=v=>(v.prix*(1-v.com/100)-v.envoi-v.achat)*v.qte;
 function vendre(c){
@@ -408,7 +407,7 @@ function accueil(){
   const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
   const mes=possedees();
   const prets=D.cartes.filter(atteint);
-  return (prets.length?rail('🔔 Prix cible atteint',prets):'')+`<button id="coll">👛 Porte-monnaie ›${resumeMonnaie()}</button>`+resume()
+  return (prets.length?rail('🔔 Prix cible atteint',prets):'')+resume()
     +(mes.length?rail('💼 Mes cartes : les plus gros mouvements',mes):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
@@ -534,15 +533,6 @@ $('vue').onclick=e=>{
   if(o){vue.onglet=o.dataset.o;const y=scrollY;voir();scrollTo(0,y);return}
   if(va){glisser(+va.dataset.va);return}
   const redessiner=()=>{const y=scrollY;voir();scrollTo(0,y)};
-  const pb=e.target.closest('[data-porte]');
-  if(pb){
-    const sens=+pb.dataset.porte, texte=$('mt').value.trim(), x=nombre(texte);
-    if(!texte||x<0||(sens&&!x)){$('pm').textContent='Indiquez un montant.';return}
-    if(sens) mouvement(sens>0?'Ajout':'Retrait',sens*x); else mouvement('Solde corrigé',x-solde());
-    redessiner();return;
-  }
-  const ef=e.target.closest('[data-eff]');
-  if(ef){porte=porte.filter(x=>x.id!==+ef.dataset.eff);ecrire('porte',porte);redessiner();return}
   const tc=e.target.closest('[data-cible]');
   if(tc){
     const c=D.cartes[vue.carte], x=nombre($('cb').value);
@@ -557,7 +547,6 @@ $('vue').onclick=e=>{
     if(!m||prix<=0||qte<1||qte>m.qte){$('vm').textContent=`Indiquez un prix de vente et une quantité de 1 à ${m?m.qte:1}.`;return}
     const id=Date.now();
     ventes.push({id,k,grade:m.grade,nom:m.nom,qte,achat:m.achat,prix,com:Math.min(90,Math.max(0,nombre($('vc').value))),envoi:Math.max(0,nombre($('ve').value)),date:new Date().toLocaleDateString('fr-FR')});
-    if(porte.length) mouvement(`Vente : ${m.nom}${qte>1?' × '+qte:''}`,(prix*(1-ventes.at(-1).com/100)-ventes.at(-1).envoi)*qte,id);
     if(qte>=m.qte) delete miennes[k]; else m.qte-=qte;
     garder();ecrire('ventes',ventes);vue.set='$';vue.carte=null;$('q').value='';voir();scrollTo(0,0);return;
   }
@@ -567,7 +556,7 @@ $('vue').onclick=e=>{
     if(!v) return;
     const m=miennes[v.k];
     miennes[v.k]=m?{...m,qte:m.qte+v.qte}:{nom:v.nom,achat:v.achat,qte:v.qte,...(v.grade?{grade:v.grade}:{})};
-    ventes.splice(i,1);porte=porte.filter(x=>x.vente!==v.id);ecrire('porte',porte);garder();ecrire('ventes',ventes);chargerTout();redessiner();return;
+    ventes.splice(i,1);garder();ecrire('ventes',ventes);chargerTout();redessiner();return;
   }
   const own=e.target.closest('[data-own]'), del=e.target.closest('[data-del]');
   const add=e.target.closest('[data-add]');
@@ -578,14 +567,12 @@ $('vue').onclick=e=>{
   }
   if(own){
     const c=D.cartes[vue.carte], nombre=v=>parseFloat(String(v).replace(',','.'))||0;
-    const avant=miennes[own.dataset.own]?.qte||0, neuf={nom:titre(c),achat:Math.max(0,nombre($('pa').value)),qte:Math.max(1,Math.round(nombre($('qt').value)))};
+    const neuf={nom:titre(c),achat:Math.max(0,nombre($('pa').value)),qte:Math.max(1,Math.round(nombre($('qt').value)))};
     if($('gs').value){
       const valeur=nombre($('gv').value);
       if(valeur<=0){$('gm').textContent='Indiquez la valeur actuelle de la carte gradée.';return}
       neuf.grade={soc:$('gs').value,note:$('gn').value.trim(),valeur};
     }
-    const achetees=neuf.qte-avant;
-    if($('paye')?.checked&&achetees>0&&neuf.achat) mouvement(`Achat : ${neuf.nom}${achetees>1?' × '+achetees:''}`,-neuf.achat*achetees);
     miennes[own.dataset.own]=neuf;
     garder();const y=scrollY;voir();scrollTo(0,y);return;
   }
