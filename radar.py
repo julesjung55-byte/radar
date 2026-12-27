@@ -103,6 +103,14 @@ try:
 except Exception as e:
     print("Noms français indisponibles :", repr(e))
 
+# Noms français des séries (Écarlate et Violet, Épée et Bouclier…)
+series_fr = {}
+try:
+    demande = urllib.request.Request("https://api.tcgdex.net/v2/fr/series", headers={"User-Agent": "radar"})
+    series_fr = {e["id"].lower(): e["name"] for e in charger(demande)}
+except Exception as e:
+    print("Noms français des séries indisponibles :", repr(e))
+
 # Noms français des cartes, pour les recherches eBay
 noms_fr = {}
 try:
@@ -123,7 +131,8 @@ try:
         if langue == "en" and ident in francais:
             nom_set = francais[ident].get("name") or nom_set
             image_set = francais[ident].get("logo") or image_set
-        sets[(langue, ident)] = (nom_set, logo(image_set), date or "")
+        groupe = series_fr.get(str(l[f("serieId")] or "").lower()) or l[f("serieName")] or ""
+        sets[(langue, ident)] = (nom_set, logo(image_set), date or "", groupe)
     for langue, origine in [("en", "i"), ("ja", "j")]:
         t = charger(CATALOGUE + f"cards-{langue}.json")
         f = t["fields"].index
@@ -131,7 +140,7 @@ try:
             cle_set = f'{origine}:{l[f("setId")]}'
             infos = sets.get((langue, l[f("setId")]))
             if infos:
-                extensions[cle_set] = {"n": infos[0], "logo": infos[1], "d": infos[2]}
+                extensions[cle_set] = {"n": infos[0], "logo": infos[1], "d": infos[2], "g": infos[3]}
             image = l[f("image")] or ""
             recherche, nom_fr, numero = "", "", l[f("localId")]
             if origine == "i" and l[f("id")] in noms_fr:
