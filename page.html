@@ -141,18 +141,23 @@ const net=c=>{const m=miennes[cle(c)];return (val(c)*(1-frais.com/100)-frais.env
 const rentable=c=>(miennes[cle(c)].achat+frais.envoi)/(1-frais.com/100);
 const ligneNet=g=>`<small>Si vous vendez, après frais : <b class="${g<0?'dn':'up'}">${signe(g)}</b></small>`;
 // Total de la collection, jour par jour
+// Toutes les cartes comptent dans la valeur ; le gain porte sur celles qui ont un prix d’achat
 function portefeuille(l){
-  const payees=l.filter(c=>miennes[cle(c)].achat&&(gradee(c)||!sansCourbe(c)));
-  if(!payees.length) return null;
-  const qte=c=>miennes[cle(c)].qte;
+  const cartes=l.filter(c=>gradee(c)||!sansCourbe(c));
+  if(!cartes.length) return null;
+  const qte=c=>miennes[cle(c)].qte, payees=cartes.filter(c=>miennes[cle(c)].achat);
   const achat=payees.reduce((t,c)=>t+miennes[cle(c)].achat*qte(c),0);
-  const valeur=payees.reduce((t,c)=>t+val(c)*qte(c),0);
+  const paye=payees.reduce((t,c)=>t+val(c)*qte(c),0);
+  const valeur=cartes.reduce((t,c)=>t+val(c)*qte(c),0);
   // un jour sans relevé reprend le dernier prix connu
-  const series=payees.map(serie);
-  const h=D.jours.map((_,i)=>series.reduce((t,s,n)=>t+s[i]*qte(payees[n]),0));
-  return {achat,valeur,h,net:payees.reduce((s,c)=>s+net(c),0)};
+  const series=cartes.map(serie);
+  const h=D.jours.map((_,i)=>series.reduce((t,s,n)=>t+s[i]*qte(cartes[n]),0));
+  return {achat,paye,valeur,h,sans:cartes.length-payees.length,net:payees.reduce((s,c)=>s+net(c),0)};
 }
-const bilan=(t,titre,periode)=>`<small>${titre}</small><span class="gros">${eur(t.valeur)}</span>${pilule(t.valeur-t.achat,t.achat)}${ligneNet(t.net)}${graphe(t.h,t.achat,periode)}`;
+const gainTotal=t=>t.achat?pilule(t.paye-t.achat,t.achat):'';
+// Le trait « prix payé » n’a de sens que si toutes les cartes en ont un
+const traitAchat=t=>t.sans?0:t.achat;
+const bilan=(t,titre,periode)=>`<small>${titre}</small><span class="gros">${eur(t.valeur)}</span>${gainTotal(t)}${t.achat?ligneNet(t.net):''}${graphe(t.h,traitAchat(t),periode)}`;
 const icone=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const I={retour:'M15 5l-7 7 7 7',plus:'M12 5v14M5 12h14',coche:'M5 13l4 4L19 7',coeur:'M12 20s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.1-8 11-8 11z'};
 function photo(c){
@@ -336,7 +341,7 @@ function cible(c){
 let porte=lire('porte',[]);
 // Gain ou perte de chaque jour sur les cartes possédées aujourd’hui
 function evolution(){
-  const l=possedees().filter(c=>miennes[cle(c)].achat);
+  const l=possedees();
   const avec=l.filter(c=>gradee(c)||!sansCourbe(c));
   if(!avec.length||D.jours.length<2) return '';
   // un jour sans relevé reprend le dernier prix connu
@@ -357,14 +362,13 @@ function monnaie(){
   const l=possedees();
   l.forEach(chercherCourbe);
   const t=portefeuille(l), vendu=ventes.reduce((s,v)=>s+benefice(v),0);
-  const sans=l.filter(c=>!miennes[cle(c)].achat).length;
   const ton=g=>g<0?'dn':g>0?'up':'mu';
   const ligneVentes=ventes.length?`<small>Bénéfice déjà réalisé sur vos ventes : <b class="${ton(vendu)}">${signe(vendu)}</b></small>`:'';
-  if(!t) return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Ajoutez une carte avec son prix d’achat pour voir vos gains.</small>${ligneVentes}</div>`;
+  if(!t) return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Ajoutez une carte pour voir sa valeur ici.</small>${ligneVentes}</div>`;
   const i0=debutPeriode(vue.per), diff=Math.round((t.valeur-t.h[i0])*100)/100;
-  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Valeur actuelle de vos cartes</small><span class="gros">${eur(t.valeur)}</span>${pilule(t.valeur-t.achat,t.achat)}<small>Prix payé : ${eur(t.achat)}</small>${ligneNet(t.net)}${ligneVentes}</div>`
-    +`${periodes()}<div class="total"><small>Évolution des prix sur la période (depuis le ${D.jours[i0]})</small><span class="gros ${ton(diff)}">${signe(diff)}</span>${graphe(t.h,t.achat)}</div>`
-    +(sans?`<p>${sans} carte${sans>1?'s':''} sans prix d’achat : non comptée${sans>1?'s':''}.</p>`:'')
+  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Valeur actuelle de vos cartes</small><span class="gros">${eur(t.valeur)}</span>${gainTotal(t)}${t.achat?`<small>Prix payé : ${eur(t.achat)}</small>${ligneNet(t.net)}`:''}${ligneVentes}</div>`
+    +`${periodes()}<div class="total"><small>Évolution des prix sur la période (depuis le ${D.jours[i0]})</small><span class="gros ${ton(diff)}">${signe(diff)}</span>${graphe(t.h,traitAchat(t))}</div>`
+    +(t.sans?`<p>${t.sans} carte${t.sans>1?'s':''} sans prix d’achat : ajoutez-le pour connaître votre gain.</p>`:'')
     +evolution();
 }
 const benefice=v=>(v.prix*(1-v.com/100)-v.envoi-v.achat)*v.qte;
