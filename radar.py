@@ -24,12 +24,13 @@ def notifier(titre, texte):
 
 guide = charger(GUIDE)
 jour = dt.date.fromisoformat(guide["createdAt"][:10])
-prix = {}
+prix, moyennes = {}, {}
 for p in guide["priceGuides"]:
     for suffixe, variante in [("", ""), ("-holo", " (holo/reverse)")]:
         v = p.get("trend" + suffixe)
         if v:
             prix[f'{p["idProduct"]}|{variante}'] = v
+            moyennes[f'{p["idProduct"]}|{variante}'] = [p.get(k + suffixe) for k in ("low", "avg1", "avg7", "avg30")]
 
 fichier = HIST / f"{jour}.json.gz"
 deja = fichier.exists()
@@ -94,6 +95,14 @@ try:
 except Exception as e:
     print("Noms français indisponibles :", repr(e))
 
+# Noms français des cartes, pour les recherches eBay
+noms_fr = {}
+try:
+    demande = urllib.request.Request("https://api.tcgdex.net/v2/fr/cards", headers={"User-Agent": "radar"})
+    noms_fr = {e["id"]: e["name"] for e in charger(demande)}
+except Exception as e:
+    print("Noms français des cartes indisponibles :", repr(e))
+
 CATALOGUE = "https://raw.githubusercontent.com/ZyzyThePizi/pokemon-price-data/main/catalog/v2/"
 try:
     t = charger(CATALOGUE + "sets.json")
@@ -116,9 +125,12 @@ try:
             if infos:
                 extensions[cle_set] = {"n": infos[0], "logo": infos[1], "d": infos[2]}
             image = l[f("image")] or ""
+            recherche = ""
+            if origine == "i" and l[f("id")] in noms_fr:
+                recherche = f'{noms_fr[l[f("id")]]} {l[f("localId")]}'
             for v in l[f("variants")] or []:
                 if len(v) > 1 and v[1]:
-                    series[str(v[1])] = (infos[0] if infos else "", origine, image, cle_set if infos else "")
+                    series[str(v[1])] = (infos[0] if infos else "", origine, image, cle_set if infos else "", recherche)
 except Exception as e:
     print("Séries indisponibles :", repr(e))
 
@@ -130,8 +142,8 @@ for cle, v in prix.items():
     idp, variante = cle.split("|")
     nom = noms.get(int(idp), idp) + variante
     pct = (v / a - 1) * 100
-    s, o, img, x = series.get(idp, ("", "", "", ""))
-    cartes.append({"id": idp, "n": nom, "p": v, "c": round(pct, 1), "s": s, "o": o, "img": img, "x": x,
+    s, o, img, x, r = series.get(idp, ("", "", "", "", ""))
+    cartes.append({"id": idp, "n": nom, "p": v, "c": round(pct, 1), "s": s, "o": o, "img": img, "x": x, "r": r, "m": moyennes[cle],
                    "h": [r.get(cle) for r in releves]})
     if anciens and abs(pct) >= seuil(max(a, v) if pct < 0 else max(v, 25)):
         (hausses if pct > 0 else baisses).append(

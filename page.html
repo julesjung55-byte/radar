@@ -31,6 +31,7 @@ h2{font-size:14px;margin:10px 0 4px}
 .grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .e{position:relative;border:1px solid var(--li);border-radius:12px;padding:8px;text-align:center;font-size:12px;font-weight:600}
 .e img{display:block;height:34px;max-width:100%;object-fit:contain;margin:0 auto 4px}
+table{width:100%;margin:10px 0 4px;border-collapse:collapse;font-size:14px}td{padding:6px 0;border-bottom:1px solid var(--li);text-align:left}td+td{text-align:right}.r small.up{color:var(--up)}
 #retour{display:block;padding:12px 0;font-weight:600}
 [hidden]{display:none!important}
 </style>
@@ -59,10 +60,26 @@ function photo(c){
 const badge=c=>`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'+':'')+String(c.c).replace('.',',')+' %':'non fiable'}</span>`;
 const fragile=c=>c.f?'<small class="w">⚠️ Hausse fragile</small>':'';
 const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}${Math.round(c.p)} €<br>${badge(c)}</div>`;
-const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.n)}<small>${esc(c.s||'')}</small>${fragile(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${courbe(c.h,c.c<0?'dn':'up',36)}</div>`;
+function confirmation(c){
+  const a=c.h[D.jours.indexOf(D.depuis)], m7=c.m&&c.m[2];
+  if(!c.ok||Math.abs(c.c)<10||!a||!m7) return '';
+  const oui=c.c>0?m7>=(a+c.p)/2:m7<=(a+c.p)/2;
+  return oui?'<small class="up">✅ Confirmée par la moyenne 7 jours</small>':'<small class="w">⚠️ Non confirmée par la moyenne 7 jours</small>';
+}
+function moyennes(c){
+  if(!c.m) return '';
+  return '<table>'+['Prix le plus bas','Moyenne 1 jour','Moyenne 7 jours','Moyenne 30 jours']
+    .map((n,i)=>`<tr><td>${n}</td><td>${c.m[i]?eur(c.m[i]):'–'}</td></tr>`).join('')+'</table><p>Cardmarket, toutes langues et tous états confondus.</p>';
+}
+function ebay(c){
+  const nom=c.r||c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim()+(c.s?' '+c.s:'');
+  const u='https://www.ebay.fr/sch/i.html?_nkw='+encodeURIComponent('pokemon '+nom+(c.o==='j'?' japonais':''));
+  return `<a href="${u}&LH_Sold=1&LH_Complete=1">Vendues sur eBay</a><a href="${u}">En vente sur eBay</a>`;
+}
+const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.n)}<small>${esc(c.s||'')}</small>${fragile(c)}${confirmation(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${courbe(c.h,c.c<0?'dn':'up',36)}</div>`;
 function detail(c){
   const v=c.h.filter(x=>x!=null);
-  return grande(c)+`<div class="big">${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p>${c.f?'<p>⚠️ Hausse fragile : ce niveau de prix n’a pas encore tenu 3 relevés. Attendez avant d’acheter.</p>':''}${liens(c)}</div>`;
+  return grande(c)+`<div class="big">${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p>${c.f?'<p>⚠️ Hausse fragile : ce niveau de prix n’a pas encore tenu 3 relevés. Attendez avant d’acheter.</p>':''}${moyennes(c)}${liens(c)}${ebay(c)}</div>`;
 }
 function rail(titre,l){
   return `<h2>${titre}</h2>`+(l.length?`<div class="rail">${l.map(mini).join('')}</div>`:'<p>Aucune pour le moment.</p>');
