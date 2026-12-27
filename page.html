@@ -31,6 +31,7 @@ h2{font-size:14px;margin:10px 0 4px}
 .grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .e{position:relative;border:1px solid var(--li);border-radius:12px;padding:8px;text-align:center;font-size:12px;font-weight:600}
 .e img{display:block;height:34px;max-width:100%;object-fit:contain;margin:0 auto 4px}
+.tete{display:flex;justify-content:space-between;align-items:center}.coeur{flex:none;font-size:30px;color:var(--fg)}.nav{display:flex}.gd{border:0;padding-top:12px}
 table{width:100%;margin:10px 0 4px;border-collapse:collapse;font-size:14px}td{padding:6px 0;border-bottom:1px solid var(--li);text-align:left}td+td{text-align:right}.big td a{padding:2px 0}.r small.up{color:var(--up)}
 label{display:block;margin:8px 0;font-size:14px;text-align:left}#opp,#coll,.fav{display:block;width:100%;margin-top:10px;border:1px solid var(--li);border-radius:20px;color:var(--fg);padding:10px}
 #retour{display:block;padding:12px 0;font-weight:600}
@@ -64,7 +65,7 @@ const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}${Math.
 const cle=c=>c.id+(c.n.includes('(holo/reverse)')?'h':'');
 let favoris=[];
 try{favoris=JSON.parse(localStorage.getItem('favoris'))||[]}catch(e){}
-const etoile=c=>`<button class="fav" data-f="${esc(cle(c))}">${favoris.includes(cle(c))?'★ Dans mes favoris':'☆ Ajouter aux favoris'}</button>`;
+const etoile=c=>`<button class="fav" data-f="${esc(cle(c))}">${favoris.includes(cle(c))?'♥ Dans mes souhaits':'♡ Ajouter à mes souhaits'}</button>`;
 // Hausse au-dessus du seuil selon le prix, confirmée et non fragile
 function opportunite(c){
   const seuil=c.p>=500?10:c.p>=100?12:c.p>=50?15:c.p>=30?20:25;
@@ -126,8 +127,16 @@ function ebay(c){
 }
 const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(titre(c))}<small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}</small>${fragile(c)}${confirmation(c)}${gain(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${courbe(c.h,c.c<0?'dn':'up',36)}${etoile(c)}</div>`;
 function detail(c){
-  const v=c.h.filter(x=>x!=null);
-  return grande(c)+`<div class="big">${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p>${c.f?'<p>⚠️ Hausse fragile : ce niveau de prix n’a pas encore tenu 3 relevés. Attendez avant d’acheter.</p>':''}${fiche(c)}${moyennes(c)}${liens(c)}${ebay(c)}</div>`;
+  const v=c.h.filter(x=>x!=null), k=cle(c), voulu=favoris.includes(k);
+  const i=(vue.voisins||[]).indexOf(vue.carte);
+  const fleches=i<0||vue.voisins.length<2?'':`<div class="nav"><button data-va="-1">‹ Précédente</button><button data-va="1">Suivante ›</button></div>`;
+  const onglets=[['col','Collection'],['prix','Prix'],['souhait','Souhaits']]
+    .map(([id,n])=>`<button data-o="${id}" class="${vue.onglet===id?'on':''}">${n}</button>`).join('');
+  const contenu=vue.onglet==='col'?fiche(c)
+    :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos souhaits. Elle apparaît en haut de l’accueil.':'Vous ne recherchez pas encore cette carte.'}</p><button class="fav" data-f="${esc(k)}">${voulu?'♥ Retirer de mes souhaits':'♡ Ajouter à mes souhaits'}</button>`
+    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${confirmation(c)}${fragile(c)}${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p>${moyennes(c)}${liens(c)}${ebay(c)}`;
+  return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur" data-f="${esc(k)}" aria-label="Souhaits">${voulu?'♥':'♡'}</button></div><p>${esc([c.num&&'n° '+c.num,c.s].filter(Boolean).join(' · '))}</p>`
+    +`<div class="r gd">${photo(c)}${gain(c)}</div>${fleches}<nav>${onglets}</nav><div class="big">${contenu}</div>`;
 }
 function rail(titre,l){
   return `<h2>${titre}</h2>`+(l.length?`<div class="rail">${l.map(mini).join('')}</div>`:'<p>Aucune pour le moment.</p>');
@@ -144,7 +153,7 @@ function accueil(){
   return `<button id="coll">💼 Mes cartes (${n})</button>`
     +(mes.length?rail('💼 Mes cartes : les plus gros mouvements',mes):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
-    +(favs.length?rail('⭐ Mes favoris',favs):'')
+    +(favs.length?rail('♥ Mes souhaits',favs):'')
     +rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
     +rail('📉 Plus fortes baisses',l.filter(c=>c.c<0).sort((a,b)=>a.c-b.c).slice(0,20))
     +'<h2>Extensions</h2><div class="grille">'
@@ -172,7 +181,19 @@ function voir(){
 $('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
 $('q').oninput=()=>{vue.carte=null;voir()};
 $('vue').onchange=e=>{const {id,value}=e.target;if(id==='t'){vue.tri=value;voir()}else if(id==='note'){vue.note=value;const y=scrollY;voir();scrollTo(0,y)}};
-let hauteur=0;
+let hauteur=0, debut=null;
+function glisser(pas){
+  const l=vue.voisins||[], i=l.indexOf(vue.carte);
+  if(i<0) return;
+  vue.carte=l[(i+pas+l.length)%l.length];voir();
+}
+// Glisser la grande image pour passer à la carte voisine
+$('vue').ontouchstart=e=>{debut=vue.carte!=null&&e.target.closest('.gd')?e.touches[0].clientX:null};
+$('vue').ontouchend=e=>{
+  if(debut==null) return;
+  const d=e.changedTouches[0].clientX-debut;debut=null;
+  if(Math.abs(d)>60) glisser(d<0?1:-1);
+};
 $('vue').onclick=e=>{
   if(e.target.closest('#retour')){
     e.preventDefault();
@@ -187,6 +208,9 @@ $('vue').onclick=e=>{
     try{localStorage.setItem('favoris',JSON.stringify(favoris))}catch(e){}
     const y=scrollY;voir();scrollTo(0,y);return;
   }
+  const o=e.target.closest('[data-o]'), va=e.target.closest('[data-va]');
+  if(o){vue.onglet=o.dataset.o;const y=scrollY;voir();scrollTo(0,y);return}
+  if(va){glisser(+va.dataset.va);return}
   const own=e.target.closest('[data-own]'), del=e.target.closest('[data-del]');
   if(own){
     const c=D.cartes[vue.carte], nombre=v=>parseFloat(String(v).replace(',','.'))||0;
@@ -199,7 +223,7 @@ $('vue').onclick=e=>{
   if(e.target.closest('#opp')){vue.set='!';voir();scrollTo(0,0);return}
   const x=e.target.closest('[data-x]'), c=e.target.closest('[data-c]');
   if(x){vue.set=x.dataset.x;voir();scrollTo(0,0)}
-  else if(c&&vue.carte==null){hauteur=scrollY;vue.carte=+c.dataset.c;voir();scrollTo(0,0)}
+  else if(c&&vue.carte==null){hauteur=scrollY;vue.onglet='prix';vue.voisins=[...new Set([...$('vue').innerHTML.matchAll(/data-c="(\d+)"/g)].map(m=>+m[1]))];vue.carte=+c.dataset.c;voir();scrollTo(0,0)}
 };
 function liens(c){
   const u='https://www.cardmarket.com/fr/Pokemon/Products?idProduct='+encodeURIComponent(c.id);
