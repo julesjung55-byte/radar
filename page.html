@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
-:root{color-scheme:dark;--bg:#000;--fg:#f2f3f7;--mu:#9aa0b0;--li:#23252e;--up:#4da3ff;--ac:#ffcb2f;--dn:#ff6675}
+:root{color-scheme:dark;--bg:#000;--fg:#f2f3f7;--mu:#9aa0b0;--li:#23252e;--up:#4da3ff;--ac:#ff4655;--mix:linear-gradient(100deg,#2f6bff,#e5334b);--dn:#ff6675}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px -apple-system,sans-serif;padding:env(safe-area-inset-top) 16px 40px}
 h1{margin:16px 0 4px}p{margin:0;color:var(--mu);font-size:13px}
 nav{display:flex;margin:12px 0;border-bottom:1px solid var(--li)}
@@ -48,7 +48,7 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .coeur{width:46px;height:46px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;background:var(--su);border:1px solid var(--li)}.coeur svg.ic{width:24px;height:24px}
 .fav{display:flex;align-items:center;justify-content:center;gap:8px}
 .t .fav,.t .fav[data-add]{padding:8px 4px;border-radius:30px;font-weight:700;background:transparent;border:1.5px solid var(--ac);color:var(--ac)}
-.t .fav.ok{background:var(--ac);color:#000}.t .fav svg.ic{width:15px;height:15px}
+.t .fav.ok{background:var(--mix);border-color:transparent;color:#fff}.t .fav svg.ic{width:15px;height:15px}
 .fav[data-f].on{background:#ff4d6d1f;border-color:#ff4d6d;color:#ff4d6d}
 .tris{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 12px}.tris button{background:var(--su);border:1px solid transparent;border-radius:12px;padding:10px 4px;font-size:14px}.tris button.on{border-color:var(--ac);color:var(--fg)}
 .t{background:var(--su);border-radius:16px;padding:10px 8px;text-align:center;font-size:12px;min-width:0;display:flex;flex-direction:column}
@@ -61,7 +61,7 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 45% at 0% 0%,#3fd36f38,transparent 70%),radial-gradient(90% 50% at 100% 8%,#3b82f638,transparent 70%),#000}
 html{background:#000}body{background:transparent}
 body{padding-left:14px;padding-right:14px}
-h1{font-size:28px;letter-spacing:-1px;background:linear-gradient(90deg,var(--ac) 35%,#4da3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{font-size:28px;letter-spacing:-1px;background:linear-gradient(90deg,var(--ac) 15%,#4da3ff 85%);-webkit-background-clip:text;background-clip:text;color:transparent}
 h2{font-size:17px;letter-spacing:-.3px;margin:22px 0 8px}
 h3{border:0;color:var(--mu);font-size:12px;text-transform:uppercase;letter-spacing:1px;margin:22px 0 8px}
 input{background:var(--su);border-color:transparent;border-radius:14px}
@@ -78,8 +78,8 @@ nav button.on{background:var(--li)}
 .e{background:var(--su);border-color:transparent;border-radius:16px;padding:12px 8px}
 .e p{font-size:11px;font-weight:400}
 #opp,.fav{background:var(--su);border-color:transparent;border-radius:14px;padding:13px}
-.fav[data-own],.fav[data-add],#ajout{background:var(--ac);color:#000}
-#opp{background:linear-gradient(100deg,#2b2410,#0f1a30)}
+.fav[data-own],.fav[data-add],#ajout{background:var(--mix);color:#fff}
+#opp{background:linear-gradient(100deg,#0f1f45,#3a1018)}
 #coll,.total{display:block;box-sizing:border-box;width:100%;text-align:left;border:1px solid var(--li);border-radius:22px;padding:16px;margin-top:12px;color:var(--fg);background:linear-gradient(160deg,#171a26,#0b0c11)}
 .total small,#coll small{display:block;color:var(--mu);font-size:12px;font-weight:400}
 .gros{display:block;font-size:32px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin:2px 0}
