@@ -405,7 +405,7 @@ function reglages(){
     +'<h2>✨ Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
     +notifications()
     +`<h2>💶 Frais de revente</h2><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label><p>5 % correspond à un vendeur particulier sur Cardmarket. Mettez la valeur du site où vous vendez.</p>`
-    +`<h2>💾 Sauvegarde</h2><p>Vos cartes sont enregistrées seulement sur cet appareil. Copiez la sauvegarde et collez-la dans Notes. Elle contient vos cartes, ventes, favoris, prix cibles et votre profil, mais pas vos coordonnées.</p><p>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString('fr-FR'):'Aucune copie faite pour le moment'}.</p><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button><p id="msg" role="status">${avis}</p>`
+    +`<h2>💾 Sauvegarde</h2><p>Tout s’enregistre automatiquement sur cet appareil. Pour ne rien perdre si vous supprimez l’icône ou changez de téléphone, gardez une copie dans iCloud.</p><button class="fav" id="fichier">Enregistrer dans Fichiers (iCloud)</button><label class="fav photo">Restaurer depuis un fichier<input id="depuis" type="file" accept=".txt,text/plain" hidden></label><p>Ou à la main : copiez la sauvegarde et collez-la dans Notes. Elle contient vos cartes, ventes, favoris, prix cibles et votre profil, mais pas vos coordonnées.</p><p>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString('fr-FR'):'Aucune copie faite pour le moment'}.</p><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button><p id="msg" role="status">${avis}</p>`
     +`<h2>ℹ️ L’application</h2><p>CardRise · version ${esc(VERSION.slice(0,6))}<br>Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}<br>Source : fichier public Cardmarket, tendance toutes langues et tous états.<br>Application non officielle, sans lien avec Nintendo ni The Pokémon Company.</p>`;
 }
 let avis='';
@@ -775,6 +775,27 @@ $('vue').addEventListener('click',e=>{
 $('vue').addEventListener('click',e=>{
   const t=e.target.closest('[data-tri-coll]');
   if(t){triColl=t.dataset.triColl;const y=scrollY;voir();scrollTo(0,y)}
+});
+// demande à l’iPhone de ne pas effacer les données pour faire de la place
+navigator.storage?.persist?.().catch(()=>{});
+$('vue').addEventListener('input',e=>{
+  if(e.target.id==='pseudo'){profil.pseudo=e.target.value.trim();garderProfil()}
+});
+$('vue').addEventListener('click',async e=>{
+  if(!e.target.closest('#fichier')) return;
+  const f=new File([texteSauvegarde()],'CardRise sauvegarde.txt',{type:'text/plain'});
+  const fait=t=>{try{localStorage.setItem('sauvele',Date.now())}catch(x){}$('msg').textContent=t};
+  try{
+    if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});fait('✓ Sauvegarde partagée. Vérifiez qu’elle est bien dans Fichiers.')}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);fait('✓ Fichier téléchargé.')}
+  }catch(x){if(x.name!=='AbortError') $('msg').textContent='Impossible ici : utilisez « Copier ma sauvegarde ».'}
+});
+$('vue').addEventListener('change',async e=>{
+  if(e.target.id!=='depuis'||!e.target.files[0]) return;
+  const n=restaurer(await e.target.files[0].text());
+  if(n==null){$('msg').textContent='Ce fichier n’est pas une sauvegarde CardRise.';return}
+  avis=`✓ ${n} carte${n>1?'s':''} restaurée${n>1?'s':''}.`;
+  chargerTout();const y=scrollY;voir();scrollTo(0,y);
 });
 // on reverrouille dès que l’application passe en arrière-plan
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ouvert){ouvert=false;if(vue.set==='%')voir()}});
