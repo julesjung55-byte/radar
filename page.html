@@ -233,6 +233,9 @@ const garder=()=>{try{localStorage.setItem('miennes',JSON.stringify(miennes))}ca
 // Minimum 30 €, ou un peu moins (25 €) pour une hausse
 const assezChere=c=>c.p>=30||(c.p>=25&&c.c>0);
 const signe=n=>(n>0?'+':'')+eur(n);
+// Un achat sort de l’argent (négatif), une vente en rapporte (positif)
+const depense=n=>n?`<span class="dn">${eur(-n)}</span>`:eur(0);
+const recette=n=>n?`<span class="up">${signe(n)}</span>`:eur(0);
 const simple=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const titre=c=>c.nf?c.nf+(c.n.includes('(holo/reverse)')?' (holo/reverse)':''):c.n;
 // Carte gradée : sa valeur est celle saisie à la main, sinon le prix du marché
@@ -401,7 +404,7 @@ function bilanGeneral(){
   const tout=[...Object.values(miennes),...ventes], tr=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
   const depuis=Math.min(debutCompte,...Object.values(miennes).map(m=>m.le||Infinity),...ventes.map(v=>Math.min(v.le||Infinity,v.id)));
   const nb=l=>l.reduce((t,x)=>t+x.qte,0), somme=(l,k)=>l.reduce((t,x)=>t+x[k]*x.qte,0);
-  return `<h2>📊 Bilan général</h2><div class="mc"><b>Depuis le ${new Date(depuis).toLocaleDateString('fr-FR')}</b><table>${tr(`Achats (${nb(tout)})`,eur(somme(tout,'achat')))}${tr(`Ventes (${nb(ventes)})`,eur(somme(ventes,'prix')))}${tr('Bénéfice sur les ventes',couleur(ventes.reduce((t,v)=>t+benefice(v),0)))}${tr('Cartes encore gardées',nb(Object.values(miennes)))}</table></div>`;
+  return `<h2>📊 Bilan général</h2><div class="mc"><b>Depuis le ${new Date(depuis).toLocaleDateString('fr-FR')}</b><table>${tr(`Achats (${nb(tout)})`,depense(somme(tout,'achat')))}${tr(`Ventes (${nb(ventes)})`,recette(somme(ventes,'prix')))}${tr('Bénéfice sur les ventes',couleur(ventes.reduce((t,v)=>t+benefice(v),0)))}${tr('Cartes encore gardées',nb(Object.values(miennes)))}</table></div>`;
 }
 const sousOnglets=()=>`<nav>${[['hist','Historique'],['bilan','Bénéfices et bilan']].map(([v,n])=>`<button data-vue-recent="${v}" class="${v===vueRecent?'on':''}">${n}</button>`).join('')}</nav>`;
 const couleur=x=>`<span class="${x<0?'dn':'up'}">${signe(x)}</span>`;
@@ -424,7 +427,7 @@ function bilanGlobal(){
     +(l.length>payees.length?`<p>${l.length-payees.length} carte(s) sans prix d’achat, non comptée(s).</p>`:'')
     +bilanGeneral()
     +'<h2>📆 Bilan du mois</h2>'+Object.keys(mois).map(Number).sort((a,b)=>b-a).map((k,i)=>{const x=mois[k];
-      return `${i===1?'<h2>Mois précédents</h2>':''}<div class="mc"><b>${nomMois(k)}</b><table>${tr(`Achats (${x.nbA})`,eur(x.achats))}${tr(`Ventes (${x.nbV})`,eur(x.ventes))}${tr('Bénéfice sur les ventes',couleur(x.gain))}</table></div>`}).join('')
+      return `${i===1?'<h2>Mois précédents</h2>':''}<div class="mc"><b>${nomMois(k)}</b><table>${tr(`Achats (${x.nbA})`,depense(x.achats))}${tr(`Ventes (${x.nbV})`,recette(x.ventes))}${tr('Bénéfice sur les ventes',couleur(x.gain))}</table></div>`}).join('')
     +'<p>Les cartes ajoutées sans date ne figurent pas dans les achats du mois.</p>'
     +(latent.length?`<h2>🃏 Cartes gardées, une par une</h2><table>${latent.map(x=>tr(esc(titre(x.c)),couleur(x.g))).join('')}</table>`:'');
 }
@@ -433,9 +436,9 @@ function recents(){
   if(vueRecent==='bilan') return sousOnglets()+bilanGlobal();
   const jour=t=>new Date(t).toLocaleDateString('fr-FR');
   const achats=Object.values(miennes).sort((a,b)=>(b.le||0)-(a.le||0)).slice(0,20)
-    .map(m=>`<div class="mc"><b>${esc(m.nom)}${m.grade?' · '+esc(texteGrade(m.grade)):''}</b><p>${m.le?'Ajoutée le '+jour(m.le):'Date non enregistrée'} · ${m.qte} × ${m.achat?eur(m.achat):'prix non saisi'}</p></div>`).join('');
+    .map(m=>`<div class="mc"><b>${esc(m.nom)}${m.grade?' · '+esc(texteGrade(m.grade)):''}</b><p>${m.le?'Ajoutée le '+jour(m.le):'Date non enregistrée'} · ${m.qte} × ${m.achat?depense(m.achat):'prix non saisi'}</p></div>`).join('');
   const vendues=[...ventes].sort((a,b)=>b.id-a.id).slice(0,20)
-    .map(v=>`<div class="mc"><b>${esc(v.nom)}${v.grade?' · '+esc(texteGrade(v.grade)):''}</b><p>Vendue le ${esc(v.date)} · ${v.qte} × ${eur(v.prix)}</p><p class="${benefice(v)<0?'dn':'up'}">${signe(benefice(v))}</p></div>`).join('');
+    .map(v=>`<div class="mc"><b>${esc(v.nom)}${v.grade?' · '+esc(texteGrade(v.grade)):''}</b><p>Vendue le ${esc(v.date)} · ${v.qte} × vendue ${recette(v.prix)}, achetée ${depense(v.achat)}</p><p class="${benefice(v)<0?'dn':'up'}">${benefice(v)<0?'Perte':'Bénéfice'} : ${signe(benefice(v))}</p></div>`).join('');
   return sousOnglets()+'<h2>🛒 Achats récents</h2>'+(achats||'<p>Aucun achat enregistré.</p>')+'<p>Seules les cartes que vous possédez encore apparaissent ici.</p>'
     +'<h2>💰 Ventes récentes</h2>'+(vendues||'<p>Aucune vente enregistrée.</p>');
 }
@@ -654,7 +657,7 @@ function monnaie(){
   const ligneVentes=ventes.length?`<small>Bénéfice déjà réalisé sur vos ventes : <b class="${ton(vendu)}">${signe(vendu)}</b></small>`:'';
   if(!t) return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Ajoutez une carte pour voir sa valeur ici.</small>${ligneVentes}</div>`;
   const i0=debutPeriode(vue.per), diff=Math.round((t.valeur-t.h[i0])*100)/100;
-  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Valeur actuelle de vos cartes</small><span class="gros">${eur(t.valeur)}</span>${gainTotal(t)}${t.achat?`<small>Prix payé : ${eur(t.achat)}</small>${ligneNet(t.net)}`:''}${ligneVentes}</div>`
+  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Valeur actuelle de vos cartes</small><span class="gros">${eur(t.valeur)}</span>${gainTotal(t)}${t.achat?`<small>Prix payé : ${depense(t.achat)}</small>${ligneNet(t.net)}`:''}${ligneVentes}</div>`
     +`${periodes()}<div class="total"><small>Évolution des prix sur la période (depuis le ${D.jours[i0]})</small><span class="gros ${ton(diff)}">${signe(diff)}</span>${graphe(t.h,traitAchat(t))}</div>`
     +(t.sans?`<p>${t.sans} carte${t.sans>1?'s':''} sans prix d’achat : ajoutez-le pour connaître votre gain.</p>`:'')
     +evolution();
@@ -670,7 +673,7 @@ function journal(){
   if(!ventes.length) return '';
   const total=ventes.reduce((t,v)=>t+benefice(v),0);
   return `<h2>💰 Mes ventes</h2><div class="total"><small>Bénéfice réalisé, frais déduits</small><span class="gros ${total<0?'dn':'up'}">${signe(total)}</span></div>`
-    +[...ventes].reverse().map(v=>`<div class="mc"><b>${esc(v.nom)}${v.grade?' · '+esc(texteGrade(v.grade)):''}</b><p>${esc(v.date)} · ${v.qte} × vendue ${eur(v.prix)}, achetée ${eur(v.achat)}</p><p class="${benefice(v)<0?'dn':'up'}">${signe(benefice(v))}</p><button class="fav" data-annule="${v.id}">Annuler cette vente</button></div>`).join('');
+    +[...ventes].reverse().map(v=>`<div class="mc"><b>${esc(v.nom)}${v.grade?' · '+esc(texteGrade(v.grade)):''}</b><p>${esc(v.date)} · ${v.qte} × vendue ${recette(v.prix)}, achetée ${depense(v.achat)}</p><p class="${benefice(v)<0?'dn':'up'}">${signe(benefice(v))}</p><button class="fav" data-annule="${v.id}">Annuler cette vente</button></div>`).join('');
 }
 function detail(c){
   chercherCourbe(c);
