@@ -32,7 +32,7 @@ h2{font-size:14px;margin:10px 0 4px}
 .e{position:relative;border:1px solid var(--li);border-radius:12px;padding:8px;text-align:center;font-size:12px;font-weight:600}
 .e img{display:block;height:34px;max-width:100%;object-fit:contain;margin:0 auto 4px}
 table{width:100%;margin:10px 0 4px;border-collapse:collapse;font-size:14px}td{padding:6px 0;border-bottom:1px solid var(--li);text-align:left}td+td{text-align:right}.big td a{padding:2px 0}.r small.up{color:var(--up)}
-#opp,.fav{display:block;width:100%;margin-top:10px;border:1px solid var(--li);border-radius:20px;color:var(--fg);padding:10px}
+label{display:block;margin:8px 0;font-size:14px;text-align:left}#opp,#coll,.fav{display:block;width:100%;margin-top:10px;border:1px solid var(--li);border-radius:20px;color:var(--fg);padding:10px}
 #retour{display:block;padding:12px 0;font-weight:600}
 [hidden]{display:none!important}
 </style>
@@ -70,6 +70,35 @@ function opportunite(c){
   const seuil=c.p>=500?10:c.p>=100?12:c.p>=50?15:c.p>=30?20:25;
   return c.ok&&c.c>=seuil&&!c.f&&confirmation(c).includes('✅');
 }
+let miennes={};
+try{miennes=JSON.parse(localStorage.getItem('miennes'))||{}}catch(e){}
+const garder=()=>{try{localStorage.setItem('miennes',JSON.stringify(miennes))}catch(e){}};
+// Minimum 30 €, ou un peu moins (25 €) pour une hausse
+const assezChere=c=>c.p>=30||(c.p>=25&&c.c>0);
+const signe=n=>(n>0?'+':'')+eur(n);
+function gain(c){
+  const m=miennes[cle(c)];
+  if(!m||!m.achat) return '';
+  const g=(c.p-m.achat)*m.qte;
+  return `<small class="${g<0?'dn':'up'}">${m.qte} × achetée ${eur(m.achat)} : ${signe(g)}</small>`;
+}
+function fiche(c){
+  const m=miennes[cle(c)];
+  return `<h2>💼 Ma carte</h2><label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label><button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
+}
+function collection(){
+  const cles=Object.keys(miennes);
+  const l=D.cartes.filter(c=>miennes[cle(c)]).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
+  const payees=l.filter(c=>miennes[cle(c)].achat);
+  const achat=payees.reduce((t,c)=>t+miennes[cle(c)].achat*miennes[cle(c)].qte,0);
+  const valeur=payees.reduce((t,c)=>t+c.p*miennes[cle(c)].qte,0);
+  const absentes=cles.filter(k=>!l.some(c=>cle(c)===k));
+  return '<h2>💼 Mes cartes</h2>'
+    +(achat?`<p>Payé ${eur(achat)}, vaut environ ${eur(valeur)} : <b class="${valeur<achat?'dn':'up'}">${signe(valeur-achat)}</b><br>Avant commission et frais d’envoi.</p>`:'')
+    +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Cherchez son nom, touchez-la, puis « Je la possède ».</p>'
+    +l.map(grande).join('')
+    +absentes.map(k=>`<p>${esc(miennes[k].nom)} : prix non suivi pour le moment (sous 25 €).</p><button class="fav" data-del="${esc(k)}">Retirer</button>`).join('');
+}
 function confirmation(c){
   const a=c.h[D.jours.indexOf(D.depuis)], m7=c.m&&c.m[2];
   if(!c.ok||Math.abs(c.c)<10||!a||!m7) return '';
@@ -93,22 +122,26 @@ function ebay(c){
     +societes.map(s=>{const u=url(base+' '+s+' '+vue.note);return `<tr><td>${s} ${vue.note}</td><td><a href="${u}${vendues}">Vendues</a></td><td><a href="${u}">En vente</a></td></tr>`}).join('')
     +'</table><p>Recherches eBay : vérifiez la société et la note sur la photo.</p>';
 }
-const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.n)}<small>${esc(c.s||'')}</small>${fragile(c)}${confirmation(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${courbe(c.h,c.c<0?'dn':'up',36)}${etoile(c)}</div>`;
+const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.n)}<small>${esc(c.s||'')}</small>${fragile(c)}${confirmation(c)}${gain(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${courbe(c.h,c.c<0?'dn':'up',36)}${etoile(c)}</div>`;
 function detail(c){
   const v=c.h.filter(x=>x!=null);
-  return grande(c)+`<div class="big">${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p>${c.f?'<p>⚠️ Hausse fragile : ce niveau de prix n’a pas encore tenu 3 relevés. Attendez avant d’acheter.</p>':''}${moyennes(c)}${liens(c)}${ebay(c)}</div>`;
+  return grande(c)+`<div class="big">${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p>${c.f?'<p>⚠️ Hausse fragile : ce niveau de prix n’a pas encore tenu 3 relevés. Attendez avant d’acheter.</p>':''}${fiche(c)}${moyennes(c)}${liens(c)}${ebay(c)}</div>`;
 }
 function rail(titre,l){
   return `<h2>${titre}</h2>`+(l.length?`<div class="rail">${l.map(mini).join('')}</div>`:'<p>Aucune pour le moment.</p>');
 }
 function accueil(){
-  const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok);
+  const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok&&assezChere(c));
   const nb={};
   for(const c of D.cartes) if(c.o===vue.lg&&c.x) nb[c.x]=(nb[c.x]||0)+1;
   const ext=Object.keys(nb).sort((a,b)=>(D.extensions[b].d||'').localeCompare(D.extensions[a].d||''));
   const autres=D.cartes.filter(c=>!c.x).length;
   const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
-  return `<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
+  const n=Object.keys(miennes).length;
+  const mes=D.cartes.filter(c=>miennes[cle(c)]).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
+  return `<button id="coll">💼 Mes cartes (${n})</button>`
+    +(mes.length?rail('💼 Mes cartes : les plus gros mouvements',mes):'')
+    +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('⭐ Mes favoris',favs):'')
     +rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
     +rail('📉 Plus fortes baisses',l.filter(c=>c.c<0).sort((a,b)=>a.c-b.c).slice(0,20))
@@ -119,7 +152,7 @@ function accueil(){
 function liste(){
   const q=$('q').value.toLowerCase();
   const l=D.cartes.filter(c=>(q?c.o===vue.lg||!c.o:vue.set==='!'?c.o===vue.lg&&opportunite(c):vue.set==='?'?!c.x:c.x===vue.set)&&c.n.toLowerCase().includes(q))
-    .sort((a,b)=>vue.tri==='haut'?b.p-a.p:vue.tri==='bas'?a.p-b.p:b.c-a.c);
+    .filter(c=>q||assezChere(c)).sort((a,b)=>(!!miennes[cle(b)]-!!miennes[cle(a)])||(vue.tri==='haut'?b.p-a.p:vue.tri==='bas'?a.p-b.p:b.c-a.c));
   const titre=q?'Résultats':vue.set==='!'?'🎯 Opportunités':vue.set==='?'?'Extension inconnue':D.extensions[vue.set].n;
   const options=[['var','Plus fortes hausses'],['haut','Prix décroissant'],['bas','Prix croissant']]
     .map(([v,n])=>`<option value="${v}"${v===vue.tri?' selected':''}>${n}</option>`).join('');
@@ -132,7 +165,7 @@ function voir(){
   $('lg').textContent=vue.lg==='i'?'🇫🇷 FR':'🇯🇵 JP';
   const retour='<a id="retour" href="#">‹ Retour</a>';
   $('vue').innerHTML=vue.carte!=null?retour+detail(D.cartes[vue.carte])
-    :$('q').value||vue.set?retour+liste():accueil();
+    :$('q').value?retour+liste():vue.set==='$'?retour+collection():vue.set?retour+liste():accueil();
 }
 $('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
 $('q').oninput=()=>{vue.carte=null;voir()};
@@ -152,6 +185,15 @@ $('vue').onclick=e=>{
     try{localStorage.setItem('favoris',JSON.stringify(favoris))}catch(e){}
     const y=scrollY;voir();scrollTo(0,y);return;
   }
+  const own=e.target.closest('[data-own]'), del=e.target.closest('[data-del]');
+  if(own){
+    const c=D.cartes[vue.carte], nombre=v=>parseFloat(String(v).replace(',','.'))||0;
+    miennes[own.dataset.own]={nom:c.n,achat:Math.max(0,nombre($('pa').value)),qte:Math.max(1,Math.round(nombre($('qt').value)))};
+    garder();const y=scrollY;voir();scrollTo(0,y);return;
+  }
+  if(del){delete miennes[del.dataset.del];garder();const y=scrollY;voir();scrollTo(0,y);return}
+  if(e.target.closest('#coll')){vue.set='$';voir();scrollTo(0,0);return}
+  if(e.target.closest('#ajout')){$('q').focus();return}
   if(e.target.closest('#opp')){vue.set='!';voir();scrollTo(0,0);return}
   const x=e.target.closest('[data-x]'), c=e.target.closest('[data-c]');
   if(x){vue.set=x.dataset.x;voir();scrollTo(0,0)}
