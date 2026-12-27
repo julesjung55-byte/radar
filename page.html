@@ -36,6 +36,38 @@ table{width:100%;margin:10px 0 4px;border-collapse:collapse;font-size:14px}td{pa
 label{display:block;margin:8px 0;font-size:14px;text-align:left}#opp,#coll,.fav{display:block;width:100%;margin-top:10px;border:1px solid var(--li);border-radius:20px;color:var(--fg);padding:10px}
 #retour{display:block;padding:12px 0;font-weight:600}
 [hidden]{display:none!important}
+:root{--su:#111218}
+body{padding-left:14px;padding-right:14px}
+h1{font-size:34px;letter-spacing:-1px;background:linear-gradient(90deg,#fff 40%,var(--up));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:17px;letter-spacing:-.3px;margin:22px 0 8px}
+h3{border:0;color:var(--mu);font-size:12px;text-transform:uppercase;letter-spacing:1px;margin:22px 0 8px}
+input{background:var(--su);border-color:transparent;border-radius:14px}
+input:focus,select:focus{outline:2px solid var(--up)}
+select{background:var(--su);border-color:transparent}
+nav{border:0;background:var(--su);border-radius:14px;padding:4px}
+nav button{border:0;border-radius:11px;padding:10px 4px;font-size:15px}
+nav button.on{background:var(--li)}
+#lg{background:var(--su);border-color:transparent}
+.rail{background:var(--su);border-radius:16px;padding:10px}
+.r{background:var(--su);border:0;border-radius:20px;padding:16px 14px;margin:10px 0}
+.r.gd{background:radial-gradient(circle at 50% 35%,#1d2030,#000 70%);margin:0;padding:14px 0}
+.img{box-shadow:0 8px 24px #0009}.img img{background:var(--su)}
+.e{background:var(--su);border-color:transparent;border-radius:16px;padding:12px 8px}
+.e p{font-size:11px;font-weight:400}
+#opp,.fav{background:var(--su);border-color:transparent;border-radius:14px;padding:13px}
+.fav[data-own],.fav[data-add],#ajout{background:var(--up);color:#000}
+#opp{background:linear-gradient(100deg,#13291c,var(--su))}
+#coll,.total{display:block;box-sizing:border-box;width:100%;text-align:left;border:1px solid var(--li);border-radius:22px;padding:16px;margin-top:12px;color:var(--fg);background:linear-gradient(160deg,#171a26,#0b0c11)}
+.total small,#coll small{display:block;color:var(--mu);font-size:12px;font-weight:400}
+.gros{display:block;font-size:32px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin:2px 0}
+.pill{display:inline-block;border-radius:20px;padding:4px 10px;font-size:13px;font-weight:700}
+.pill.up{background:#3fd36f22}.pill.dn{background:#ff667522}
+svg.g{display:block;height:110px;margin-top:10px}
+.leg{display:flex;justify-content:space-between;color:var(--mu);font-size:11px;font-weight:400;margin-top:4px}
+.mc{background:var(--su);border-radius:20px;padding:14px;margin:10px 0}
+.ligne{display:flex;gap:12px;align-items:center}
+.ligne .img{flex:0 0 72px;width:72px;margin:0;border-radius:6px;font-size:8px;text-align:center}
+.ligne b{display:block;font-size:15px}.ligne small{display:block;color:var(--mu);font-size:12px;margin:2px 0 6px}
 </style>
 <header><h1>Radar</h1><button id="lg">🇫🇷 FR</button></header><p id="info">Chargement…</p>
 <input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte">
@@ -49,6 +81,35 @@ function courbe(h,cl,H){
   const pts=h.map((x,i)=>x==null?'':`${i/Math.max(h.length-1,1)*100},${H-2-(x-min)/e*(H-4)}`).join(' ');
   return `<svg class="${cl}" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
 }
+// Courbe avec, en pointillés, le prix payé
+function graphe(h,achat){
+  const v=h.filter(x=>x!=null);
+  if(!v.length) return '';
+  const tout=achat?[...v,achat]:v, min=Math.min(...tout), e=Math.max(...tout)-min||1;
+  const y=x=>106-(x-min)/e*102, X=i=>i/Math.max(h.length-1,1)*300;
+  const pts=h.map((x,i)=>x==null?null:[X(i),y(x)]).filter(Boolean);
+  const ligne=pts.map(p=>p.join(',')).join(' ');
+  const perte=v.at(-1)<(achat||v[0]);
+  return `<svg class="g ${perte?'dn':'up'}" viewBox="0 0 300 110" preserveAspectRatio="none" role="img" aria-label="Courbe du prix">`
+    +`<polygon points="${pts[0][0]},110 ${ligne} ${pts.at(-1)[0]},110" fill="currentColor" opacity=".13"/>`
+    +`<polyline points="${ligne}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`
+    +(achat?`<line x1="0" x2="300" y1="${y(achat)}" y2="${y(achat)}" stroke="#fff" stroke-opacity=".75" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>`:'')
+    +`</svg><div class="leg"><span>${D.jours[0]}</span><span>${achat?'┄ prix payé '+eur(achat):''}</span><span>${D.jours.at(-1)}</span></div>`;
+}
+const pilule=(g,base)=>`<span class="pill ${g<0?'dn':'up'}">${signe(g)} (${(g>0?'+':'')+(g/base*100).toFixed(1).replace('.',',')} %)</span>`;
+// Total de la collection, jour par jour
+function portefeuille(l){
+  const payees=l.filter(c=>miennes[cle(c)].achat&&!sansCourbe(c));
+  if(!payees.length) return null;
+  const qte=c=>miennes[cle(c)].qte;
+  const achat=payees.reduce((t,c)=>t+miennes[cle(c)].achat*qte(c),0);
+  const valeur=payees.reduce((t,c)=>t+c.p*qte(c),0);
+  // un jour sans relevé reprend le dernier prix connu
+  const series=payees.map(c=>{let d=c.h.find(x=>x!=null);return c.h.map(x=>d=x??d)});
+  const h=D.jours.map((_,i)=>series.reduce((t,s,n)=>t+s[i]*qte(payees[n]),0));
+  return {achat,valeur,h};
+}
+const bilan=(t,titre)=>`<small>${titre}</small><span class="gros">${eur(t.valeur)}</span>${pilule(t.valeur-t.achat,t.achat)}${graphe(t.h,t.achat)}`;
 function photo(c){
   let u=c.img||'', secours='';
   if(u && !u.startsWith('http')){
@@ -88,24 +149,32 @@ function gain(c){
 const ajout=c=>miennes[cle(c)]?`<button class="fav">✓ Dans mes cartes (× ${miennes[cle(c)].qte})</button>`:`<button class="fav" data-add="${esc(cle(c))}">+ Je la possède</button>`;
 function fiche(c){
   const m=miennes[cle(c)];
-  return `<h2>💼 Ma carte</h2><label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label><button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
+  return `<h2>💼 Ma carte</h2>${m&&m.achat?pilule((c.p-m.achat)*m.qte,m.achat*m.qte):''}${m?graphe(c.h,m.achat):''}<label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label><button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
+}
+const possedees=()=>D.cartes.filter(c=>miennes[cle(c)]).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
+function ligne(c){
+  chercherCourbe(c);
+  const m=miennes[cle(c)];
+  return `<div class="mc" data-c="${D.cartes.indexOf(c)}"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}${m.qte>1?' · × '+m.qte:''}</small><div class="v">${eur(c.p)}</div>${m.achat?pilule((c.p-m.achat)*m.qte,m.achat*m.qte):'<span class="pill up">Ajouter le prix payé ›</span>'}</div></div>${graphe(c.h,m.achat)}</div>`;
 }
 function collection(){
-  const cles=Object.keys(miennes);
-  const l=D.cartes.filter(c=>miennes[cle(c)]).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
-  const payees=l.filter(c=>miennes[cle(c)].achat);
-  const achat=payees.reduce((t,c)=>t+miennes[cle(c)].achat*miennes[cle(c)].qte,0);
-  const valeur=payees.reduce((t,c)=>t+c.p*miennes[cle(c)].qte,0);
+  const cles=Object.keys(miennes), l=possedees();
+  l.forEach(chercherCourbe);
+  const t=portefeuille(l);
   const absentes=cles.filter(k=>!l.some(c=>cle(c)===k));
   return '<h2>💼 Mes cartes</h2>'
-    +(achat?`<p>Payé ${eur(achat)}, vaut environ ${eur(valeur)} : <b class="${valeur<achat?'dn':'up'}">${signe(valeur-achat)}</b><br>Avant commission et frais d’envoi.</p>`:'')
-    +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Cherchez son nom, touchez-la, puis « Je la possède ».</p>'
-    +l.map(c=>{
-      chercherCourbe(c);
-      const v=c.h.filter(x=>x!=null);
-      return grande(c)+(v.length?`<div class="big">${courbe(c.h,c.c<0?'dn':'up',120)}<p>Du ${D.jours[0]} au ${D.jours.at(-1)} : min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}</p></div>`:'');
-    }).join('')
-    +absentes.map(k=>`<p>${esc(miennes[k].nom)} : prix introuvable pour le moment.</p><button class="fav" data-del="${esc(k)}">Retirer</button>`).join('');
+    +(t?`<div class="total">${bilan(t,'Valeur de mes cartes')}<small>Comparée au prix payé, avant commission et frais d’envoi.</small></div>`:'')
+    +l.map(ligne).join('')
+    +absentes.map(k=>`<p>${esc(miennes[k].nom)} : prix introuvable pour le moment.</p><button class="fav" data-del="${esc(k)}">Retirer</button>`).join('')
+    +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Cherchez son nom, touchez-la, puis « Je la possède ».</p>';
+}
+// Résumé de la collection en haut de l’accueil
+function resume(){
+  const l=possedees(), n=Object.keys(miennes).length;
+  l.forEach(chercherCourbe);
+  const t=portefeuille(l);
+  if(t) return `<button id="coll">${bilan(t,'💼 Mes cartes ('+n+') ›')}</button>`;
+  return `<button id="coll">💼 Mes cartes (${n}) ›<small>${n?'Ajoutez le prix payé pour voir vos gains.':'Ajoutez vos cartes pour suivre leur valeur.'}</small></button>`;
 }
 function confirmation(c){
   const a=c.h[D.jours.indexOf(D.depuis)], m7=c.m&&c.m[2];
@@ -155,9 +224,8 @@ function accueil(){
   const ext=Object.keys(D.extensions).filter(k=>k.startsWith(vue.lg+':')).sort((a,b)=>(D.extensions[b].d||'').localeCompare(D.extensions[a].d||''));
   const autres=D.cartes.filter(c=>!c.x).length;
   const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
-  const n=Object.keys(miennes).length;
-  const mes=D.cartes.filter(c=>miennes[cle(c)]).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
-  return `<button id="coll">💼 Mes cartes (${n})</button>`
+  const mes=possedees();
+  return resume()
     +(mes.length?rail('💼 Mes cartes : les plus gros mouvements',mes):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes souhaits',favs):'')
@@ -267,7 +335,7 @@ $('vue').onclick=e=>{
   if(e.target.closest('#opp')){vue.set='!';voir();scrollTo(0,0);return}
   const x=e.target.closest('[data-x]'), c=e.target.closest('[data-c]');
   if(x){vue.set=x.dataset.x;vue.tri='num';chargerTout();voir();scrollTo(0,0)}
-  else if(c&&vue.carte==null){hauteur=scrollY;vue.onglet='prix';vue.voisins=[...new Set([...$('vue').innerHTML.matchAll(/data-c="(\d+)"/g)].map(m=>+m[1]))];vue.carte=+c.dataset.c;voir();scrollTo(0,0)}
+  else if(c&&vue.carte==null){hauteur=scrollY;vue.onglet=vue.set==='$'&&!$('q').value?'col':'prix';vue.voisins=[...new Set([...$('vue').innerHTML.matchAll(/data-c="(\d+)"/g)].map(m=>+m[1]))];vue.carte=+c.dataset.c;voir();scrollTo(0,0)}
 };
 function liens(c){
   const u='https://www.cardmarket.com/fr/Pokemon/Products?idProduct='+encodeURIComponent(c.id);
