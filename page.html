@@ -76,6 +76,8 @@ const garder=()=>{try{localStorage.setItem('miennes',JSON.stringify(miennes))}ca
 // Minimum 30 €, ou un peu moins (25 €) pour une hausse
 const assezChere=c=>c.p>=30||(c.p>=25&&c.c>0);
 const signe=n=>(n>0?'+':'')+eur(n);
+const simple=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const titre=c=>c.nf?c.nf+(c.n.includes('(holo/reverse)')?' (holo/reverse)':''):c.n;
 function gain(c){
   const m=miennes[cle(c)];
   if(!m||!m.achat) return '';
@@ -122,7 +124,7 @@ function ebay(c){
     +societes.map(s=>{const u=url(base+' '+s+' '+vue.note);return `<tr><td>${s} ${vue.note}</td><td><a href="${u}${vendues}">Vendues</a></td><td><a href="${u}">En vente</a></td></tr>`}).join('')
     +'</table><p>Recherches eBay : vérifiez la société et la note sur la photo.</p>';
 }
-const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.n)}<small>${esc(c.s||'')}</small>${fragile(c)}${confirmation(c)}${gain(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${courbe(c.h,c.c<0?'dn':'up',36)}${etoile(c)}</div>`;
+const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(titre(c))}<small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}</small>${fragile(c)}${confirmation(c)}${gain(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${courbe(c.h,c.c<0?'dn':'up',36)}${etoile(c)}</div>`;
 function detail(c){
   const v=c.h.filter(x=>x!=null);
   return grande(c)+`<div class="big">${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p>${c.f?'<p>⚠️ Hausse fragile : ce niveau de prix n’a pas encore tenu 3 relevés. Attendez avant d’acheter.</p>':''}${fiche(c)}${moyennes(c)}${liens(c)}${ebay(c)}</div>`;
@@ -150,13 +152,13 @@ function accueil(){
     +(autres?`<div class="e" data-x="?">Extension inconnue<p>${autres} carte${autres>1?'s':''}</p></div>`:'')+'</div>';
 }
 function liste(){
-  const q=$('q').value.toLowerCase();
-  const l=D.cartes.filter(c=>(q?c.o===vue.lg||!c.o:vue.set==='!'?c.o===vue.lg&&opportunite(c):vue.set==='?'?!c.x:c.x===vue.set)&&c.n.toLowerCase().includes(q))
+  const q=simple($('q').value.trim());
+  const l=D.cartes.filter(c=>(q?c.o===vue.lg||!c.o:vue.set==='!'?c.o===vue.lg&&opportunite(c):vue.set==='?'?!c.x:c.x===vue.set)&&q.split(/\s+/).every(mot=>simple(titre(c)+' '+c.n+' '+(c.s||'')+' '+(c.num||'')).includes(mot)))
     .filter(c=>q||assezChere(c)).sort((a,b)=>(!!miennes[cle(b)]-!!miennes[cle(a)])||(vue.tri==='haut'?b.p-a.p:vue.tri==='bas'?a.p-b.p:b.c-a.c));
-  const titre=q?'Résultats':vue.set==='!'?'🎯 Opportunités':vue.set==='?'?'Extension inconnue':D.extensions[vue.set].n;
+  const entete=q?'Résultats':vue.set==='!'?'🎯 Opportunités':vue.set==='?'?'Extension inconnue':D.extensions[vue.set].n;
   const options=[['var','Plus fortes hausses'],['haut','Prix décroissant'],['bas','Prix croissant']]
     .map(([v,n])=>`<option value="${v}"${v===vue.tri?' selected':''}>${n}</option>`).join('');
-  return `<h2>${esc(titre)}</h2>${vue.set==='!'&&!q?'<p>Hausses au-dessus de vos seuils, confirmées par la moyenne 7 jours et non fragiles. Ce n’est pas une garantie de gain.</p>':''}<select id="t" aria-label="Trier">${options}</select>`
+  return `<h2>${esc(entete)}</h2>${vue.set==='!'&&!q?'<p>Hausses au-dessus de vos seuils, confirmées par la moyenne 7 jours et non fragiles. Ce n’est pas une garantie de gain.</p>':''}<select id="t" aria-label="Trier">${options}</select>`
     +(l.length?l.slice(0,100).map(grande).join(''):'<p>Aucune carte trouvée.</p>')
     +(l.length>100?`<p>100 cartes affichées sur ${l.length}. Utilisez la recherche.</p>`:'');
 }
@@ -188,7 +190,7 @@ $('vue').onclick=e=>{
   const own=e.target.closest('[data-own]'), del=e.target.closest('[data-del]');
   if(own){
     const c=D.cartes[vue.carte], nombre=v=>parseFloat(String(v).replace(',','.'))||0;
-    miennes[own.dataset.own]={nom:c.n,achat:Math.max(0,nombre($('pa').value)),qte:Math.max(1,Math.round(nombre($('qt').value)))};
+    miennes[own.dataset.own]={nom:titre(c),achat:Math.max(0,nombre($('pa').value)),qte:Math.max(1,Math.round(nombre($('qt').value)))};
     garder();const y=scrollY;voir();scrollTo(0,y);return;
   }
   if(del){delete miennes[del.dataset.del];garder();const y=scrollY;voir();scrollTo(0,y);return}

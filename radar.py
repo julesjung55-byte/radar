@@ -86,7 +86,7 @@ ref = anciens[-1] if anciens else 0
 noms = {c["idProduct"]: c["name"] for c in charger(CARTES)["products"]}
 
 # Séries et origine de chaque carte (catalogue tiers, non officiel)
-series, extensions = {}, {}
+series, extensions, traductions = {}, {}, {}
 ASSETS = "https://assets.tcgdex.net/"
 
 def logo(u):
@@ -133,21 +133,24 @@ try:
             if infos:
                 extensions[cle_set] = {"n": infos[0], "logo": infos[1], "d": infos[2]}
             image = l[f("image")] or ""
-            recherche = ""
+            recherche, nom_fr, numero = "", "", l[f("localId")]
             if origine == "i" and l[f("id")] in noms_fr:
-                recherche = f'{noms_fr[l[f("id")]]} {l[f("localId")]}'
+                nom_fr = noms_fr[l[f("id")]]
+                recherche = f'{nom_fr} {numero}'
+                traductions.setdefault(l[f("name")], nom_fr)
             for v in l[f("variants")] or []:
                 if len(v) > 1 and v[1]:
-                    series[str(v[1])] = (infos[0] if infos else "", origine, image, cle_set if infos else "", recherche)
+                    series[str(v[1])] = (infos[0] if infos else "", origine, image, cle_set if infos else "", recherche, nom_fr, numero)
     # Copie de secours pour les jours où le catalogue ne répond pas
     with gzip.open(HIST / "catalogue.gz", "wt") as fc:
-        json.dump([series, extensions], fc)
+        json.dump([series, extensions, traductions], fc)
 except Exception as e:
     print("Séries indisponibles :", repr(e))
     secours = HIST / "catalogue.gz"
     if secours.exists():
         with gzip.open(secours, "rt") as fc:
-            series, extensions = json.load(fc)
+            series, extensions, *reste = json.load(fc)
+            traductions = reste[0] if reste else {}
         print("Copie de secours utilisée")
 
 cartes, hausses, baisses = [], [], []
@@ -158,8 +161,10 @@ for cle, v in prix.items():
     idp, variante = cle.split("|")
     nom = noms.get(int(idp), idp) + variante
     pct = (v / a - 1) * 100
-    s, o, img, x, r = series.get(idp, ("", "", "", "", ""))
+    base = noms.get(int(idp), idp).split(" [")[0]
+    s, o, img, x, r, nom_fr, numero = (list(series.get(idp, [])) + [""] * 7)[:7]
     cartes.append({"id": idp, "n": nom, "p": v, "c": round(pct, 1), "s": s, "o": o, "img": img, "x": x, "r": r, "m": moyennes[cle],
+                   "nf": nom_fr or traductions.get(base, base), "num": numero,
                    "h": [r.get(cle) for r in releves]})
     if anciens and abs(pct) >= seuil(max(a, v) if pct < 0 else max(v, 25)):
         (hausses if pct > 0 else baisses).append(
