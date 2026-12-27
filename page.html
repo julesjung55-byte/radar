@@ -24,10 +24,10 @@ input{box-sizing:border-box;width:100%;padding:12px;border-radius:24px;border:1p
 .big{grid-column:1/-1}.big svg{height:180px}a{color:var(--up)}
 header{display:flex;justify-content:space-between;align-items:center}
 #lg{flex:none;border:1px solid var(--li);border-radius:20px;padding:8px 14px;color:var(--fg)}
-h2{font-size:17px;margin:20px 0 8px}
-.rail{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
-.m{flex:0 0 72px;scroll-snap-align:start;text-align:center;font-size:10px}
-.m .img{border-radius:5px;margin-bottom:4px;font-size:8px}.m b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h2{font-size:14px;margin:10px 0 4px}
+.rail{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.m{flex:0 0 48px;scroll-snap-align:start;text-align:center;font-size:9px;line-height:1.3;white-space:nowrap}
+.m .img{border-radius:3px;margin-bottom:2px;font-size:6px;white-space:normal}
 .grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .e{position:relative;border:1px solid var(--li);border-radius:12px;padding:8px;text-align:center;font-size:12px;font-weight:600}
 .e img{display:block;height:34px;max-width:100%;object-fit:contain;margin:0 auto 4px}
@@ -58,7 +58,7 @@ function photo(c){
 }
 const badge=c=>`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'+':'')+String(c.c).replace('.',',')+' %':'non fiable'}</span>`;
 const fragile=c=>c.f?'<small class="w">⚠️ Hausse fragile</small>':'';
-const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.n)}</b>${eur(c.p)}<br>${badge(c)}${c.f?' ⚠️':''}</div>`;
+const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}${Math.round(c.p)} €<br>${badge(c)}</div>`;
 const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.n)}<small>${esc(c.s||'')}</small>${fragile(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${courbe(c.h,c.c<0?'dn':'up',36)}</div>`;
 function detail(c){
   const v=c.h.filter(x=>x!=null);
