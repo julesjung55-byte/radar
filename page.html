@@ -129,6 +129,8 @@ label.photo{display:block;box-sizing:border-box;width:100%;text-align:center;mar
 .couronnee{width:96px;margin:14px auto 12px;position:relative}.couronnee .av.grand{margin:0}.couronnee .cour{position:absolute;left:24px;top:-24px;width:48px;height:34px;z-index:1}
 header{padding-top:6px}
 .offre{text-align:center}.offre .cour{width:44px;height:32px;display:block;margin:0 auto 8px}
+.zone{touch-action:pan-y;user-select:none;-webkit-user-select:none}.trace{position:relative}.repere{position:absolute;top:10px;width:2px;margin-left:-1px;background:var(--ac);pointer-events:none}
+.lu{min-height:34px;margin-top:6px}.lu b{color:var(--fg)}summary{cursor:pointer;color:var(--ac);padding:10px 0;font-size:14px}.filtre summary{color:inherit;padding:10px 12px}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
@@ -457,11 +459,47 @@ function uneFois(l){
   return l.filter(c=>!vus.has(c.id)&&vus.add(c.id));
 }
 // Courbe de la période choisie, avec son évolution, son minimum et son maximum
+// Prix jour par jour : les jours sans relevé sont sautés
+const releves=h=>h.map((p,i)=>p==null?null:{i,p,j:D.jours[i]}).filter(Boolean);
+const jourCourt=j=>new Date(j+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+function ecart(a,b){
+  if(!b) return '<span class="mu">–</span>';
+  const d=Math.round((a.p-b.p)*100)/100;
+  if(!d) return '<span class="mu">stable</span>';
+  return `<span class="${d<0?'dn':'up'}">${signe(d)} (${d>0?'+':''}${(d/b.p*100).toFixed(1).replace('.',',')} %)</span>`;
+}
+const depuis=(a,b)=>!b?'':a.i-b.i===1?'depuis la veille':'depuis le '+b.j.split('-').reverse().slice(0,2).join('/');
+function veille(c){
+  const l=releves(c.h), a=l.at(-1), b=l.at(-2);
+  return a&&b?`<p>${ecart(a,b)} ${depuis(a,b)}</p>`:'';
+}
+function jourParJour(c){
+  const l=releves(c.h).slice(-31);
+  const lignes=l.map((a,n)=>`<tr><td>${jourCourt(a.j)}</td><td>${eur(a.p)}</td><td>${ecart(a,l[n-1])}</td></tr>`).slice(1).reverse();
+  if(!lignes.length) return '';
+  return `<h2>📅 Jour par jour</h2><table>${lignes.slice(0,7).join('')}</table>`+(lignes.length>7?`<details><summary>Voir ${lignes.length-7} jours de plus</summary><table>${lignes.slice(7).join('')}</table></details>`:'');
+}
+// Toucher ou glisser sur la courbe : affiche le prix du jour choisi
+function lireCourbe(e){
+  const z=e.target.closest('.zone');
+  if(!z||vue.carte==null) return;
+  const c=D.cartes[vue.carte], i0=debutPeriode(vue.per), l=releves(c.h), n=c.h.length-i0;
+  const g=z.querySelector('svg').getBoundingClientRect();
+  const vise=i0+Math.min(1,Math.max(0,(e.clientX-g.left)/g.width))*Math.max(n-1,1);
+  let k=-1;
+  l.forEach((a,x)=>{if(a.i>=i0&&(k<0||Math.abs(a.i-vise)<Math.abs(l[k].i-vise))) k=x});
+  if(k<0) return;
+  const a=l[k], b=l[k-1], trait=z.querySelector('.repere');
+  trait.hidden=false;trait.style.left=(a.i-i0)/Math.max(n-1,1)*g.width+'px';trait.style.height=g.height+'px';
+  z.querySelector('.lu').innerHTML=`<b>${jourCourt(a.j)} : ${eur(a.p)}</b> ${b?ecart(a,b)+' '+depuis(a,b):''}`;
+}
+$('vue').addEventListener('pointerdown',lireCourbe);
+$('vue').addEventListener('pointermove',lireCourbe);
 function surPeriode(c){
   const v=c.h.slice(debutPeriode(vue.per)).filter(x=>x!=null);
   if(!v.length) return '<p>Pas de prix sur cette période.</p>';
   const e=c.p-v[0];
-  return `<p>Sur la période : <span class="${e<0?'dn':'up'}">${signe(e)}</span></p>${graphe(c.h,0)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}</p>`;
+  return `<p>Sur la période : <span class="${e<0?'dn':'up'}">${signe(e)}</span></p><div class="zone"><p class="lu">👆 Touchez la courbe pour voir un jour précis</p><div class="trace">${graphe(c.h,0)}<i class="repere" hidden></i></div></div><p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}</p>${jourParJour(c)}`;
 }
 // Comparateur d’annonce : le prix vu ailleurs face à la revente au prix tendance
 const nombre=v=>parseFloat(String(v||'').replace(',','.'))||0;
@@ -558,7 +596,7 @@ function detail(c){
   const contenu=vue.onglet==='col'?(premium()?choix+fiche(x)+vendre(x):offre())
     :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos favoris. Elle apparaît en haut de l’accueil.':'Cette carte n’est pas dans vos favoris.'}</p><button class="fav${voulu?' on':''}" data-f="${esc(k)}">${icone(I.coeur)}${voulu?'Retirer de mes favoris':'Ajouter à mes favoris'}</button>`
     :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${cible(c)}${ebay(c)}`
-    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${confirmation(c)}${fragile(c)}${periodes()}${surPeriode(c)}${cible(c)}${ebay(c)}`;
+    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${veille(c)}${confirmation(c)}${fragile(c)}${periodes()}${surPeriode(c)}${cible(c)}${ebay(c)}`;
   const autre=D.cartes.findIndex(x=>x!==c&&x.id===c.id);
   const versions=autre<0?'':`<nav>${[c,D.cartes[autre]].sort((a,b)=>holo(a)-holo(b)).map(x=>`<button data-version="${D.cartes.indexOf(x)}" class="${x===c?'on':''}">${holo(x)?'Holo / reverse':'Normale'} · ${eur(x.p)}</button>`).join('')}</nav>`;
   return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur${voulu?' on':''}" data-f="${esc(k)}" aria-label="Favori" aria-pressed="${voulu}">${icone(I.coeur)}</button></div><p>${esc([c.num&&'n° '+c.num,c.s].filter(Boolean).join(' · '))}</p>`
