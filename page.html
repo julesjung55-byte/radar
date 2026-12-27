@@ -106,13 +106,14 @@ svg.g{display:block;height:110px;margin-top:10px}
 .perso{margin-top:18px}.perso h2{font-size:15px;margin:10px 0 6px}
 .perso #coll{padding:10px 14px;margin:0;font-size:13px}.perso #coll b{font-size:17px;margin-right:8px}
 .perso .rail{padding:8px}.perso .rail .m{flex:0 0 44px;font-size:9px}
-.filtre{margin:10px 0;text-align:right}
+.barre{display:flex;gap:8px;align-items:center;position:relative}.barre input{flex:1;min-width:0;margin:0}#info:empty{display:none}
+.filtre{margin:0}
 .filtre summary{display:inline-flex;align-items:center;gap:8px;list-style:none;cursor:pointer;background:var(--su);border-radius:99px;padding:10px 12px;font-size:14px}
 .filtre summary::-webkit-details-marker{display:none}
-.filtre .tranches{margin:8px 0 0}
+.filtre .tranches{position:absolute;left:0;right:0;top:100%;z-index:20;margin:6px 0 0;padding:10px;background:var(--bg);border:1px solid var(--li);border-radius:18px;box-shadow:0 10px 30px #000c}
 </style>
 <header><h1>Pokémon trading</h1><button id="lg">🇫🇷 FR</button></header><p id="info">Chargement…</p>
-<input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte">
+<div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><div id="zf"></div></div>
 <main id="vue"></main>
 <script>
 let D, vue={lg:'i',set:null,carte:null,tri:'var',note:'10',per:30};
@@ -432,7 +433,7 @@ function accueil(){
   const mes=possedees();
   const prets=D.cartes.filter(atteint);
   return (prets.length?rail('🔔 Prix cible atteint',prets):'')
-    +tranches()+`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
+    +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
     +rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
     +rail('📉 Plus fortes baisses',l.filter(c=>c.c<0).sort((a,b)=>a.c-b.c).slice(0,20))
@@ -477,11 +478,13 @@ function liste(){
   const cases=x=>`<div class="grille">${x.map(tuile).join('')}</div>`;
   const vues=l.slice(0,400);
   const contenu=cases(vues);
-  return `<h2>${esc(entete)}</h2>${vue.set==='!'&&!q?'<p>Hausses au-dessus de vos seuils, confirmées par la moyenne 7 jours et non fragiles. Ce n’est pas une garantie de gain.</p>':''}${tranches()}<div class="tris">${options}</div>`
+  return `<h2>${esc(entete)}</h2>${vue.set==='!'&&!q?'<p>Hausses au-dessus de vos seuils, confirmées par la moyenne 7 jours et non fragiles. Ce n’est pas une garantie de gain.</p>':''}<div class="tris">${options}</div>`
     +(etat?`<p>${etat}</p>`:'')+(l.length?contenu:etat?'':'<p>Aucune carte trouvée.</p>')
     +(l.length>400?`<p>400 cartes affichées sur ${l.length}. Précisez la recherche.</p>`:'');
 }
 function voir(){
+  // l’icône de filtre n’a de sens que sur l’accueil et les listes
+  $('zf').innerHTML=vue.carte==null&&($('q').value||vue.set!=='$')?tranches():'';
   if(!D)return;
   $('lg').textContent=vue.lg==='i'?'🇫🇷 FR':'🇯🇵 JP';
   const retour=`<a id="retour" href="#">${icone(I.retour)}Retour</a>`;
@@ -491,6 +494,10 @@ function voir(){
 // Le reflet ne s’anime que sur les cartes affichées, pour que l’iPhone reste fluide
 const visibles=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('brille',e.isIntersecting)));
 new MutationObserver(()=>{visibles.disconnect();$('vue').querySelectorAll('.img').forEach(i=>visibles.observe(i))}).observe($('vue'),{childList:true});
+$('zf').onclick=e=>{
+  const px=e.target.closest('[data-px]');
+  if(px){vue.px=+px.dataset.px;const y=scrollY;voir();scrollTo(0,y)}
+};
 $('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
 $('vue').oninput=e=>{
   const id=e.target.id;
@@ -552,8 +559,6 @@ $('vue').onclick=e=>{
   }
   const ver=e.target.closest('[data-version]');
   if(ver){const i=(vue.voisins||[]).indexOf(vue.carte);vue.carte=+ver.dataset.version;if(i>=0)vue.voisins[i]=vue.carte;const y=scrollY;voir();scrollTo(0,y);return}
-  const px=e.target.closest('[data-px]');
-  if(px){vue.px=+px.dataset.px;const y=scrollY;voir();scrollTo(0,y);return}
   const tri=e.target.closest('[data-tri]');
   if(tri){vue.tri=tri.dataset.tri;const y=scrollY;voir();scrollTo(0,y);return}
   const per=e.target.closest('[data-per]');
@@ -681,6 +686,6 @@ function verifierVersion(){
 }
 verifierVersion();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifierVersion()});
-fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes),...Object.keys(cibles)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent=`Mis à jour le ${d.jours.at(-1)}, variation depuis le ${d.depuis}`;voir()})
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes),...Object.keys(cibles)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent='';voir()})
   .catch(()=>$('info').textContent='Données indisponibles. Relancez « Radar » dans Actions.');
 </script></html>
