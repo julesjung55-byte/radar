@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
-:root{color-scheme:dark;--bg:#000;--fg:#8fc0ff;--mu:#6d86c4;--li:#23252e;--up:#4da3ff;--ac:#ff4655;--mix:linear-gradient(100deg,#2f6bff,#e5334b);--dn:#ff6675}
+:root{color-scheme:dark;--bg:#000;--fg:#d8ccff;--mu:#928cc4;--li:#23252e;--up:#6fb4ff;--ac:#ff8ad8;--mix:linear-gradient(110deg,#6fb4ff,#b98cff 35%,#ff8ad8 68%,#ff6675);--dn:#ff6675}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px -apple-system,sans-serif;padding:env(safe-area-inset-top) 16px 40px}
 h1{margin:16px 0 4px}p{margin:0;color:var(--mu);font-size:13px}
 nav{display:flex;margin:12px 0;border-bottom:1px solid var(--li)}
@@ -43,13 +43,13 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 #retour{display:inline-flex;align-items:center;gap:6px;margin:12px 0 2px;padding:10px 18px 10px 12px;border-radius:30px;background:var(--su);border:1px solid var(--li);color:var(--fg);text-decoration:none;font-size:15px}
 #retour svg{color:var(--ac)}
 .t{position:relative}
-.cr{position:absolute;top:7px;right:7px;width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:1px solid var(--li);background:#000c;color:#b7d5ff;z-index:1}
-.cr.on,.coeur.on{color:#ff4d6d;border-color:#ff4d6d}.cr.on svg,.coeur.on svg,.fav.on svg{fill:currentColor}
+.cr{position:absolute;top:7px;right:7px;width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:1px solid var(--li);background:#000c;color:#d8ccff;z-index:1}
+.cr.on,.coeur.on{color:#ff8ad8;border-color:#ff8ad8}.cr.on svg,.coeur.on svg,.fav.on svg{fill:currentColor}
 .coeur{width:46px;height:46px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;background:var(--su);border:1px solid var(--li)}.coeur svg.ic{width:24px;height:24px}
 .fav{display:flex;align-items:center;justify-content:center;gap:8px}
 .t .fav,.t .fav[data-add]{padding:8px 4px;border-radius:30px;font-weight:700;background:transparent;border:1.5px solid var(--ac);color:var(--ac)}
 .t .fav.ok{background:var(--mix);border-color:transparent;color:#050a18}.t .fav svg.ic{width:15px;height:15px}
-.fav[data-f].on{background:#ff4d6d1f;border-color:#ff4d6d;color:#ff4d6d}
+.fav[data-f].on{background:#ff8ad81f;border-color:#ff8ad8;color:#ff8ad8}
 .tranches{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.tranches button{background:var(--su);border:1px solid transparent;border-radius:99px;padding:9px 13px;font-size:14px;width:auto;margin:0;white-space:nowrap;flex:1 0 auto}.tranches button.on{background:var(--mix);color:#050507;font-weight:700}
 .tris{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 12px}.tris button{background:var(--su);border:1px solid transparent;border-radius:12px;padding:10px 4px;font-size:14px}.tris button.on{border-color:var(--ac);color:var(--fg)}
 .per{display:flex;gap:4px;margin:10px 0 4px;background:var(--su);border-radius:12px;padding:4px}.per button{padding:8px 2px;border:0;border-radius:9px;font-size:13px}.per button.on{background:var(--li);color:var(--fg)}
@@ -62,10 +62,10 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .t .fav{margin-top:auto;padding:7px;font-size:12px;border-radius:10px}.t .bas{margin-top:auto;padding-top:8px}
 :root{--su:#111218}
 /* Halo fixe en haut de l’écran (calque séparé : iOS ignore background-attachment:fixed) */
-body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 45% at 0% 0%,#e5334b45,transparent 70%),radial-gradient(90% 50% at 100% 8%,#3b82f638,transparent 70%),#000}
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 45% at 0% 0%,#ff8ad83d,transparent 70%),radial-gradient(90% 50% at 100% 8%,#6fb4ff3d,transparent 70%),#000}
 html{background:#000}body{background:transparent}
 body{padding-left:14px;padding-right:14px}
-h1{font-size:28px;letter-spacing:-1px;background:linear-gradient(90deg,var(--ac) 15%,#4da3ff 85%);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{font-size:28px;letter-spacing:-1px;background:var(--mix);-webkit-background-clip:text;background-clip:text;color:transparent}
 h2{font-size:17px;letter-spacing:-.3px;margin:22px 0 8px}
 h3{border:0;color:var(--mu);font-size:12px;text-transform:uppercase;letter-spacing:1px;margin:22px 0 8px}
 input{background:var(--su);border-color:transparent;border-radius:14px}
@@ -83,12 +83,12 @@ nav button.on{background:var(--li)}
 .e p{font-size:11px;font-weight:400}
 #opp,.fav{background:var(--su);border-color:transparent;border-radius:14px;padding:13px}
 .fav[data-own],.fav[data-add],#ajout{background:var(--mix);color:#050a18}
-#opp{background:linear-gradient(100deg,#0f1f45,#3a1018)}
+#opp{background:linear-gradient(100deg,#13254a,#2a1a47,#43162f)}
 #coll,.total{display:block;box-sizing:border-box;width:100%;text-align:left;border:1px solid var(--li);border-radius:22px;padding:16px;margin-top:12px;color:var(--fg);background:linear-gradient(160deg,#171a26,#0b0c11)}
 .total small,#coll small{display:block;color:var(--mu);font-size:12px;font-weight:400}
 .gros{display:block;font-size:32px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin:2px 0}
 .pill{display:inline-block;border-radius:20px;padding:4px 10px;font-size:13px;font-weight:700}
-.pill.up{background:#4da3ff26}.pill.dn{background:#ff667522}
+.pill.up{background:#6fb4ff26}.pill.dn{background:#ff667522}
 svg.g{display:block;height:110px;margin-top:10px}
 .leg{display:flex;justify-content:space-between;color:var(--mu);font-size:11px;font-weight:400;margin-top:4px}
 .mc{background:var(--su);border-radius:20px;padding:14px;margin:10px 0}
@@ -96,10 +96,10 @@ svg.g{display:block;height:110px;margin-top:10px}
 .ligne .img{flex:0 0 108px;width:108px;margin:0;border-radius:6px;font-size:8px;text-align:center}
 .ligne b{display:block;font-size:15px}.ligne small{display:block;color:var(--mu);font-size:12px;margin:2px 0 6px}
 /* Cartes brillantes : halo bleu et rouge, et reflet qui traverse les cartes visibles à l’écran */
-.img{box-shadow:-3px 0 14px #2f6bff88,3px 0 14px #e5334b88,0 8px 24px #0009}
-.m .img,.ligne .img{box-shadow:-2px 0 8px #2f6bff88,2px 0 8px #e5334b88}
+.img{box-shadow:-3px 0 14px #6fb4ff88,3px 0 14px #ff8ad888,0 8px 24px #0009}
+.m .img,.ligne .img{box-shadow:-2px 0 8px #6fb4ff88,2px 0 8px #ff8ad888}
 .rail .m{padding-top:4px}
-.img::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#4da3ff55 45%,#ff667555 55%,transparent 65%);transform:translateX(-101%);mix-blend-mode:screen}
+.img::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#6fb4ff55 42%,#b98cff66 50%,#ff8ad855 58%,transparent 65%);transform:translateX(-101%);mix-blend-mode:screen}
 .img.brille::after{animation:reflet 3.2s ease-in-out infinite}
 @keyframes reflet{0%{transform:translateX(-101%)}55%,100%{transform:translateX(101%)}}
 @media (prefers-reduced-motion:reduce){.img.brille::after{animation:none}}
@@ -145,7 +145,7 @@ function graphe(tous,achat,periode=vue.per){
   return `<svg class="g ${perte?'dn':'up'}" viewBox="0 0 300 110" preserveAspectRatio="none" role="img" aria-label="Courbe du prix">`
     +`<polygon points="${pts[0][0]},110 ${ligne} ${pts.at(-1)[0]},110" fill="currentColor" opacity=".13"/>`
     +`<polyline points="${ligne}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`
-    +(achat?`<line x1="0" x2="300" y1="${y(achat)}" y2="${y(achat)}" stroke="#8fc0ff" stroke-opacity=".75" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>`:'')
+    +(achat?`<line x1="0" x2="300" y1="${y(achat)}" y2="${y(achat)}" stroke="#b98cff" stroke-opacity=".75" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>`:'')
     +`</svg><div class="leg"><span>${D.jours[i0]}</span><span>${achat?'┄ prix payé '+eur(achat):''}</span><span>${D.jours.at(-1)}</span></div>`;
 }
 const pilule=(g,base)=>`<span class="pill ${g<0?'dn':'up'}">${signe(g)} (${(g>0?'+':'')+(g/base*100).toFixed(1).replace('.',',')} %)</span>`;
