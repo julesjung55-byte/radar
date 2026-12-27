@@ -283,8 +283,6 @@ function reglages(){
   return '<h2>👤 Mon compte</h2>'
     +`<div class="av grand">${tete()}</div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
     +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Ce profil reste sur cet iPhone : il n’y a pas de compte en ligne ni de mot de passe.</p>`
-    +'<h2>🌍 Langue des cartes</h2>'+choix('data-langue',[['i','🇫🇷 Françaises'],['j','🇯🇵 Japonaises']],vue.lg)
-    +'<p>Les textes de l’application sont en français.</p>'
     +'<h2>✨ Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
     +`<h2>💶 Frais de revente</h2><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label><p>5 % correspond à un vendeur particulier sur Cardmarket. Mettez la valeur du site où vous vendez.</p>`
     +`<h2>💾 Sauvegarde</h2><p>Vos cartes sont enregistrées seulement sur cet appareil. Copiez la sauvegarde et collez-la dans Notes.</p><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button><p id="msg" role="status">${avis}</p>`
@@ -564,10 +562,9 @@ $('vue').addEventListener('change',e=>{
 $('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
 $('reg').onclick=()=>{if(!D)return;avis='';vue.set='%';vue.carte=null;$('q').value='';chargerTout();voir();scrollTo(0,0)};
 $('vue').addEventListener('click',e=>{
-  const a=e.target.closest('[data-avatar]'), l=e.target.closest('[data-langue]'), c=e.target.closest('[data-calme]');
+  const a=e.target.closest('[data-avatar]'), c=e.target.closest('[data-calme]');
   if(a){profil.avatar=a.dataset.avatar;profil.photo=''}
   else if(c) profil.calme=c.dataset.calme==='1';
-  else if(l) vue.lg=l.dataset.langue;
   else return;
   garderProfil();const y=scrollY;voir();scrollTo(0,y);
 });
