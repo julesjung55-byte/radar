@@ -255,7 +255,9 @@ function ebay(c){
   const vendues='&LH_Sold=1&LH_Complete=1';
   const notes=['10','9.5','9','8'].map(n=>`<option${n===vue.note?' selected':''}>${n}</option>`).join('');
   const societes=['PSA','PCA','CCC','CGC'].filter(s=>!(s==='PSA'&&vue.note==='9.5'));
-  return `<a href="https://www.vinted.fr/catalog?search_text=${encodeURIComponent(base)}">Chercher sur Vinted</a><a href="${url(base)}${vendues}">Vendues sur eBay</a><a href="${url(base)}">En vente sur eBay</a>`
+  // Sites américains : nom anglais et numéro
+  const en=[c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim(),c.num,c.o==='j'&&'japanese'].filter(Boolean).join(' ');
+  return `<a href="https://www.pricecharting.com/search-products?type=prices&q=${encodeURIComponent('pokemon '+en)}">Cote et gradées sur PriceCharting</a><a href="https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent(en)}">Marché américain sur TCGplayer</a><a href="https://www.vinted.fr/catalog?search_text=${encodeURIComponent(base)}">Chercher sur Vinted</a><a href="${url(base)}${vendues}">Vendues sur eBay</a><a href="${url(base)}">En vente sur eBay</a>`
     +`<h2>Cartes gradées</h2><select id="note" aria-label="Note">${notes}</select><table>`
     +societes.map(s=>{const u=url(base+' '+s+' '+vue.note);return `<tr><td>${s} ${vue.note}</td><td><a href="${u}${vendues}">Vendues</a></td><td><a href="${u}">En vente</a></td></tr>`}).join('')
     +'</table><p>Recherches eBay : vérifiez la société et la note sur la photo.</p>';
