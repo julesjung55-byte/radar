@@ -146,6 +146,7 @@ nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .offre .cour.or,.offre .cour.diam{width:50px;height:41px}.couronnee .cour.or,.couronnee .cour.diam{width:44px;height:36px;top:-27px;left:26px}
 #reg .cour.or,#reg .cour.diam{width:21px;height:17px;margin-left:-10px;top:-10px}h2 .cour.diam{width:22px;height:18px}.cour.or{width:18px;height:15px}
 .img .sc{display:block;padding:3px;overflow:hidden;line-height:1.25;color:var(--fg);text-align:center}.m .img .sc{font-size:9px}
+#zf{display:flex;gap:6px;align-items:stretch}#zf:empty{display:none}#zf .filtre summary{height:100%;box-sizing:border-box}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
@@ -837,6 +838,8 @@ function rail(titre,l){
 // Filtre par tranche de prix, commun à l’accueil et aux listes
 const TRANCHES=[['Tous les prix',0,Infinity],['30 à 70 €',30,70],['70 à 100 €',70,100],['100 à 500 €',100,500],['500 € et +',500,Infinity]];
 const dansTranche=c=>{const [,min,max]=TRANCHES[vue.px||0];return c.p>=min&&c.p<max};
+// Menu à trois traits : cartes ou produits scellés
+const menuUnivers=()=>`<details class="filtre"><summary aria-label="Cartes ou produits scellés">${icone('M4 6h16M4 12h16M4 18h16')}</summary><div class="tranches">${[['cartes','🃏 Cartes'],['s','📦 Produits scellés']].map(([v,n])=>{const on=(vue.lg==='s')===(v==='s');return `<button data-univers="${v}" class="${on?'on':''}" aria-pressed="${on}">${n}</button>`}).join('')}</div></details>`;
 const tranches=()=>`<details class="filtre"><summary aria-label="Filtrer par prix">${icone('M3 5h18l-7 8v6l-4-2v-4z')}${vue.px?TRANCHES[vue.px][0]:''}</summary><div class="tranches">${TRANCHES.map(([n],i)=>`<button data-px="${i}" class="${(vue.px||0)===i?'on':''}" aria-pressed="${(vue.px||0)===i}">${n}</button>`).join('')}</div></details>`;
 // Évolution sur les 7 derniers jours, même début que la période « 7 jours » des courbes
 function deSemaine(c){
@@ -855,8 +858,7 @@ function classement(l){
 }
 // Âge de la carte d’après la date de sortie de son extension (récente = depuis 2020)
 const dansAge=c=>{if(!vue.age||c.o==='s') return true;const d=(D.extensions[c.x]||{}).d;return !!d&&(d>='2020')===(vue.age==='rec')};
-const ongletsUnivers=()=>`<div class="duo">${[['cartes','🃏 Cartes'],['s','📦 Produits scellés']].map(([v,n])=>{const on=(vue.lg==='s')===(v==='s');return `<button class="fav${on?' on':''}" data-univers="${v}" aria-pressed="${on}">${n}</button>`}).join('')}</div>`;
-const onglesAge=()=>vue.lg==='s'?'<p><small>Prix Cardmarket, toutes langues confondues.</small></p>':`<div class="duo trio">${[['','Tout'],['rec','Récentes'],['anc','Anciennes']].map(([v,n])=>`<button class="fav${v===(vue.age||'')?' on':''}" data-age="${v}" aria-pressed="${v===(vue.age||'')}">${n}</button>`).join('')}</div>`;
+const onglesAge=()=>vue.lg==='s'?'<p><b>📦 Produits scellés</b><br><small>Prix Cardmarket, toutes langues confondues.</small></p>':`<div class="duo trio">${[['','Tout'],['rec','Récentes'],['anc','Anciennes']].map(([v,n])=>`<button class="fav${v===(vue.age||'')?' on':''}" data-age="${v}" aria-pressed="${v===(vue.age||'')}">${n}</button>`).join('')}</div>`;
 function accueil(){
   const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok&&assezChere(c)&&dansTranche(c)&&dansAge(c));
   const nb={};
@@ -868,7 +870,7 @@ function accueil(){
   const prets=premium()?D.cartes.filter(atteint):[];
   const bons=plus()?D.cartes.filter(c=>c.o===vue.lg&&dansTranche(c)&&dansAge(c)&&favoris.includes(cle(c))&&enBaisse(c)).sort((a,b)=>a.p/a.m[3]-b.p/b.m[3]).slice(0,20):[];
   const suite=plus()?uneFois(D.cartes.filter(c=>c.o===vue.lg&&dansTranche(c)&&dansAge(c)&&enHausseContinue(c)).sort((a,b)=>b.c-a.c)).slice(0,20):[];
-  return ongletsUnivers()+onglesAge()
+  return onglesAge()
     +(prets.length?rail('🔔 Prix cible atteint',prets):'')
     +(plus()?(suite.length?rail('🔥 Hausse continue',suite):'<h2>🔥 Hausse continue</h2><p>Aucune carte aujourd’hui.</p>')+'<p><small>En hausse sur 1 mois et 7 jours. Ce n’est pas une garantie : elles peuvent rebaisser.</small></p>':`<button class="fav" data-onglet-diam>${couronneP} 🔒 Hausse continue · Diamant</button>`)
     +(bons.length?rail('📉 Favoris en baisse de 10 %',bons):'')
@@ -925,7 +927,7 @@ function liste(){
 function voir(){
   if(vue.set!=='%'||vue.carte!=null) ouvert=false;
   // l’icône de filtre n’a de sens que sur l’accueil et les listes
-  $('zf').innerHTML=vue.carte==null&&($('q').value||vue.set!=='$'&&vue.set!=='%')?tranches():'';
+  $('zf').innerHTML=vue.carte==null&&($('q').value||vue.set!=='$'&&vue.set!=='%')?menuUnivers()+tranches():'';
   if(!D)return;
   $('lg').textContent=vue.lg==='i'?'🇫🇷 FR':'🇯🇵 JP';
   $('q').placeholder=vue.lg==='s'?'Chercher un produit':'Chercher une carte';
@@ -938,6 +940,8 @@ function voir(){
 const visibles=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('brille',e.isIntersecting)));
 new MutationObserver(()=>{visibles.disconnect();$('vue').querySelectorAll('.img').forEach(i=>visibles.observe(i))}).observe($('vue'),{childList:true});
 $('zf').onclick=e=>{
+  const un=e.target.closest('[data-univers]');
+  if(un){if(un.dataset.univers==='s'){if(vue.lg!=='s') vue.lgCartes=vue.lg;vue.lg='s'}else if(vue.lg==='s') vue.lg=vue.lgCartes||'i';vue.set=null;vue.carte=null;$('q').value='';voir();return}
   const px=e.target.closest('[data-px]');
   if(px){vue.px=+px.dataset.px;const y=scrollY;voir();scrollTo(0,y)}
 };
@@ -1114,8 +1118,6 @@ $('vue').onclick=e=>{
   if(e.target.closest('[data-rannule]')){rapide.k=null;redessiner();return}
   if(e.target.closest('[data-rok]')){if(validerRapide()) redessiner();return}
   if(e.target.closest('[data-onglet-diam]')){ongletReg='prem';vue.set='%';vue.carte=null;$('q').value='';voir();scrollTo(0,0);return}
-  const un=e.target.closest('[data-univers]');
-  if(un){if(un.dataset.univers==='s'){if(vue.lg!=='s') vue.lgCartes=vue.lg;vue.lg='s'}else if(vue.lg==='s') vue.lg=vue.lgCartes||'i';vue.set=null;vue.carte=null;$('q').value='';voir();return}
   const ag=e.target.closest('[data-age]');
   if(ag){vue.age=ag.dataset.age;redessiner();return}
   const tp=e.target.closest('[data-top]');
