@@ -134,6 +134,7 @@ header{padding-top:6px}
 nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .quatre button[data-onglet-reg=prem]{grid-column:1/-1}.quatre .ferme{display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.75}.quatre .ferme small{font-size:11px;font-weight:400}
 .voile{position:relative}.flou{filter:blur(7px);-webkit-filter:blur(7px);opacity:.75;pointer-events:none;user-select:none;-webkit-user-select:none}.voile .dessus{position:absolute;left:8px;right:8px;top:36px}
+#rq{margin:10px 0}#rr button.fav{display:block;width:100%;text-align:left;margin:0 0 8px}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
@@ -273,7 +274,7 @@ function collection(){
   const cles=Object.keys(miennes), l=possedees();
   l.forEach(chercherCourbe);
   const absentes=cles.filter(k=>!l.some(c=>cle(c)===k));
-  return monnaie()+'<h2>💼 Mes cartes</h2>'
+  return ajoutRapide()+monnaie()+'<h2>💼 Mes cartes</h2>'
     +l.map(ligne).join('')
     +absentes.map(k=>`<p>${esc(miennes[k].nom)} : prix introuvable pour le moment.</p><button class="fav" data-del="${esc(k)}">Retirer</button>`).join('')
     +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Cherchez son nom, touchez-la, puis « Je la possède ».</p>'
@@ -669,6 +670,49 @@ function evolution(){
     +ecarts.slice(-7).reverse().map(x=>`<div class="mvt"><div>${x.jour}</div><b class="${ton(x.g)}">${signe(x.g)}</b></div>`).join('')
     +'<p>Variation du prix de vos cartes actuelles. Ce n’est pas de l’argent encaissé.</p>';
 }
+// Ajout rapide d’un achat ou d’une vente depuis le porte-monnaie
+let rapide={mode:null,q:'',k:null,msg:''};
+function resultatsRapides(){
+  const mots=simple(rapide.q.trim()).split(/\s+/);
+  const bouton=(k,t,d)=>`<button class="fav" data-rk="${esc(k)}">${esc(t)}<br><small>${esc(d)}</small></button>`;
+  if(rapide.mode==='vente'){
+    const l=Object.entries(miennes).filter(([k,m])=>!mots[0]||mots.every(x=>simple(m.nom).includes(x)));
+    return l.slice(0,12).map(([k,m])=>bouton(k,m.nom+(m.grade?' · '+texteGrade(m.grade):''),`${m.qte} possédée${m.qte>1?'s':''} · payée ${m.achat?eur(m.achat):'?'}`)).join('')||'<p>Aucune de vos cartes ne correspond.</p>';
+  }
+  if(!mots[0]) return '<p>Tapez le nom ou le numéro de la carte.</p>';
+  const l=D.cartes.filter(c=>correspond(c,mots)).sort((a,b)=>b.p-a.p);
+  return l.slice(0,12).map(c=>bouton(cle(c),titre(c),[c.o==='j'?'🇯🇵':'🇫🇷',c.s,c.num&&'n° '+c.num,eur(c.p)].filter(Boolean).join(' · '))).join('')
+    +(l.length>12?'<p>Ajoutez le numéro pour préciser.</p>':l.length?'':`<p>${etat||'Aucune carte trouvée.'}</p>`);
+}
+function ajoutRapide(){
+  const tete=`<div class="duo">${[['achat','🛒 J’ai acheté'],['vente','💰 J’ai vendu']].map(([v,n])=>`<button class="fav${rapide.mode===v?' on':''}" data-rmode="${v}">${n}</button>`).join('')}</div>`
+    +(rapide.msg?`<p class="up" role="status">${esc(rapide.msg)}</p>`:'');
+  if(!rapide.mode) return tete;
+  if(!rapide.k) return tete+`<input id="rq" type="search" placeholder="Nom ou numéro de la carte" aria-label="Carte" autocomplete="off" value="${esc(rapide.q)}"><div id="rr">${resultatsRapides()}</div>`;
+  const vente=rapide.mode==='vente', m=miennes[rapide.k], c=D.cartes.find(x=>cle(x)===rapide.k);
+  return tete+`<div class="total"><b>${esc(vente?m.nom:titre(c))}</b><label>${vente?'Prix de vente':'Prix payé, tout compris'}, par carte (€)<input id="rp" inputmode="decimal" autocomplete="off"></label><label>Quantité<input id="rn" inputmode="numeric" value="1"></label>`
+    +(vente?`<label>Commission (%)<input id="rc" inputmode="decimal" value="${frais.com}"></label><label>Envoi à ma charge (€)<input id="re" inputmode="decimal" value="${frais.envoi}"></label>`:'')
+    +`<button class="fav" data-rok>Enregistrer ${vente?'la vente':'l’achat'}</button><button class="fav" data-rannule>Changer de carte</button><p id="rm" class="dn" role="status"></p></div>`;
+}
+function validerRapide(){
+  const k=rapide.k, prix=nombre($('rp').value), qte=Math.round(nombre($('rn').value)), m=miennes[k];
+  const vente=rapide.mode==='vente';
+  if(!(prix>0)||qte<1||(vente&&qte>m.qte)){$('rm').textContent=vente?`Indiquez un prix et une quantité de 1 à ${m.qte}.`:'Indiquez un prix et une quantité.';return false}
+  if(vente){
+    ventes.push({id:Date.now(),k,le:m.le,grade:m.grade,nom:m.nom,qte,achat:m.achat,prix,com:Math.min(90,Math.max(0,nombre($('rc').value))),envoi:Math.max(0,nombre($('re').value)),date:new Date().toLocaleDateString('fr-FR')});
+    rapide.msg=`✓ Vente notée : ${m.nom}, ${signe(prix*qte)}`;
+    if(qte>=m.qte) delete miennes[k]; else m.qte-=qte;
+    ecrire('ventes',ventes);
+  }else{
+    const c=D.cartes.find(x=>cle(x)===k), nom=titre(c);
+    // carte déjà possédée : prix payé moyen
+    if(m){m.achat=m.achat?Math.round((m.achat*m.qte+prix*qte)/(m.qte+qte)*100)/100:prix;m.qte+=qte}
+    else miennes[k]={nom,achat:prix,qte,le:Date.now()};
+    rapide.msg=`✓ Achat noté : ${nom}, ${eur(-prix*qte)}`;
+  }
+  garder();Object.assign(rapide,{mode:null,q:'',k:null});
+  return true;
+}
 function monnaie(){
   const l=possedees();
   l.forEach(chercherCourbe);
@@ -917,6 +961,10 @@ $('vue').addEventListener('input',e=>{
   if(inconnue) inconnue.parentNode.hidden=!!mots[0];
   $('qx0').hidden=!!n;
 });
+$('vue').addEventListener('input',e=>{
+  if(e.target.id!=='rq') return;
+  rapide.q=e.target.value;$('rr').innerHTML=resultatsRapides();
+});
 $('q').oninput=()=>{vue.carte=null;chargerTout();voir()};
 function correspond(c,mots){
   c.t=c.t||simple(titre(c)+' '+c.n+' '+(c.s||''));
@@ -982,6 +1030,11 @@ $('vue').onclick=e=>{
   if(o){vue.onglet=o.dataset.o;const y=scrollY;voir();scrollTo(0,y);return}
   if(va){glisser(+va.dataset.va);return}
   const redessiner=()=>{const y=scrollY;voir();scrollTo(0,y)};
+  const rm=e.target.closest('[data-rmode]'), rk=e.target.closest('[data-rk]');
+  if(rm){rapide={mode:rapide.mode===rm.dataset.rmode?null:rm.dataset.rmode,q:'',k:null,msg:''};chargerTout();redessiner();return}
+  if(rk){rapide.k=rk.dataset.rk;redessiner();return}
+  if(e.target.closest('[data-rannule]')){rapide.k=null;redessiner();return}
+  if(e.target.closest('[data-rok]')){if(validerRapide()) redessiner();return}
   const tp=e.target.closest('[data-top]');
   if(tp){vue.top=tp.dataset.top;redessiner();return}
   const sl=e.target.closest('[data-seuil]');
