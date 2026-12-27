@@ -90,7 +90,7 @@ for x in fichiers:
     with gzip.open(x, "rt") as f:
         releves.append(json.load(f))
 jours = [x.name[:10] for x in fichiers]
-limite = str(jour - dt.timedelta(days=10))
+limite = str(jour - dt.timedelta(days=30))
 anciens = [i for i, d in enumerate(jours) if d <= limite]
 ref = anciens[-1] if anciens else 0
 noms = {c["idProduct"]: c["name"] for c in charger(CARTES)["products"]}
@@ -230,7 +230,7 @@ if not deja:
         texte = "\n".join([f"{len(hausses)} hausses"] + [t for _, t in hausses[:7]]
                           + [f"{len(baisses)} baisses"] + [t for _, t in baisses[:7]])
     else:
-        texte = f"Collecte du {jour} OK ({len(jours)} jour(s)). Alertes après 10 jours."
+        texte = f"Collecte du {jour} OK ({len(jours)} jour(s)). Alertes après 30 jours."
     notifier("Pokemon trading", texte[:3500])
 # Logo affiché sur l’écran d’accueil
 (site / "icone.png").write_bytes(pathlib.Path("icone.png").read_bytes())
