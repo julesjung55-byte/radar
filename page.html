@@ -325,9 +325,11 @@ function mouvement(texte,montant,vente){
   porte.push({id:Date.now()+porte.length,date:new Date().toLocaleDateString('fr-FR'),texte,montant:Math.round(montant*100)/100,...(vente?{vente}:{})});
   ecrire('porte',porte);
 }
+// Total : l’argent disponible plus les cartes au prix du jour
+const valeurCartes=()=>possedees().reduce((t,c)=>t+c.p*miennes[cle(c)].qte,0);
+const resumeMonnaie=()=>`<span class="gros">${eur(solde()+valeurCartes())}</span><small>Argent ${eur(solde())} + cartes ${eur(valeurCartes())}</small>`;
 function monnaie(){
-  const s=solde();
-  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Solde</small><span class="gros ${s<0?'dn':''}">${eur(s)}</span></div><label>Montant (€)<input id="mt" inputmode="decimal"></label><div class="duo"><button class="fav" data-porte="1">Ajouter</button><button class="fav" data-porte="-1">Retirer</button></div><button class="fav" data-porte="0">Définir comme solde</button><p id="pm" role="status"></p>`
+  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Total</small>${resumeMonnaie()}</div><label>Montant (€)<input id="mt" inputmode="decimal"></label><div class="duo"><button class="fav" data-porte="1">Ajouter</button><button class="fav" data-porte="-1">Retirer</button></div><button class="fav" data-porte="0">Définir comme argent disponible</button><p id="pm" role="status"></p>`
     +porte.slice(-10).reverse().map(x=>`<div class="mvt"><div>${esc(x.texte)}<p>${esc(x.date)}</p></div><b class="${x.montant<0?'dn':'up'}">${signe(x.montant)}</b>${x.vente?'':`<button data-eff="${x.id}" aria-label="Effacer">✕</button>`}</div>`).join('');
 }
 const benefice=v=>(v.prix*(1-v.com/100)-v.envoi-v.achat)*v.qte;
@@ -371,7 +373,7 @@ function accueil(){
   const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
   const mes=possedees();
   const prets=D.cartes.filter(atteint);
-  return (prets.length?rail('🔔 Prix cible atteint',prets):'')+`<button id="coll">👛 Porte-monnaie ›<span class="gros">${eur(solde())}</span></button>`+resume()
+  return (prets.length?rail('🔔 Prix cible atteint',prets):'')+`<button id="coll">👛 Porte-monnaie ›${resumeMonnaie()}</button>`+resume()
     +(mes.length?rail('💼 Mes cartes : les plus gros mouvements',mes):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
