@@ -28,11 +28,10 @@ input{box-sizing:border-box;width:100%;padding:12px;border-radius:24px;border:1p
 <select id="o" aria-label="Origine"><option value="">Toutes origines</option><option value="j">Japonais</option><option value="i">International</option></select>
 <select id="s" aria-label="Série"><option value="">Toutes les séries</option></select>
 </div>
-<p id="etat">Chargement des séries…</p>
+<p id="etat"></p>
 <main id="liste"></main>
 <script>
 let D, sens=1;
-const series={};
 const $=i=>document.getElementById(i), eur=n=>n.toFixed(2).replace('.',',')+' €';
 const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 function courbe(h,cl,H){
@@ -43,34 +42,20 @@ function courbe(h,cl,H){
 function voir(){
   const q=$('q').value.toLowerCase();
   const t=$('t').value, o=$('o').value, s=$('s').value;
-  const l=D.cartes.filter(c=>{const x=series[c.id];
-      return (q||(c.ok&&c.c*sens>0)) && c.n.toLowerCase().includes(q)
-        && (!o||(x&&x.o===o)) && (!s||(x&&x.s===s))})
+  const l=D.cartes.filter(c=>{return (q||(c.ok&&c.c*sens>0)) && c.n.toLowerCase().includes(q)
+        && (!o||c.o===o) && (!s||c.s===s)})
     .sort((a,b)=>t==='haut'?b.p-a.p:t==='bas'?a.p-b.p:(b.c-a.c)*sens).slice(0,100);
-  $('liste').innerHTML=l.map(c=>{const k=c.c<0?'dn':'up';return `<div class="r" data-i="${D.cartes.indexOf(c)}"><b>${esc(c.n)}<small>${esc(series[c.id]?.s||'')}</small></b>${courbe(c.h,k,28)}<div class="v">${eur(c.p)}<br><span class="${k}">${c.ok?(c.c>0?'+':'')+c.c+' %':'non fiable'}</span></div></div>`}).join('')
+  $('liste').innerHTML=l.map(c=>{const k=c.c<0?'dn':'up';return `<div class="r" data-i="${D.cartes.indexOf(c)}"><b>${esc(c.n)}<small>${esc(c.s||'')}</small></b>${courbe(c.h,k,28)}<div class="v">${eur(c.p)}<br><span class="${k}">${c.ok?(c.c>0?'+':'')+c.c+' %':'non fiable'}</span></div></div>`}).join('')
     ||'<p>Aucune variation pour le moment. Cherchez une carte par son nom, ou revenez demain.</p>';
 }
 function liens(c){
   const u='https://www.cardmarket.com/fr/Pokemon/Products?idProduct='+encodeURIComponent(c.id);
-  const l=series[c.id]?.o==='j'?[['japonaises',7]]:series[c.id]?[['françaises',2]]:[['françaises',2],['japonaises',7]];
+  const l=c.o==='j'?[['japonaises',7]]:c.o?[['françaises',2]]:[['françaises',2],['japonaises',7]];
   return l.map(([n,i])=>`<a href="${u}&language=${i}&minCondition=2">Annonces ${n}, Near Mint ou mieux</a>`).join('')+`<a href="${u}">Toutes les annonces</a>`;
 }
-async function chargerSeries(){
-  const base='https://raw.githubusercontent.com/ZyzyThePizi/pokemon-price-data/main/catalog/pokellector_';
-  let ok=0;
-  for(const [f,o] of [['en','i'],['jp','j']]) try{
-    const k=await (await fetch(base+f+'.json')).json();
-    const sl=k.setFields.indexOf('slug'), nom=k.setFields.indexOf('setName'), id=k.cardFields.indexOf('cmProductId');
-    for(const set of k.sets) for(const carte of k.cards[set[sl]]||[])
-      if(carte[id]) series[carte[id]]={s:set[nom]+(o==='j'?' (JP)':''),o};
-    ok++;
-  }catch(e){}
-  $('etat').textContent=ok===2?'':'Certaines séries sont indisponibles.';
-  remplir();
-}
 function remplir(){
-  if(!D)return;
-  const noms=[...new Set(D.cartes.map(c=>series[c.id]?.s).filter(Boolean))].sort();
+  $('etat').textContent=`Série connue pour ${D.cartes.filter(c=>c.s).length} cartes sur ${D.cartes.length}.`;
+  const noms=[...new Set(D.cartes.map(c=>c.s).filter(Boolean))].sort();
   $('s').innerHTML='<option value="">Toutes les séries</option>'+noms.map(n=>`<option>${esc(n)}</option>`).join('');
   voir();
 }
@@ -94,6 +79,6 @@ function nettoyer(d){
   }
   return d;
 }
-fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);$('info').textContent=`Mis à jour le ${d.jours.at(-1)}, variation depuis le ${d.depuis}`;voir();chargerSeries()})
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);$('info').textContent=`Mis à jour le ${d.jours.at(-1)}, variation depuis le ${d.depuis}`;remplir()})
   .catch(()=>$('info').textContent='Données indisponibles. Relancez « Radar » dans Actions.');
 </script></html>
