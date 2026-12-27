@@ -34,7 +34,7 @@ if CLE:
     code, trouve = appel("/analysis/identify?" + urllib.parse.urlencode({"q": "dracaufeu ex 199 151 fr", "game": "pokemon"}))
     resultat["identify"] = {"http": code, "reponse": forme(trouve) if code == 200 else erreur(trouve)}
     try:
-        ident = int(trouve["data"]["candidates"][0]["card"]["card_id"])
+        ident = int(trouve.get("data", trouve)["candidates"][0]["card"]["card_id"])
     except (KeyError, IndexError, TypeError, ValueError):
         ident = None
     if ident:
