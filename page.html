@@ -131,6 +131,7 @@ header{padding-top:6px}
 .offre{text-align:center}.offre .cour{width:44px;height:32px;display:block;margin:0 auto 8px}
 .zone{touch-action:pan-y;user-select:none;-webkit-user-select:none}.trace{position:relative}.repere{position:absolute;top:10px;width:2px;margin-left:-1px;background:var(--ac);pointer-events:none}
 .lu{min-height:34px;margin-top:6px}.lu b{color:var(--fg)}summary{cursor:pointer;color:var(--ac);padding:10px 0;font-size:14px}.filtre summary{color:inherit;padding:10px 12px}
+nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
@@ -355,9 +356,47 @@ function notifications(){
   return titre+`<button class="fav" data-push="">${codePush?'Refaire un code':'Activer les notifications'}</button><p class="dn" role="status">${msgPush}</p>`
     +(codePush?'<p>1. Copiez ce code.<br>2. Sur GitHub, créez un secret nommé PUSH et collez-le.<br>Ne le partagez avec personne.</p><button class="fav" data-copier-push="">Copier le code</button><p id="mp" role="status"></p><textarea id="codep" rows="3" readonly aria-label="Code de notification">'+esc(codePush)+'</textarea><p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions/new" target="_blank" rel="noopener">Créer le secret sur GitHub</a></p>':'');
 }
+// Ma collection : les cartes possédées, classées au choix
+let triColl='prix';
+const TRIS_COLL=[['prix','Par prix'],['hausse','En hausse'],['baisse','En baisse'],['serie','Par collection']];
+function maCollection(){
+  if(!premium()) return offre();
+  const l=possedees();
+  l.forEach(chercherCourbe);
+  if(!l.length) return '<p>Aucune carte pour le moment. Cherchez une carte, ouvrez-la, puis onglet « Collection ».</p>';
+  const boutons=`<div class="tris">${TRIS_COLL.map(([v,n])=>`<button data-tri-coll="${v}" class="${v===triColl?'on':''}">${n}</button>`).join('')}</div>`;
+  const tuile=c=>{const m=miennes[cle(c)];
+    return `<div class="t" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}">${photo(c)}<b>${esc(titre(c))}</b><small>${esc(c.s||'')}</small><div class="v">${eur(val(c))} ${c.gr?'':badge(c)}</div><small>${m.qte} exemplaire${m.qte>1?'s':''}${c.gr?' · '+esc(texteGrade(m.grade)||'gradée'):''}</small></div>`};
+  const grille=x=>`<div class="grille">${x.map(tuile).join('')}</div>`;
+  const prix=(a,b)=>val(b)-val(a);
+  const total=`<p>${l.length} carte${l.length>1?'s':''} · ${eur(l.reduce((t,c)=>t+val(c)*miennes[cle(c)].qte,0))}</p>`;
+  if(triColl==='serie'){
+    const groupes={};
+    for(const c of l) (groupes[c.s||'Autres']=groupes[c.s||'Autres']||[]).push(c);
+    return total+boutons+Object.keys(groupes).sort((a,b)=>a.localeCompare(b,'fr')).map(n=>`<h3>${esc(n)} (${groupes[n].length})</h3>${grille(groupes[n].sort(prix))}`).join('');
+  }
+  if(triColl==='prix') return total+boutons+grille([...l].sort(prix));
+  // hausse ou baisse sur 30 jours : seules les variations fiables sont classées
+  const sens=triColl==='hausse'?1:-1;
+  const dedans=l.filter(c=>!c.gr&&c.ok&&c.c*sens>0).sort((a,b)=>(b.c-a.c)*sens);
+  return total+boutons+`<p>Variation sur 30 jours.</p>`+(dedans.length?grille(dedans):`<p>Aucune de vos cartes n’est ${sens>0?'en hausse':'en baisse'}.</p>`);
+}
+// Derniers achats (cartes encore possédées) et dernières ventes
+function recents(){
+  if(!premium()) return offre();
+  const jour=t=>new Date(t).toLocaleDateString('fr-FR');
+  const achats=Object.values(miennes).sort((a,b)=>(b.le||0)-(a.le||0)).slice(0,20)
+    .map(m=>`<div class="mc"><b>${esc(m.nom)}${m.grade?' · '+esc(texteGrade(m.grade)):''}</b><p>${m.le?'Ajoutée le '+jour(m.le):'Date non enregistrée'} · ${m.qte} × ${m.achat?eur(m.achat):'prix non saisi'}</p></div>`).join('');
+  const vendues=[...ventes].sort((a,b)=>b.id-a.id).slice(0,20)
+    .map(v=>`<div class="mc"><b>${esc(v.nom)}${v.grade?' · '+esc(texteGrade(v.grade)):''}</b><p>Vendue le ${esc(v.date)} · ${v.qte} × ${eur(v.prix)}</p><p class="${benefice(v)<0?'dn':'up'}">${signe(benefice(v))}</p></div>`).join('');
+  return '<h2>🛒 Achats récents</h2>'+(achats||'<p>Aucun achat enregistré.</p>')+'<p>Seules les cartes que vous possédez encore apparaissent ici.</p>'
+    +'<h2>💰 Ventes récentes</h2>'+(vendues||'<p>Aucune vente enregistrée.</p>');
+}
 function reglages(){
-  const onglets=`<nav>${[['regl','Réglages'],['infos','🔒 Mes infos']].map(([v,n])=>`<button data-onglet-reg="${v}" class="${v===ongletReg?'on':''}">${n}</button>`).join('')}</nav>`;
+  const onglets=`<nav class="quatre">${[['regl','Réglages'],['coll','💼 Ma collection'],['recent','🔁 Achats et ventes'],['infos','🔒 Mes infos']].map(([v,n])=>`<button data-onglet-reg="${v}" class="${v===ongletReg?'on':''}">${n}</button>`).join('')}</nav>`;
   if(ongletReg==='infos') return onglets+infos();
+  if(ongletReg==='coll') return onglets+maCollection();
+  if(ongletReg==='recent') return onglets+recents();
   const choix=(attr,l,actif)=>`<div class="duo">${l.map(([v,n])=>`<button class="fav${v===actif?' on':''}" ${attr}="${v}">${n}</button>`).join('')}</div>`;
   return onglets+'<h2>👤 Mon compte</h2>'
     +`<div class="couronnee">${premium()?couronne:''}<div class="av grand">${tete()}</div></div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
@@ -387,7 +426,7 @@ function restaurer(texte){
   let n=0;
   for(const [k,m] of Object.entries(d.miennes||{})){
     if(!m||typeof m.nom!=='string') continue;
-    miennes[k]={nom:m.nom,achat:Math.max(0,+m.achat||0),qte:Math.max(1,Math.round(+m.qte)||1),...lireGrade(m.grade)};n++;
+    miennes[k]={nom:m.nom,achat:Math.max(0,+m.achat||0),qte:Math.max(1,Math.round(+m.qte)||1),...lireGrade(m.grade),...(+m.le?{le:+m.le}:{})};n++;
   }
   if(Array.isArray(d.favoris)) favoris=[...new Set([...favoris,...d.favoris.filter(x=>typeof x==='string')])];
   if(d.frais) frais={com:Math.min(90,Math.max(0,+d.frais.com||0)),envoi:Math.max(0,+d.frais.envoi||0)};
@@ -395,7 +434,7 @@ function restaurer(texte){
     if(t&&+t.prix>0) cibles[k]={prix:+t.prix,sens:t.sens==='achat'?'achat':'vente'};
   for(const v of Array.isArray(d.ventes)?d.ventes:[])
     if(v&&typeof v.nom==='string'&&+v.id&&!ventes.some(x=>x.id===+v.id))
-      ventes.push({id:+v.id,k:String(v.k),nom:v.nom,qte:Math.max(1,Math.round(+v.qte)||1),achat:+v.achat||0,prix:+v.prix||0,com:+v.com||0,...lireGrade(v.grade),envoi:+v.envoi||0,date:String(v.date||'')});
+      ventes.push({id:+v.id,k:String(v.k),nom:v.nom,qte:Math.max(1,Math.round(+v.qte)||1),achat:+v.achat||0,prix:+v.prix||0,com:+v.com||0,...lireGrade(v.grade),...(+v.le?{le:+v.le}:{}),envoi:+v.envoi||0,date:String(v.date||'')});
   for(const x of Array.isArray(d.porte)?d.porte:[])
     if(x&&+x.id&&Number.isFinite(+x.montant)&&!porte.some(y=>y.id===+x.id))
       porte.push({id:+x.id,date:String(x.date||''),texte:String(x.texte||''),montant:+x.montant,...(x.vente?{vente:+x.vente}:{})});
@@ -733,6 +772,10 @@ $('vue').addEventListener('click',e=>{
     if(navigator.clipboard) navigator.clipboard.writeText(codePush).then(()=>$('mp').textContent='✓ Code copié.',echec); else echec();
   }
 });
+$('vue').addEventListener('click',e=>{
+  const t=e.target.closest('[data-tri-coll]');
+  if(t){triColl=t.dataset.triColl;const y=scrollY;voir();scrollTo(0,y)}
+});
 // on reverrouille dès que l’application passe en arrière-plan
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ouvert){ouvert=false;if(vue.set==='%')voir()}});
 appliquerProfil();
@@ -825,7 +868,7 @@ $('vue').onclick=e=>{
     const k=vd.dataset.vendre, m=miennes[k], prix=nombre($('vp').value), qte=Math.round(nombre($('vq').value));
     if(!m||prix<=0||qte<1||qte>m.qte){$('vm').textContent=`Indiquez un prix de vente et une quantité de 1 à ${m?m.qte:1}.`;return}
     const id=Date.now();
-    ventes.push({id,k,grade:m.grade,nom:m.nom,qte,achat:m.achat,prix,com:Math.min(90,Math.max(0,nombre($('vc').value))),envoi:Math.max(0,nombre($('ve').value)),date:new Date().toLocaleDateString('fr-FR')});
+    ventes.push({id,k,le:m.le,grade:m.grade,nom:m.nom,qte,achat:m.achat,prix,com:Math.min(90,Math.max(0,nombre($('vc').value))),envoi:Math.max(0,nombre($('ve').value)),date:new Date().toLocaleDateString('fr-FR')});
     if(qte>=m.qte) delete miennes[k]; else m.qte-=qte;
     garder();ecrire('ventes',ventes);vue.set='$';vue.carte=null;$('q').value='';voir();scrollTo(0,0);return;
   }
@@ -834,7 +877,7 @@ $('vue').onclick=e=>{
     const i=ventes.findIndex(v=>v.id===+an.dataset.annule), v=ventes[i];
     if(!v) return;
     const m=miennes[v.k];
-    miennes[v.k]=m?{...m,qte:m.qte+v.qte}:{nom:v.nom,achat:v.achat,qte:v.qte,...(v.grade?{grade:v.grade}:{})};
+    miennes[v.k]=m?{...m,qte:m.qte+v.qte}:{nom:v.nom,achat:v.achat,qte:v.qte,...(v.grade?{grade:v.grade}:{}),...(v.le?{le:v.le}:{})};
     ventes.splice(i,1);garder();ecrire('ventes',ventes);chargerTout();redessiner();return;
   }
   const own=e.target.closest('[data-own]'), del=e.target.closest('[data-del]');
@@ -842,7 +885,7 @@ $('vue').onclick=e=>{
   if(add){
     if(!premium()){vue.set='$';vue.carte=null;$('q').value='';voir();scrollTo(0,0);return}
     const c=D.cartes[add.closest('[data-c]').dataset.c];
-    miennes[add.dataset.add]={nom:titre(c),achat:0,qte:1};
+    miennes[add.dataset.add]={nom:titre(c),achat:0,qte:1,le:Date.now()};
     garder();const y=scrollY;voir();scrollTo(0,y);return;
   }
   if(own){
@@ -853,6 +896,7 @@ $('vue').onclick=e=>{
       if(valeur<=0){$('gm').textContent='Indiquez la valeur actuelle de la carte gradée.';return}
       neuf.grade={soc:$('gs').value,note:$('gn').value.trim(),valeur};
     }
+    neuf.le=miennes[own.dataset.own]?miennes[own.dataset.own].le:Date.now();
     miennes[own.dataset.own]=neuf;
     garder();const y=scrollY;voir();scrollTo(0,y);return;
   }
@@ -875,7 +919,7 @@ $('vue').onclick=e=>{
   if(e.target.closest('#opp')){vue.set='!';voir();scrollTo(0,0);return}
   const x=e.target.closest('[data-x]'), c=e.target.closest('[data-c]');
   if(x){vue.set=x.dataset.x;vue.tri='var';chargerTout();voir();scrollTo(0,0)}
-  else if(c&&vue.carte==null){hauteur=scrollY;vue.onglet=vue.set==='$'&&!$('q').value?'col':'prix';vue.voisins=[...new Set([...$('vue').innerHTML.matchAll(/data-c="(\d+)"/g)].map(m=>+m[1]))];vue.carte=+c.dataset.c;vue.copie=c.dataset.g?cle(D.cartes[vue.carte])+'#g':'';voir();scrollTo(0,0)}
+  else if(c&&vue.carte==null){hauteur=scrollY;vue.onglet=(vue.set==='$'||vue.set==='%')&&!$('q').value?'col':'prix';vue.voisins=[...new Set([...$('vue').innerHTML.matchAll(/data-c="(\d+)"/g)].map(m=>+m[1]))];vue.carte=+c.dataset.c;vue.copie=c.dataset.g?cle(D.cartes[vue.carte])+'#g':'';voir();scrollTo(0,0)}
 };
 // États minimum proposés par Cardmarket (valeur du paramètre minCondition)
 const ETATS=[[1,'Mint'],[2,'Near Mint'],[3,'Excellent'],[4,'Good'],[5,'Light Played'],[6,'Played'],[7,'Poor']];
