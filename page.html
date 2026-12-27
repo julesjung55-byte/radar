@@ -361,8 +361,8 @@ function notifications(){
     +(codePush?'<p>1. Copiez ce code.<br>2. Sur GitHub, créez un secret nommé PUSH et collez-le.<br>Ne le partagez avec personne.</p><button class="fav" data-copier-push="">Copier le code</button><p id="mp" role="status"></p><textarea id="codep" rows="3" readonly aria-label="Code de notification">'+esc(codePush)+'</textarea><p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions/new" target="_blank" rel="noopener">Créer le secret sur GitHub</a></p>':'');
 }
 // Ma collection : les cartes possédées, classées au choix
-let triColl='prix';
-const TRIS_COLL=[['prix','Par prix'],['hausse','En hausse'],['baisse','En baisse'],['serie','Par collection']];
+let triColl='serie', collOuverte=null;
+const TRIS_COLL=[['serie','Par collection'],['prix','Par prix'],['hausse','En hausse'],['baisse','En baisse']];
 function maCollection(){
   if(!premium()) return offre();
   const l=possedees();
@@ -375,9 +375,15 @@ function maCollection(){
   const prix=(a,b)=>val(b)-val(a);
   const total=`<p>${l.length} carte${l.length>1?'s':''} · ${eur(l.reduce((t,c)=>t+val(c)*miennes[cle(c)].qte,0))}</p>`;
   if(triColl==='serie'){
+    // seules les extensions dont on possède au moins une carte, la plus récente en premier
     const groupes={};
-    for(const c of l) (groupes[c.s||'Autres']=groupes[c.s||'Autres']||[]).push(c);
-    return total+boutons+Object.keys(groupes).sort((a,b)=>a.localeCompare(b,'fr')).map(n=>`<h3>${esc(n)} (${groupes[n].length})</h3>${grille(groupes[n].sort(prix))}`).join('');
+    for(const c of l) (groupes[c.x||'?']=groupes[c.x||'?']||[]).push(c);
+    const nom=k=>D.extensions[k]?.n||groupes[k][0].s||'Extension inconnue';
+    const compte=x=>`${x.length} carte${x.length>1?'s':''} · ${eur(x.reduce((t,c)=>t+val(c)*miennes[cle(c)].qte,0))}`;
+    if(groupes[collOuverte])
+      return `<button class="fav" data-coll="">‹ Mes collections</button><h2>${esc(nom(collOuverte))}</h2><p>${compte(groupes[collOuverte])}</p>${grille(groupes[collOuverte].sort(prix))}`;
+    const cles=Object.keys(groupes).sort((a,b)=>(D.extensions[b]?.d||'').localeCompare(D.extensions[a]?.d||'')||nom(a).localeCompare(nom(b),'fr'));
+    return total+boutons+`<div class="grille">${cles.map(k=>`<div class="e" data-coll="${esc(k)}">${logoExt(D.extensions[k]?.logo,k)}${esc(nom(k))}<p>${compte(groupes[k])}</p></div>`).join('')}</div>`;
   }
   if(triColl==='prix') return total+boutons+grille([...l].sort(prix));
   // hausse ou baisse sur 30 jours : seules les variations fiables sont classées
@@ -776,7 +782,7 @@ $('vue').addEventListener('change',e=>{
   ecrire('etatmin',+e.target.value);const y=scrollY;voir();scrollTo(0,y);
 });
 $('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
-$('reg').onclick=()=>{if(!D)return;avis='';ongletReg='regl';ouvert=false;erreurVerrou='';vue.set='%';vue.carte=null;$('q').value='';chargerTout();voir();scrollTo(0,0)};
+$('reg').onclick=()=>{if(!D)return;avis='';collOuverte=null;ongletReg='regl';ouvert=false;erreurVerrou='';vue.set='%';vue.carte=null;$('q').value='';chargerTout();voir();scrollTo(0,0)};
 $('vue').addEventListener('click',e=>{
   const a=e.target.closest('[data-avatar]'), c=e.target.closest('[data-calme]'), pr=e.target.closest('[data-premium]');
   if(a){profil.avatar=a.dataset.avatar;profil.photo=''}
@@ -799,7 +805,7 @@ $('vue').addEventListener('change',e=>{
 });
 $('vue').addEventListener('click',e=>{
   const o=e.target.closest('[data-onglet-reg]'), v=e.target.closest('[data-ouvrir]');
-  if(o){ongletReg=o.dataset.ongletReg;ouvert=false;erreurVerrou='';voir()}
+  if(o){collOuverte=null;ongletReg=o.dataset.ongletReg;ouvert=false;erreurVerrou='';voir()}
   else if(v) deverrouiller(v.dataset.ouvrir==='neuf');
   else if(e.target.closest('[data-fermer]')){ouvert=false;voir()}
 });
@@ -819,6 +825,8 @@ $('vue').addEventListener('click',e=>{
 $('vue').addEventListener('click',e=>{
   const t=e.target.closest('[data-tri-coll]');
   if(t){triColl=t.dataset.triColl;const y=scrollY;voir();scrollTo(0,y)}
+  const o=e.target.closest('[data-coll]');
+  if(o){collOuverte=o.dataset.coll||null;voir();scrollTo(0,0)}
 });
 // demande à l’iPhone de ne pas effacer les données pour faire de la place
 navigator.storage?.persist?.().catch(()=>{});
