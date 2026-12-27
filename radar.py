@@ -132,7 +132,7 @@ try:
             nom_set = francais[ident].get("name") or nom_set
             image_set = francais[ident].get("logo") or image_set
         groupe = series_fr.get(str(l[f("serieId")] or "").lower()) or l[f("serieName")] or ""
-        sets[(langue, ident)] = (nom_set, logo(image_set), date or "", groupe)
+        sets[(langue, ident)] = (nom_set, logo(image_set), date or "", groupe, l[f("official")])
     for langue, origine in [("en", "i"), ("ja", "j")]:
         t = charger(CATALOGUE + f"cards-{langue}.json")
         f = t["fields"].index
@@ -140,7 +140,7 @@ try:
             cle_set = f'{origine}:{l[f("setId")]}'
             infos = sets.get((langue, l[f("setId")]))
             if infos:
-                extensions[cle_set] = {"n": infos[0], "logo": infos[1], "d": infos[2], "g": infos[3]}
+                extensions[cle_set] = {"n": infos[0], "logo": infos[1], "d": infos[2], "g": infos[3], "t": infos[4]}
             image = l[f("image")] or ""
             recherche, nom_fr, numero = "", "", l[f("localId")]
             if origine == "i" and l[f("id")] in noms_fr:

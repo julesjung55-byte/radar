@@ -38,6 +38,12 @@ textarea{box-sizing:border-box;width:100%;margin-top:10px;padding:12px;border-ra
 label{display:block;margin:8px 0;font-size:14px;text-align:left}#opp,#coll,.fav{display:block;width:100%;margin-top:10px;border:1px solid var(--li);border-radius:20px;color:var(--fg);padding:10px}
 #retour{display:block;padding:12px 0;font-weight:600}
 [hidden]{display:none!important}
+.tris{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 12px}.tris button{background:var(--su);border:1px solid transparent;border-radius:12px;padding:10px 4px;font-size:14px}.tris button.on{border-color:var(--up);color:var(--fg)}
+.t{background:var(--su);border-radius:16px;padding:10px 8px;text-align:center;font-size:12px;min-width:0;display:flex;flex-direction:column}
+.t .img{width:112px;margin:0 auto 8px;border-radius:7px;font-size:9px}
+.t b{font-size:13px;line-height:1.3}.t small{color:var(--mu);font-size:11px}
+.t .v{font-size:15px;margin:6px 0 0}.t .v span{margin-left:6px;font-size:13px}
+.t .fav{margin-top:auto;padding:7px;font-size:12px;border-radius:10px}.t .bas{margin-top:auto;padding-top:8px}
 :root{--su:#111218}
 /* Halo fixe en haut de l’écran (calque séparé : iOS ignore background-attachment:fixed) */
 body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 45% at 0% 0%,#3fd36f38,transparent 70%),radial-gradient(90% 50% at 100% 8%,#3b82f638,transparent 70%),#000}
@@ -216,7 +222,7 @@ function confirmation(c){
 }
 function moyennes(c){
   if(!c.m) return '';
-  return '<table>'+['Prix le plus bas','Moyenne 1 jour','Moyenne 7 jours','Moyenne 30 jours']
+  return '<h2>Ventes récentes (moyennes)</h2><table>'+['En vente : prix le plus bas','Moyenne 1 jour','Moyenne 7 jours','Moyenne 30 jours']
     .map((n,i)=>`<tr><td>${n}</td><td>${c.m[i]?eur(c.m[i]):'–'}</td></tr>`).join('')+'</table><p>Cardmarket, toutes langues et tous états confondus.</p>';
 }
 function ebay(c){
@@ -231,7 +237,17 @@ function ebay(c){
     +societes.map(s=>{const u=url(base+' '+s+' '+vue.note);return `<tr><td>${s} ${vue.note}</td><td><a href="${u}${vendues}">Vendues</a></td><td><a href="${u}">En vente</a></td></tr>`}).join('')
     +'</table><p>Recherches eBay : vérifiez la société et la note sur la photo.</p>';
 }
-const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(titre(c))}<small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}</small>${fragile(c)}${confirmation(c)}${gain(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${sansCourbe(c)?'':courbe(c.h,c.c<0?'dn':'up',36)}${ajout(c)}${etoile(c)}</div>`;
+const holo=c=>c.n.includes('(holo/reverse)');
+// Petite case d’une carte dans les listes
+function tuile(c){
+  const k=esc(cle(c)), m=miennes[cle(c)];
+  return `<div class="t" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.nf||c.n.replace(' (holo/reverse)',''))}</b><small>${esc([c.num&&'n° '+c.num,holo(c)&&'holo/reverse'].filter(Boolean).join(' · '))}</small><div class="v">${eur(c.p)} ${badge(c)}</div><div class="bas">${m?`<button class="fav">✓ × ${m.qte}</button>`:`<button class="fav" data-add="${k}">+ Je l’ai</button>`}</div></div>`;
+}
+// Une seule case par carte : on garde la version la mieux classée
+function uneFois(l){
+  const vus=new Set();
+  return l.filter(c=>!vus.has(c.id)&&vus.add(c.id));
+}
 function detail(c){
   chercherCourbe(c);
   const v=c.h.filter(x=>x!=null), k=cle(c), voulu=favoris.includes(k);
@@ -243,8 +259,10 @@ function detail(c){
     :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos souhaits. Elle apparaît en haut de l’accueil.':'Vous ne recherchez pas encore cette carte.'}</p><button class="fav" data-f="${esc(k)}">${voulu?'♥ Retirer de mes souhaits':'♡ Ajouter à mes souhaits'}</button>`
     :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${liens(c)}${ebay(c)}`
     :`<div class="v">${eur(c.p)} ${badge(c)}</div>${confirmation(c)}${fragile(c)}${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p>${moyennes(c)}${liens(c)}${ebay(c)}`;
+  const autre=D.cartes.findIndex(x=>x!==c&&x.id===c.id);
+  const versions=autre<0?'':`<nav>${[c,D.cartes[autre]].sort((a,b)=>holo(a)-holo(b)).map(x=>`<button data-version="${D.cartes.indexOf(x)}" class="${x===c?'on':''}">${holo(x)?'Holo / reverse':'Normale'} · ${eur(x.p)}</button>`).join('')}</nav>`;
   return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur" data-f="${esc(k)}" aria-label="Souhaits">${voulu?'♥':'♡'}</button></div><p>${esc([c.num&&'n° '+c.num,c.s].filter(Boolean).join(' · '))}</p>`
-    +`<div class="r gd">${photo(c)}${gain(c)}</div>${fleches}<nav>${onglets}</nav><div class="big">${contenu}</div>`;
+    +`<div class="r gd">${photo(c)}${gain(c)}</div>${fleches}${versions}<nav>${onglets}</nav><div class="big">${contenu}</div>`;
 }
 function rail(titre,l){
   return `<h2>${titre}</h2>`+(l.length?`<div class="rail">${l.map(mini).join('')}</div>`:'<p>Aucune pour le moment.</p>');
@@ -290,15 +308,28 @@ function groupes(ext,nb){
   return [...g].sort((a,b)=>mc(a)-mc(b)).map(([nom,l])=>`<h3>${esc(nom)}</h3><div class="grille">`
     +l.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}">${logoExt(e.logo,k)}${esc(e.n)}<p>${nb[k]||0} suivie${nb[k]>1?'s':''}</p></div>`}).join('')+'</div>').join('');
 }
+// Sans pourcentage fiable : classée après les autres
+const hausse=c=>c.ok?c.c:-1e9;
 function liste(){
   const q=simple($('q').value.trim()), mots=q.split(/\s+/);
-  const l=D.cartes.filter(c=>(q?c.o===vue.lg||!c.o:vue.set==='!'?c.o===vue.lg&&opportunite(c):vue.set==='?'?!c.x:c.x===vue.set)&&(!q||correspond(c,mots)))
-    .sort((a,b)=>(!!miennes[cle(b)]-!!miennes[cle(a)])||(vue.tri==='haut'?b.p-a.p:vue.tri==='bas'?a.p-b.p:vue.tri==='num'?String(a.num||'').localeCompare(String(b.num||''),'fr',{numeric:true}):b.c-a.c));
+  let l=D.cartes.filter(c=>(q?c.o===vue.lg||!c.o:vue.set==='!'?c.o===vue.lg&&opportunite(c):vue.set==='?'?!c.x:c.x===vue.set)&&(!q||correspond(c,mots)))
+    .sort((a,b)=>vue.tri==='haut'?b.p-a.p:vue.tri==='bas'?a.p-b.p:vue.tri==='num'?String(a.num||'').localeCompare(String(b.num||''),'fr',{numeric:true})||holo(a)-holo(b):hausse(b)-hausse(a)||b.p-a.p);
+  l=uneFois(l);
   const entete=q?'Résultats':vue.set==='!'?'🎯 Opportunités':vue.set==='?'?'Extension inconnue':D.extensions[vue.set].n;
-  const options=[['num','Par numéro'],['var','Plus fortes hausses'],['haut','Prix décroissant'],['bas','Prix croissant']]
-    .map(([v,n])=>`<option value="${v}"${v===vue.tri?' selected':''}>${n}</option>`).join('');
-  return `<h2>${esc(entete)}</h2>${vue.set==='!'&&!q?'<p>Hausses au-dessus de vos seuils, confirmées par la moyenne 7 jours et non fragiles. Ce n’est pas une garantie de gain.</p>':''}<select id="t" aria-label="Trier">${options}</select>`
-    +(etat?`<p>${etat}</p>`:'')+(l.length?l.slice(0,400).map(grande).join(''):etat?'':'<p>Aucune carte trouvée.</p>')
+  const options=[['var','📈 Hausse'],['bas','Moins chères'],['haut','Plus chères'],['num','Collection de base']]
+    .map(([v,n])=>`<button data-tri="${v}" class="${v===vue.tri?'on':''}">${n}</button>`).join('');
+  const cases=x=>`<div class="grille">${x.map(tuile).join('')}</div>`;
+  const vues=l.slice(0,400);
+  let contenu=cases(vues);
+  // Ordre de la collection : la base, puis les cartes au-delà du numéro officiel
+  const total=!q&&D.extensions[vue.set]&&+D.extensions[vue.set].t;
+  if(vue.tri==='num'&&total){
+    const deBase=c=>/^\d+$/.test(c.num||'')&&+c.num<=total;
+    const base=vues.filter(deBase), plus=vues.filter(c=>!deBase(c));
+    contenu=(base.length?`<h3>Collection de base (1 à ${total})</h3>${cases(base)}`:'')+(plus.length?`<h3>Cartes secrètes et spéciales</h3>${cases(plus)}`:'');
+  }
+  return `<h2>${esc(entete)}</h2>${vue.set==='!'&&!q?'<p>Hausses au-dessus de vos seuils, confirmées par la moyenne 7 jours et non fragiles. Ce n’est pas une garantie de gain.</p>':''}<div class="tris">${options}</div>`
+    +(etat?`<p>${etat}</p>`:'')+(l.length?contenu:etat?'':'<p>Aucune carte trouvée.</p>')
     +(l.length>400?`<p>400 cartes affichées sur ${l.length}. Précisez la recherche.</p>`:'');
 }
 function voir(){
@@ -362,6 +393,10 @@ $('vue').onclick=e=>{
     try{localStorage.setItem('favoris',JSON.stringify(favoris))}catch(e){}
     const y=scrollY;voir();scrollTo(0,y);return;
   }
+  const ver=e.target.closest('[data-version]');
+  if(ver){const i=(vue.voisins||[]).indexOf(vue.carte);vue.carte=+ver.dataset.version;if(i>=0)vue.voisins[i]=vue.carte;const y=scrollY;voir();scrollTo(0,y);return}
+  const tri=e.target.closest('[data-tri]');
+  if(tri){vue.tri=tri.dataset.tri;const y=scrollY;voir();scrollTo(0,y);return}
   const o=e.target.closest('[data-o]'), va=e.target.closest('[data-va]');
   if(o){vue.onglet=o.dataset.o;const y=scrollY;voir();scrollTo(0,y);return}
   if(va){glisser(+va.dataset.va);return}
@@ -394,13 +429,13 @@ $('vue').onclick=e=>{
   }
   if(e.target.closest('#opp')){vue.set='!';voir();scrollTo(0,0);return}
   const x=e.target.closest('[data-x]'), c=e.target.closest('[data-c]');
-  if(x){vue.set=x.dataset.x;vue.tri='num';chargerTout();voir();scrollTo(0,0)}
+  if(x){vue.set=x.dataset.x;vue.tri='var';chargerTout();voir();scrollTo(0,0)}
   else if(c&&vue.carte==null){hauteur=scrollY;vue.onglet=vue.set==='$'&&!$('q').value?'col':'prix';vue.voisins=[...new Set([...$('vue').innerHTML.matchAll(/data-c="(\d+)"/g)].map(m=>+m[1]))];vue.carte=+c.dataset.c;voir();scrollTo(0,0)}
 };
 function liens(c){
   const u='https://www.cardmarket.com/fr/Pokemon/Products?idProduct='+encodeURIComponent(c.id);
   const l=c.o==='j'?[['japonaises',7]]:c.o?[['françaises',2]]:[['françaises',2],['japonaises',7]];
-  return l.map(([n,i])=>`<a href="${u}&language=${i}&minCondition=2">Annonces ${n}, Near Mint ou mieux</a>`).join('')+`<a href="${u}">Toutes les annonces</a>`;
+  return '<h2>En vente actuellement</h2>'+l.map(([n,i])=>`<a href="${u}&language=${i}&minCondition=2">Annonces ${n}, Near Mint ou mieux</a>`).join('')+`<a href="${u}">Toutes les annonces</a>`;
 }
 // Écarte les prix aberrants et les variations non fiables
 function evaluer(c,j){
