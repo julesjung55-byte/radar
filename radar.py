@@ -1,4 +1,4 @@
-import datetime as dt, gzip, json, os, pathlib, urllib.request
+import datetime as dt, gzip, json, os, pathlib, time, urllib.error, urllib.request
 
 BASE = "https://downloads.s3.cardmarket.com/productCatalog/"
 GUIDE = BASE + "priceGuide/price_guide_6.json"
@@ -6,8 +6,16 @@ CARTES = BASE + "productList/products_singles_6.json"
 HIST = pathlib.Path("historique"); HIST.mkdir(exist_ok=True)
 
 def charger(url):
-    with urllib.request.urlopen(url, timeout=120) as r:
-        return json.load(r)
+    # Nouvel essai si le serveur est surchargé ou injoignable
+    for essai in range(5):
+        try:
+            with urllib.request.urlopen(url, timeout=120) as r:
+                return json.load(r)
+        except (urllib.error.URLError, TimeoutError) as e:
+            code = getattr(e, "code", None)
+            if essai == 4 or (code and code < 500 and code != 429):
+                raise
+            time.sleep(15 * (essai + 1))
 
 def seuil(prix):
     for mini, s in [(500, 10), (100, 12), (50, 15), (30, 20), (25, 25)]:
@@ -131,8 +139,16 @@ try:
             for v in l[f("variants")] or []:
                 if len(v) > 1 and v[1]:
                     series[str(v[1])] = (infos[0] if infos else "", origine, image, cle_set if infos else "", recherche)
+    # Copie de secours pour les jours où le catalogue ne répond pas
+    with gzip.open(HIST / "catalogue.gz", "wt") as fc:
+        json.dump([series, extensions], fc)
 except Exception as e:
     print("Séries indisponibles :", repr(e))
+    secours = HIST / "catalogue.gz"
+    if secours.exists():
+        with gzip.open(secours, "rt") as fc:
+            series, extensions = json.load(fc)
+        print("Copie de secours utilisée")
 
 cartes, hausses, baisses = [], [], []
 for cle, v in prix.items():
