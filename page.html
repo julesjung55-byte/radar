@@ -27,7 +27,7 @@ header{display:flex;justify-content:space-between;align-items:center}
 #lg{flex:none;border:1px solid var(--li);border-radius:20px;padding:8px 14px;color:var(--fg)}
 h2{font-size:14px;margin:10px 0 4px}h3{font-size:15px;margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--li)}
 .rail{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
-.m{flex:0 0 60px;scroll-snap-align:start;text-align:center;font-size:11px;line-height:1.3;white-space:nowrap}
+.m{flex:0 0 72px;scroll-snap-align:start;text-align:center;font-size:11px;line-height:1.3;white-space:nowrap}
 .m .img{border-radius:4px;margin-bottom:2px;font-size:8px;white-space:normal}
 .grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .e{position:relative;border:1px solid var(--li);border-radius:12px;padding:8px;text-align:center;font-size:12px;font-weight:600}
@@ -55,8 +55,8 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .per{display:flex;gap:4px;margin:10px 0 4px;background:var(--su);border-radius:12px;padding:4px}.per button{padding:8px 2px;border:0;border-radius:9px;font-size:13px}.per button.on{background:var(--li);color:var(--fg)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.avis{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;background:var(--su);border-radius:14px;padding:14px;margin:6px 0;font-weight:700}.mu{color:var(--mu)}
 .case{display:flex;gap:10px;align-items:center;font-size:14px}.case input{width:22px;height:22px;flex:none}.mvt{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--li);font-size:14px}.mvt div{flex:1;min-width:0}.mvt button{flex:none;padding:8px}
-.t{background:var(--su);border-radius:16px;padding:10px 8px;text-align:center;font-size:12px;min-width:0;display:flex;flex-direction:column}
-.t .img{width:140px;max-width:100%;margin:32px auto 8px;border-radius:7px;font-size:9px}
+.t{background:var(--su);border-radius:16px;padding:10px 4px;text-align:center;font-size:12px;min-width:0;display:flex;flex-direction:column}
+.t .img{width:168px;max-width:100%;margin:32px auto 8px;border-radius:7px;font-size:9px}
 .t b{font-size:13px;line-height:1.3}.t small{color:var(--mu);font-size:11px}
 .t .v{font-size:15px;margin:6px 0 0}.t .v span{margin-left:6px;font-size:13px}
 .t .fav{margin-top:auto;padding:7px;font-size:12px;border-radius:10px}.t .bas{margin-top:auto;padding-top:8px}
@@ -93,8 +93,16 @@ svg.g{display:block;height:110px;margin-top:10px}
 .leg{display:flex;justify-content:space-between;color:var(--mu);font-size:11px;font-weight:400;margin-top:4px}
 .mc{background:var(--su);border-radius:20px;padding:14px;margin:10px 0}
 .ligne{display:flex;gap:12px;align-items:center}
-.ligne .img{flex:0 0 90px;width:90px;margin:0;border-radius:6px;font-size:8px;text-align:center}
+.ligne .img{flex:0 0 108px;width:108px;margin:0;border-radius:6px;font-size:8px;text-align:center}
 .ligne b{display:block;font-size:15px}.ligne small{display:block;color:var(--mu);font-size:12px;margin:2px 0 6px}
+/* Cartes brillantes : halo bleu et rouge, et reflet qui traverse les cartes visibles à l’écran */
+.img{box-shadow:-3px 0 14px #2f6bff88,3px 0 14px #e5334b88,0 8px 24px #0009}
+.m .img,.ligne .img{box-shadow:-2px 0 8px #2f6bff88,2px 0 8px #e5334b88}
+.rail .m{padding-top:4px}
+.img::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#4da3ff55 45%,#ff667555 55%,transparent 65%);transform:translateX(-101%);mix-blend-mode:screen}
+.img.brille::after{animation:reflet 3.2s ease-in-out infinite}
+@keyframes reflet{0%{transform:translateX(-101%)}55%,100%{transform:translateX(101%)}}
+@media (prefers-reduced-motion:reduce){.img.brille::after{animation:none}}
 </style>
 <header><h1>Pokémon trading</h1><button id="lg">🇫🇷 FR</button></header><p id="info">Chargement…</p>
 <input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte">
@@ -473,6 +481,9 @@ function voir(){
   $('vue').innerHTML=vue.carte!=null?retour+detail(D.cartes[vue.carte])
     :$('q').value?retour+liste():vue.set==='$'?retour+collection():vue.set?retour+liste():accueil();
 }
+// Le reflet ne s’anime que sur les cartes affichées, pour que l’iPhone reste fluide
+const visibles=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('brille',e.isIntersecting)));
+new MutationObserver(()=>{visibles.disconnect();$('vue').querySelectorAll('.img').forEach(i=>visibles.observe(i))}).observe($('vue'),{childList:true});
 $('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
 $('vue').oninput=e=>{
   const id=e.target.id;
