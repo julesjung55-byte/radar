@@ -28,7 +28,7 @@ def notifier(titre, texte):
     if not sujet:
         return
     req = urllib.request.Request("https://ntfy.sh/" + sujet,
-        data=texte.encode(), headers={"Title": titre})
+        data=texte.encode(), headers={"Title": titre, "Click": "https://julesjung55-byte.github.io/radar/"})
     urllib.request.urlopen(req, timeout=30)
 
 guide = charger(GUIDE)
@@ -216,6 +216,6 @@ if not deja:
                           + [f"{len(baisses)} baisses"] + [t for _, t in baisses[:7]])
     else:
         texte = f"Collecte du {jour} OK ({len(jours)} jour(s)). Alertes après 10 jours."
-    notifier("Radar", texte[:3500])
+    notifier("Pokemon trading", texte[:3500])
 # Logo affiché sur l’écran d’accueil
 (site / "icone.png").write_bytes(pathlib.Path("icone.png").read_bytes())
