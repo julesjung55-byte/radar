@@ -205,7 +205,6 @@ function collection(){
   const t=portefeuille(l);
   const absentes=cles.filter(k=>!l.some(c=>cle(c)===k));
   return monnaie()+'<h2>💼 Mes cartes</h2>'
-    +(l.length?periodes():'')
     +(t?`<div class="total">${bilan(t,'Valeur de mes cartes')}<small>Courbe comparée au prix payé.</small></div>`:'')
     +l.map(ligne).join('')
     +absentes.map(k=>`<p>${esc(miennes[k].nom)} : prix introuvable pour le moment.</p><button class="fav" data-del="${esc(k)}">Retirer</button>`).join('')
@@ -328,8 +327,28 @@ function mouvement(texte,montant,vente){
 // Total : l’argent disponible plus les cartes au prix du jour
 const valeurCartes=()=>possedees().reduce((t,c)=>t+c.p*miennes[cle(c)].qte,0);
 const resumeMonnaie=()=>`<span class="gros">${eur(solde()+valeurCartes())}</span><small>Argent ${eur(solde())} + cartes ${eur(valeurCartes())}</small>`;
+// Gain ou perte de chaque jour sur les cartes possédées aujourd’hui
+function evolution(){
+  const l=possedees();
+  l.forEach(chercherCourbe);
+  const avec=l.filter(c=>!sansCourbe(c));
+  if(!avec.length||D.jours.length<2) return '';
+  // un jour sans relevé reprend le dernier prix connu
+  const series=avec.map(c=>{let d=c.h.find(x=>x!=null);return c.h.map(x=>d=x??d)});
+  const total=D.jours.map((_,i)=>series.reduce((t,s,n)=>t+s[i]*miennes[cle(avec[n])].qte,0));
+  const ecarts=total.slice(1).map((v,i)=>({jour:D.jours[i+1],g:Math.round((v-total[i])*100)/100}));
+  const i0=debutPeriode(vue.per), vus=ecarts.slice(i0);
+  const max=Math.max(...vus.map(x=>Math.abs(x.g)))||1, pas=300/vus.length;
+  const barres=vus.map((x,i)=>{const h=Math.abs(x.g)/max*52;return `<rect class="${x.g<0?'dn':'up'}" fill="currentColor" x="${i*pas}" y="${x.g<0?55:55-h}" width="${pas*.75}" height="${h}"/>`}).join('');
+  const periode=Math.round((total.at(-1)-total[i0])*100)/100, jour=ecarts.at(-1).g;
+  const ton=g=>g<0?'dn':g>0?'up':'mu';
+  return `<h2>📊 Gains et pertes par jour</h2><div class="total"><small>Dernier jour relevé (${ecarts.at(-1).jour})</small><span class="gros ${ton(jour)}">${signe(jour)}</span><small>Sur la période : <b class="${ton(periode)}">${signe(periode)}</b></small></div>${periodes()}`
+    +`<svg class="g" viewBox="0 0 300 110" preserveAspectRatio="none" role="img" aria-label="Gains et pertes par jour"><line x1="0" x2="300" y1="55" y2="55" stroke="currentColor" opacity=".35" vector-effect="non-scaling-stroke"/>${barres}</svg><div class="leg"><span>${vus[0].jour}</span><span>${vus.at(-1).jour}</span></div>`
+    +ecarts.slice(-7).reverse().map(x=>`<div class="mvt"><div>${x.jour}</div><b class="${ton(x.g)}">${signe(x.g)}</b></div>`).join('')
+    +'<p>Variation de la valeur de vos cartes actuelles. Ce n’est pas de l’argent encaissé.</p>';
+}
 function monnaie(){
-  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Total</small>${resumeMonnaie()}</div><label>Montant (€)<input id="mt" inputmode="decimal"></label><div class="duo"><button class="fav" data-porte="1">Ajouter</button><button class="fav" data-porte="-1">Retirer</button></div><button class="fav" data-porte="0">Définir comme argent disponible</button><p id="pm" role="status"></p>`
+  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Total</small>${resumeMonnaie()}</div>${evolution()}<h2>💶 Mon argent</h2><label>Montant (€)<input id="mt" inputmode="decimal"></label><div class="duo"><button class="fav" data-porte="1">Ajouter</button><button class="fav" data-porte="-1">Retirer</button></div><button class="fav" data-porte="0">Définir comme argent disponible</button><p id="pm" role="status"></p>`
     +porte.slice(-10).reverse().map(x=>`<div class="mvt"><div>${esc(x.texte)}<p>${esc(x.date)}</p></div><b class="${x.montant<0?'dn':'up'}">${signe(x.montant)}</b>${x.vente?'':`<button data-eff="${x.id}" aria-label="Effacer">✕</button>`}</div>`).join('');
 }
 const benefice=v=>(v.prix*(1-v.com/100)-v.envoi-v.achat)*v.qte;
