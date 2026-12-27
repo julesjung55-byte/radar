@@ -525,17 +525,16 @@ function moyennes(c){
 function ebay(c){
   const nom=c.r||c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim()+(c.s?' '+c.s:'');
   const base='pokemon '+nom+(c.o==='j'?' japonais':'');
-  const url=q=>'https://www.ebay.fr/sch/i.html?_nkw='+encodeURIComponent(q);
+  const url=q=>'https://www.ebay.fr/sch/i.html?LH_PrefLoc=1&_nkw='+encodeURIComponent(q);
   const vendues='&LH_Sold=1&LH_Complete=1';
   const notes=['10','9.5','9','8'].map(n=>`<option${n===vue.note?' selected':''}>${n}</option>`).join('');
   const societes=['PSA','PCA','CCC','CGC'].filter(s=>!(s==='PSA'&&vue.note==='9.5'));
-  // Sites américains : nom anglais et numéro
-  const en=[c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim(),c.num,c.o==='j'&&'japanese'].filter(Boolean).join(' ');
-  const sites=`<a href="https://www.pricecharting.com/search-products?type=prices&q=${encodeURIComponent('pokemon '+en)}">Cote et gradées sur PriceCharting</a><a href="https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent(en)}">Marché américain sur TCGplayer</a><a href="https://www.vinted.fr/catalog?search_text=${encodeURIComponent(base)}">Chercher sur Vinted</a><a href="${url(base)}${vendues}">Vendues sur eBay</a><a href="${url(base)}">En vente sur eBay</a>`;
+  const sites=`<a href="https://www.vinted.fr/catalog?search_text=${encodeURIComponent(base)}">Chercher sur Vinted</a><a href="${url(base)}">En vente sur eBay</a>`;
+  const ventes=`<h2>Ventes conclues en France</h2><a href="${url(base)}${vendues}" target="_blank" rel="noopener">Vendues sur eBay</a><a href="https://maptcg.com/prix" target="_blank" rel="noopener">Cote MapTCG (ventes eBay France)</a><a href="https://www.upcards.fr/cartes" target="_blank" rel="noopener">Cote Upcards (ventes eBay France)</a><p>Sur MapTCG et Upcards, tapez le nom et le numéro : <b>${esc([c.nf||c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim(),c.num].filter(Boolean).join(' '))}</b></p>`;
   // Les cartes gradées d’abord, puis les annonces Cardmarket et les autres sites
   return `<h2>Cartes gradées</h2><select id="note" aria-label="Note">${notes}</select><table>`
     +societes.map(s=>{const u=url(base+' '+s+' '+vue.note);return `<tr><td>${s} ${vue.note}</td><td><a href="${u}${vendues}">Vendues</a></td><td><a href="${u}">En vente</a></td></tr>`}).join('')
-    +'</table><p>Recherches eBay : vérifiez la société et la note sur la photo.</p>'+liens(c)+sites;
+    +'</table><p>Recherches eBay limitées aux cartes situées en France : vérifiez la société et la note sur la photo.</p>'+ventes+liens(c)+sites;
 }
 const holo=c=>c.n.includes('(holo/reverse)');
 // Petite case d’une carte dans les listes
@@ -1004,7 +1003,7 @@ const nomEtat=()=>{const e=etatMin();return ETATS[e-1][1]+(e===1?'':' ou mieux')
 function liens(c){
   const u='https://www.cardmarket.com/fr/Pokemon/Products?idProduct='+encodeURIComponent(c.id);
   const l=c.o==='j'?[['japonaises',7]]:c.o?[['françaises',2]]:[['françaises',2],['japonaises',7]];
-  return '<h2>En vente actuellement</h2>'+`<label>État minimum<select id="etat">${ETATS.map(([v,n])=>`<option value="${v}"${v===etatMin()?' selected':''}>${n}</option>`).join('')}</select></label><p>Ce choix filtre les annonces, pas le prix affiché par CardRise.</p>`+l.map(([n,i])=>`<a href="${u}&language=${i}&minCondition=${etatMin()}">Annonces ${n}, ${nomEtat()}</a>`).join('')+`<a href="${u}">Toutes les annonces</a>`;
+  return '<h2>En vente actuellement</h2>'+`<label>État minimum<select id="etat">${ETATS.map(([v,n])=>`<option value="${v}"${v===etatMin()?' selected':''}>${n}</option>`).join('')}</select></label><p>Ce choix filtre les annonces, pas le prix affiché par CardRise.</p>`+l.map(([n,i])=>`<a href="${u}&language=${i}&minCondition=${etatMin()}&sellerCountry=12">Annonces ${n}, ${nomEtat()}, vendeurs français</a>`).join('')+`<a href="${u}">Toutes les annonces</a>`;
 }
 // Écarte les prix aberrants et les variations non fiables
 function evaluer(c,j){
