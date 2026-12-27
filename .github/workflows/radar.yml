@@ -2,7 +2,7 @@
 name: Radar
 on:
   schedule:
-    - cron: "30 5 * * *"
+    - cron: "30 5,8,11,14,17 * * *"
   workflow_dispatch:
     inputs:
       test:

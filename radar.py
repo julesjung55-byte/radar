@@ -72,8 +72,9 @@ for p in guide["priceGuides"]:
 
 fichier = HIST / f"{jour}.json.gz"
 deja = fichier.exists()
-with gzip.open(fichier, "wt") as f:
-    json.dump(prix, f)
+if not deja or json.load(gzip.open(fichier, "rt")) != prix:
+    with gzip.open(fichier, "wt") as f:
+        json.dump(prix, f)
 
 # Import unique de l'historique public (dépôt tiers, non officiel)
 marque = HIST / "importe.txt"
