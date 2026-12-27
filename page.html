@@ -38,6 +38,9 @@ label{display:block;margin:8px 0;font-size:14px;text-align:left}#opp,#coll,.fav{
 #retour{display:block;padding:12px 0;font-weight:600}
 [hidden]{display:none!important}
 :root{--su:#111218}
+/* Halo fixe en haut de l’écran (calque séparé : iOS ignore background-attachment:fixed) */
+body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 45% at 0% 0%,#3fd36f38,transparent 70%),radial-gradient(90% 50% at 100% 8%,#3b82f638,transparent 70%),#000}
+html{background:#000}body{background:transparent}
 body{padding-left:14px;padding-right:14px}
 h1{font-size:34px;letter-spacing:-1px;background:linear-gradient(90deg,#fff 40%,var(--up));-webkit-background-clip:text;background-clip:text;color:transparent}
 h2{font-size:17px;letter-spacing:-.3px;margin:22px 0 8px}
