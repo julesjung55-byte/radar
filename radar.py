@@ -172,6 +172,12 @@ except Exception as e:
             traductions = reste[0] if reste else {}
         print("Copie de secours utilisée")
 
+def instable(historique):
+    """Prix qui bondit d'au moins 25 % et chute aussi d'au moins 20 % d'un relevé à l'autre."""
+    v = [x for x in historique if x]
+    r = [b / a for a, b in zip(v, v[1:])]
+    return any(x >= 1.25 for x in r) and any(x <= 0.8 for x in r)
+
 cartes, hausses, baisses = [], [], []
 for cle, v in prix.items():
     a = releves[ref].get(cle) or v
@@ -185,7 +191,7 @@ for cle, v in prix.items():
     cartes.append({"id": idp, "n": nom, "p": v, "c": round(pct, 1), "s": s, "o": o, "img": img, "x": x, "r": r, "m": moyennes[cle],
                    "nf": nom_fr or traductions.get(base, base), "num": numero,
                    "h": [r.get(cle) for r in releves]})
-    if anciens and abs(pct) >= seuil(max(a, v) if pct < 0 else max(v, 25)):
+    if anciens and not instable(cartes[-1]["h"][ref:]) and abs(pct) >= seuil(max(a, v) if pct < 0 else max(v, 25)):
         (hausses if pct > 0 else baisses).append(
             (abs(v - a), f"{nom} : {a:.2f} € → {v:.2f} € ({pct:+.0f} %)"))
 

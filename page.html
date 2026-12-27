@@ -164,7 +164,7 @@ function photo(c){
   const tag=u?`<img loading="lazy" alt="" src="${esc(u)}" data-s="${esc(secours)}" onerror="if(this.dataset.s){this.src=this.dataset.s;this.dataset.s=''}else this.remove()">`:'';
   return `<div class="img">Image indisponible${tag}</div>`;
 }
-const badge=c=>sansCourbe(c)?'':`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'+':'')+String(c.c).replace('.',',')+' %':'non fiable'}</span>`;
+const badge=c=>sansCourbe(c)?'':`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'+':'')+String(c.c).replace('.',',')+' %':c.instable?'⚠️ Prix instable':'non fiable'}</span>`;
 const fragile=c=>c.f?'<small class="w">⚠️ Hausse fragile</small>':'';
 const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}${Math.round(c.p)} €<br>${badge(c)}</div>`;
 const cle=c=>c.id+(c.n.includes('(holo/reverse)')?'h':'');
@@ -309,7 +309,10 @@ const nombre=v=>parseFloat(String(v||'').replace(',','.'))||0;
 function verdict(c){
   const vu=nombre(vue.vu), port=Math.max(0,nombre(vue.port));
   const revente=c.p*(1-frais.com/100)-frais.envoi, maxi=revente/1.15-port;
-  const conseil=maxi>0?`<p>Pour gagner au moins 15 %, payez au plus <b>${eur(maxi)}</b>, hors port.</p>`:'';
+  // Avec un bénéfice voulu en euros, le plafond remplace le repère des 15 %
+  const benef=nombre(lire('benefvoulu','')), plafond=revente-benef-port;
+  const conseil=benef>0?(plafond>0?`<div class="avis"><span>Payez au maximum</span><span class="up">${eur(plafond)}</span></div><p>Hors port, pour gagner ${eur(benef)} en revendant au prix tendance.</p>`:`<p class="dn">Au prix actuel, impossible de gagner ${eur(benef)} sur cette carte.</p>`)
+    :maxi>0?`<p>Pour gagner au moins 15 %, payez au plus <b>${eur(maxi)}</b>, hors port.</p>`:'';
   if(vu<=0) return conseil;
   const cout=vu+port, g=revente-cout;
   const [avis,cl]=g<=0?['✖ Pas intéressant','dn']:g/cout<.15?['≈ Marge faible','mu']:['★ Bonne affaire possible','up'];
@@ -317,7 +320,7 @@ function verdict(c){
 }
 function comparateur(c){
   if(vue.vuCle!==cle(c)){vue.vuCle=cle(c);vue.vu='';vue.port=''}
-  return `<h2>⚖️ Comparer une annonce</h2><div class="duo"><label>Prix vu (€)<input id="vu" inputmode="decimal" value="${esc(vue.vu||'')}"></label><label>Port à payer (€)<input id="port" inputmode="decimal" value="${esc(vue.port||'')}"></label></div><div id="avis" aria-live="polite">${verdict(c)}</div>`
+  return `<h2>⚖️ Comparer une annonce</h2><label>Bénéfice voulu (€)<input id="bv" inputmode="decimal" value="${esc(lire('benefvoulu',''))}"></label><div class="duo"><label>Prix vu (€)<input id="vu" inputmode="decimal" value="${esc(vue.vu||'')}"></label><label>Port à payer (€)<input id="port" inputmode="decimal" value="${esc(vue.port||'')}"></label></div><div id="avis" aria-live="polite">${verdict(c)}</div>`
     +`<p>Estimation au prix tendance de ${eur(c.p)}, commission ${frais.com} % et envoi ${eur(frais.envoi)} (réglables dans Mes cartes). La tendance mélange langues et états : vérifiez la carte sur les photos.${c.f?' ⚠️ Hausse fragile : ce prix peut retomber.':''}</p>`;
 }
 // Prix cibles et journal des ventes, gardés sur l’appareil
@@ -465,8 +468,8 @@ function voir(){
 $('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
 $('vue').oninput=e=>{
   const id=e.target.id;
-  if(id!=='vu'&&id!=='port') return;
-  vue[id]=e.target.value;$('avis').innerHTML=verdict(D.cartes[vue.carte]);
+  if(id!=='vu'&&id!=='port'&&id!=='bv') return;
+  if(id==='bv') ecrire('benefvoulu',e.target.value); else vue[id]=e.target.value;$('avis').innerHTML=verdict(D.cartes[vue.carte]);
 };
 $('q').oninput=()=>{vue.carte=null;chargerTout();voir()};
 function correspond(c,mots){
@@ -615,8 +618,18 @@ function liens(c){
 function evaluer(c,j){
   const bas=c.hors?Math.min(c.p*0.1,1):Math.max(1,c.p*0.1);
   c.h=c.h.map(x=>x!=null&&x>=bas?x:null);
+  // Valeur isolée très loin de ses voisines (3 fois moins ou 3 fois plus) : écartée
+  const brut=c.h;
+  c.h=brut.map((x,i)=>{
+    if(x==null) return x;
+    const v=brut.slice(Math.max(0,i-5),i+6).filter(y=>y!=null).sort((a,b)=>a-b), med=v[v.length>>1];
+    return x<med/3||x>med*3?null:x;
+  });
   const a=c.h[j], k=a?c.p/a:0;
-  c.ok=k>=1/3&&k<=3;
+  // Instable : sur la période, le prix a bondi d'au moins 25 % et aussi chuté d'au moins 20 % d'un relevé à l'autre
+  const r=c.h.slice(Math.max(j,0)).filter(x=>x!=null).map((x,i,v)=>i?x/v[i-1]:1);
+  c.instable=r.some(x=>x>=1.25)&&r.some(x=>x<=0.8);
+  c.ok=k>=1/3&&k<=3&&!c.instable;
   c.c=c.ok?Math.round((k-1)*1000)/10:0;
   // Fragile : au moins un des 3 derniers relevés n'avait pas fait la moitié de la hausse
   c.f=c.c>=10&&c.h.slice(-3).some(x=>x==null||x<(a+c.p)/2);
