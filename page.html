@@ -106,6 +106,10 @@ svg.g{display:block;height:110px;margin-top:10px}
 .perso{margin-top:18px}.perso h2{font-size:15px;margin:10px 0 6px}
 .perso #coll{padding:10px 14px;margin:0;font-size:13px}.perso #coll b{font-size:17px;margin-right:8px}
 .perso .rail{padding:8px}.perso .rail .m{flex:0 0 44px;font-size:9px}
+.filtre{margin:10px 0;text-align:right}
+.filtre summary{display:inline-flex;align-items:center;gap:8px;list-style:none;cursor:pointer;background:var(--su);border-radius:99px;padding:10px 12px;font-size:14px}
+.filtre summary::-webkit-details-marker{display:none}
+.filtre .tranches{margin:8px 0 0}
 </style>
 <header><h1>Pokémon trading</h1><button id="lg">🇫🇷 FR</button></header><p id="info">Chargement…</p>
 <input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte">
@@ -417,7 +421,7 @@ function rail(titre,l){
 // Filtre par tranche de prix, commun à l’accueil et aux listes
 const TRANCHES=[['Tous les prix',0,Infinity],['30 à 70 €',30,70],['70 à 100 €',70,100],['100 à 500 €',100,500],['500 € et +',500,Infinity]];
 const dansTranche=c=>{const [,min,max]=TRANCHES[vue.px||0];return c.p>=min&&c.p<max};
-const tranches=()=>`<div class="tranches">${TRANCHES.map(([n],i)=>`<button data-px="${i}" class="${(vue.px||0)===i?'on':''}" aria-pressed="${(vue.px||0)===i}">${n}</button>`).join('')}</div>`;
+const tranches=()=>`<details class="filtre"><summary aria-label="Filtrer par prix">${icone('M3 5h18l-7 8v6l-4-2v-4z')}${vue.px?TRANCHES[vue.px][0]:''}</summary><div class="tranches">${TRANCHES.map(([n],i)=>`<button data-px="${i}" class="${(vue.px||0)===i?'on':''}" aria-pressed="${(vue.px||0)===i}">${n}</button>`).join('')}</div></details>`;
 function accueil(){
   const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok&&assezChere(c)&&dansTranche(c));
   const nb={};
