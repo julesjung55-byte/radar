@@ -85,6 +85,7 @@ function gain(c){
   const g=(c.p-m.achat)*m.qte;
   return `<small class="${g<0?'dn':'up'}">${m.qte} × achetée ${eur(m.achat)} : ${signe(g)}</small>`;
 }
+const ajout=c=>miennes[cle(c)]?`<button class="fav">✓ Dans mes cartes (× ${miennes[cle(c)].qte})</button>`:`<button class="fav" data-add="${esc(cle(c))}">+ Je la possède</button>`;
 function fiche(c){
   const m=miennes[cle(c)];
   return `<h2>💼 Ma carte</h2><label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label><button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
@@ -125,7 +126,7 @@ function ebay(c){
     +societes.map(s=>{const u=url(base+' '+s+' '+vue.note);return `<tr><td>${s} ${vue.note}</td><td><a href="${u}${vendues}">Vendues</a></td><td><a href="${u}">En vente</a></td></tr>`}).join('')
     +'</table><p>Recherches eBay : vérifiez la société et la note sur la photo.</p>';
 }
-const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(titre(c))}<small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}</small>${fragile(c)}${confirmation(c)}${gain(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${c.hors?'':courbe(c.h,c.c<0?'dn':'up',36)}${etoile(c)}</div>`;
+const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(titre(c))}<small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}</small>${fragile(c)}${confirmation(c)}${gain(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${c.hors?'':courbe(c.h,c.c<0?'dn':'up',36)}${ajout(c)}${etoile(c)}</div>`;
 function detail(c){
   const v=c.hors?[]:c.h.filter(x=>x!=null), k=cle(c), voulu=favoris.includes(k);
   const i=(vue.voisins||[]).indexOf(vue.carte);
@@ -169,7 +170,7 @@ function liste(){
   const options=[['num','Par numéro'],['var','Plus fortes hausses'],['haut','Prix décroissant'],['bas','Prix croissant']]
     .map(([v,n])=>`<option value="${v}"${v===vue.tri?' selected':''}>${n}</option>`).join('');
   return `<h2>${esc(entete)}</h2>${vue.set==='!'&&!q?'<p>Hausses au-dessus de vos seuils, confirmées par la moyenne 7 jours et non fragiles. Ce n’est pas une garantie de gain.</p>':''}<select id="t" aria-label="Trier">${options}</select>`
-    +(l.length?l.slice(0,400).map(grande).join(''):'<p>Aucune carte trouvée.</p>')
+    +(etat?`<p>${etat}</p>`:'')+(l.length?l.slice(0,400).map(grande).join(''):etat?'':'<p>Aucune carte trouvée.</p>')
     +(l.length>400?`<p>400 cartes affichées sur ${l.length}. Précisez la recherche.</p>`:'');
 }
 function voir(){
@@ -190,14 +191,15 @@ function correspond(c,mots){
     return c.t.includes(mot);
   });
 }
-let tout=null;
+let tout=null, etat='';
 function chargerTout(){
   if(tout||!D) return;
+  etat='Chargement de toutes les cartes…';
   tout=fetch('tous.json',{cache:'no-store'}).then(r=>r.json()).then(l=>{
     for(const [id,holo,p,nf,x,num,img,o,s] of l)
       D.cartes.push({id,n:nf+(holo?' (holo/reverse)':''),nf,p,x,num,img,o,s,r:o==='i'?nf+' '+num:'',h:[],c:0,ok:false,hors:true});
-    voir();
-  }).catch(()=>{tout=null});
+    etat='';voir();
+  }).catch(()=>{tout=null;etat='Liste complète non chargée. Vérifiez la connexion et réessayez.';voir()});
 }
 $('vue').onchange=e=>{const {id,value}=e.target;if(id==='t'){vue.tri=value;voir()}else if(id==='note'){vue.note=value;const y=scrollY;voir();scrollTo(0,y)}};
 let hauteur=0, debut=null;
@@ -231,6 +233,12 @@ $('vue').onclick=e=>{
   if(o){vue.onglet=o.dataset.o;const y=scrollY;voir();scrollTo(0,y);return}
   if(va){glisser(+va.dataset.va);return}
   const own=e.target.closest('[data-own]'), del=e.target.closest('[data-del]');
+  const add=e.target.closest('[data-add]');
+  if(add){
+    const c=D.cartes[add.closest('[data-c]').dataset.c];
+    miennes[add.dataset.add]={nom:titre(c),achat:0,qte:1};
+    garder();const y=scrollY;voir();scrollTo(0,y);return;
+  }
   if(own){
     const c=D.cartes[vue.carte], nombre=v=>parseFloat(String(v).replace(',','.'))||0;
     miennes[own.dataset.own]={nom:titre(c),achat:Math.max(0,nombre($('pa').value)),qte:Math.max(1,Math.round(nombre($('qt').value)))};
