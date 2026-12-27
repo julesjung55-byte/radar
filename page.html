@@ -21,19 +21,23 @@ input{box-sizing:border-box;width:100%;padding:12px;border-radius:24px;border:1p
 .r b{display:block;font-size:17px}.v{font-size:20px;font-weight:600;margin:8px 0;font-variant-numeric:tabular-nums}.v span{margin-left:10px}
 .up{color:var(--up)}.dn{color:var(--dn)}svg{width:100%;height:36px}
 .big{grid-column:1/-1}.big svg{height:180px}a{color:var(--up)}
+header{display:flex;justify-content:space-between;align-items:center}
+#lg{flex:none;border:1px solid var(--li);border-radius:20px;padding:8px 14px;color:var(--fg)}
+h2{font-size:17px;margin:20px 0 8px}
+.rail{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.m{flex:0 0 112px;scroll-snap-align:start;text-align:center;font-size:12px}
+.m .img{border-radius:8px;margin-bottom:4px;font-size:11px}.m b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.e{position:relative;border:1px solid var(--li);border-radius:16px;padding:12px;text-align:center;font-size:13px;font-weight:600}
+.e img{display:block;height:44px;max-width:100%;object-fit:contain;margin:0 auto 8px}
+#retour{display:block;padding:12px 0;font-weight:600}
+[hidden]{display:none!important}
 </style>
-<h1>Radar</h1><p id="info">Chargement…</p>
-<nav><button id="h" class="on">Hausses</button><button id="b">Baisses</button></nav>
+<header><h1>Radar</h1><button id="lg">🇫🇷 FR</button></header><p id="info">Chargement…</p>
 <input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte">
-<div class="f">
-<select id="t" aria-label="Trier"><option value="var">Plus fortes variations</option><option value="haut">Prix décroissant</option><option value="bas">Prix croissant</option></select>
-<select id="o" aria-label="Origine"><option value="">Toutes origines</option><option value="j">Japonais</option><option value="i">International</option></select>
-<select id="s" aria-label="Série"><option value="">Toutes les séries</option></select>
-</div>
-<p id="etat"></p>
-<main id="liste"></main>
+<main id="vue"></main>
 <script>
-let D, sens=1;
+let D, vue={lg:'i',set:null,carte:null,tri:'var'};
 const $=i=>document.getElementById(i), eur=n=>n.toFixed(2).replace('.',',')+' €';
 const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 function courbe(h,cl,H){
@@ -51,35 +55,67 @@ function photo(c){
   const tag=u?`<img loading="lazy" alt="" src="${esc(u)}" data-s="${esc(secours)}" onerror="if(this.dataset.s){this.src=this.dataset.s;this.dataset.s=''}else this.remove()">`:'';
   return `<div class="img">Image indisponible${tag}</div>`;
 }
-function voir(){
-  const q=$('q').value.toLowerCase();
-  const t=$('t').value, o=$('o').value, s=$('s').value;
-  const l=D.cartes.filter(c=>{return (q||(c.ok&&c.c*sens>0)) && c.n.toLowerCase().includes(q)
-        && (!o||c.o===o) && (!s||c.s===s)})
-    .sort((a,b)=>t==='haut'?b.p-a.p:t==='bas'?a.p-b.p:(b.c-a.c)*sens).slice(0,100);
-  $('liste').innerHTML=l.map(c=>{const k=c.c<0?'dn':'up';return `<div class="r" data-i="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.n)}<small>${esc(c.s||'')}</small>${c.f?'<small class="w">⚠️ Hausse fragile</small>':''}</b><div class="v">${eur(c.p)}<span class="${k}">${c.ok?(c.c>0?'+':'')+c.c+' %':'non fiable'}</span></div>${courbe(c.h,k,36)}</div>`}).join('')
-    ||'<p>Aucune variation pour le moment. Cherchez une carte par son nom, ou revenez demain.</p>';
+const badge=c=>`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'+':'')+String(c.c).replace('.',',')+' %':'non fiable'}</span>`;
+const fragile=c=>c.f?'<small class="w">⚠️ Hausse fragile</small>':'';
+const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.n)}</b>${eur(c.p)}<br>${badge(c)}${c.f?' ⚠️':''}</div>`;
+const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.n)}<small>${esc(c.s||'')}</small>${fragile(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${courbe(c.h,c.c<0?'dn':'up',36)}</div>`;
+function detail(c){
+  const v=c.h.filter(x=>x!=null);
+  return grande(c)+`<div class="big">${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p>${c.f?'<p>⚠️ Hausse fragile : ce niveau de prix n’a pas encore tenu 3 relevés. Attendez avant d’acheter.</p>':''}${liens(c)}</div>`;
 }
+function rail(titre,l){
+  return `<h2>${titre}</h2>`+(l.length?`<div class="rail">${l.map(mini).join('')}</div>`:'<p>Aucune pour le moment.</p>');
+}
+function accueil(){
+  const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok);
+  const nb={};
+  for(const c of D.cartes) if(c.o===vue.lg&&c.x) nb[c.x]=(nb[c.x]||0)+1;
+  const ext=Object.keys(nb).sort((a,b)=>(D.extensions[b].d||'').localeCompare(D.extensions[a].d||''));
+  const autres=D.cartes.filter(c=>!c.x).length;
+  return rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
+    +rail('📉 Plus fortes baisses',l.filter(c=>c.c<0).sort((a,b)=>a.c-b.c).slice(0,20))
+    +'<h2>Extensions</h2><div class="grille">'
+    +ext.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}">${e.logo?`<img loading="lazy" alt="" src="${esc(e.logo)}" onerror="this.remove()">`:''}${esc(e.n)}<p>${nb[k]} carte${nb[k]>1?'s':''}</p></div>`}).join('')
+    +(autres?`<div class="e" data-x="?">Extension inconnue<p>${autres} carte${autres>1?'s':''}</p></div>`:'')+'</div>';
+}
+function liste(){
+  const q=$('q').value.toLowerCase();
+  const l=D.cartes.filter(c=>(q?c.o===vue.lg||!c.o:vue.set==='?'?!c.x:c.x===vue.set)&&c.n.toLowerCase().includes(q))
+    .sort((a,b)=>vue.tri==='haut'?b.p-a.p:vue.tri==='bas'?a.p-b.p:b.c-a.c);
+  const titre=q?'Résultats':vue.set==='?'?'Extension inconnue':D.extensions[vue.set].n;
+  const options=[['var','Plus fortes hausses'],['haut','Prix décroissant'],['bas','Prix croissant']]
+    .map(([v,n])=>`<option value="${v}"${v===vue.tri?' selected':''}>${n}</option>`).join('');
+  return `<h2>${esc(titre)}</h2><select id="t" aria-label="Trier">${options}</select>`
+    +(l.length?l.slice(0,100).map(grande).join(''):'<p>Aucune carte trouvée.</p>')
+    +(l.length>100?`<p>100 cartes affichées sur ${l.length}. Utilisez la recherche.</p>`:'');
+}
+function voir(){
+  if(!D)return;
+  $('lg').textContent=vue.lg==='i'?'🇫🇷 FR':'🇯🇵 JP';
+  const retour='<a id="retour" href="#">‹ Retour</a>';
+  $('vue').innerHTML=vue.carte!=null?retour+detail(D.cartes[vue.carte])
+    :$('q').value||vue.set?retour+liste():accueil();
+}
+$('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
+$('q').oninput=()=>{vue.carte=null;voir()};
+$('vue').onchange=e=>{if(e.target.id==='t'){vue.tri=e.target.value;voir()}};
+let hauteur=0;
+$('vue').onclick=e=>{
+  if(e.target.closest('#retour')){
+    e.preventDefault();
+    if(vue.carte!=null){vue.carte=null;voir();scrollTo(0,hauteur)}
+    else{vue.set=null;$('q').value='';voir();scrollTo(0,0)}
+    return;
+  }
+  const x=e.target.closest('[data-x]'), c=e.target.closest('[data-c]');
+  if(x){vue.set=x.dataset.x;voir();scrollTo(0,0)}
+  else if(c&&vue.carte==null){hauteur=scrollY;vue.carte=+c.dataset.c;voir();scrollTo(0,0)}
+};
 function liens(c){
   const u='https://www.cardmarket.com/fr/Pokemon/Products?idProduct='+encodeURIComponent(c.id);
   const l=c.o==='j'?[['japonaises',7]]:c.o?[['françaises',2]]:[['françaises',2],['japonaises',7]];
   return l.map(([n,i])=>`<a href="${u}&language=${i}&minCondition=2">Annonces ${n}, Near Mint ou mieux</a>`).join('')+`<a href="${u}">Toutes les annonces</a>`;
 }
-function remplir(){
-  $('etat').textContent=`Série connue pour ${D.cartes.filter(c=>c.s).length} cartes sur ${D.cartes.length}.`;
-  const noms=[...new Set(D.cartes.map(c=>c.s).filter(Boolean))].sort();
-  $('s').innerHTML='<option value="">Toutes les séries</option>'+noms.map(n=>`<option>${esc(n)}</option>`).join('');
-  voir();
-}
-for(const id of ['t','o','s']) $(id).onchange=()=>D&&voir();
-$('liste').onclick=e=>{
-  const r=e.target.closest('.r'); if(!r||e.target.closest('.big'))return;
-  const old=r.querySelector('.big'); if(old){old.remove();return}
-  const c=D.cartes[r.dataset.i], v=c.h.filter(x=>x!=null);
-  r.insertAdjacentHTML('beforeend',`<div class="big">${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p>${c.f?'<p>⚠️ Hausse fragile : ce niveau de prix n’a pas encore tenu 3 relevés. Attendez avant d’acheter.</p>':''}${liens(c)}</div>`);
-};
-for(const [id,s] of [['h',1],['b',-1]]) $(id).onclick=()=>{sens=s;$('h').className=s>0?'on':'';$('b').className=s<0?'on':'';voir()};
-$('q').oninput=()=>D&&voir();
 // Écarte les prix aberrants et les variations non fiables
 function nettoyer(d){
   const j=d.jours.indexOf(d.depuis);
@@ -93,6 +129,6 @@ function nettoyer(d){
   }
   return d;
 }
-fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);$('info').textContent=`Mis à jour le ${d.jours.at(-1)}, variation depuis le ${d.depuis}`;remplir()})
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);D.extensions=D.extensions||{};$('info').textContent=`Mis à jour le ${d.jours.at(-1)}, variation depuis le ${d.depuis}`;voir()})
   .catch(()=>$('info').textContent='Données indisponibles. Relancez « Radar » dans Actions.');
 </script></html>

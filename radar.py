@@ -77,23 +77,48 @@ ref = anciens[-1] if anciens else 0
 noms = {c["idProduct"]: c["name"] for c in charger(CARTES)["products"]}
 
 # Séries et origine de chaque carte (catalogue tiers, non officiel)
-series = {}
+series, extensions = {}, {}
+ASSETS = "https://assets.tcgdex.net/"
+
+def logo(u):
+    if not u:
+        return ""
+    u = u if u.startswith("http") else ASSETS + u
+    return u if u.lower().endswith((".png", ".jpg", ".webp", ".svg")) else u + ".webp"
+
+# Noms et logos français des extensions (TCGdex)
+francais = {}
+try:
+    demande = urllib.request.Request("https://api.tcgdex.net/v2/fr/sets", headers={"User-Agent": "radar"})
+    francais = {e["id"]: e for e in charger(demande)}
+except Exception as e:
+    print("Noms français indisponibles :", repr(e))
+
 CATALOGUE = "https://raw.githubusercontent.com/ZyzyThePizi/pokemon-price-data/main/catalog/v2/"
 try:
     t = charger(CATALOGUE + "sets.json")
     f = t["fields"].index
-    sets = {(l[f("lang")], l[f("id")]): l[f("nameEn")] or l[f("name")] for l in t["rows"]}
+    sets = {}
+    for l in t["rows"]:
+        langue, ident = l[f("lang")], l[f("id")]
+        nom_set = l[f("nameEn")] or l[f("name")]
+        image_set, date = l[f("logo")], l[f("releaseDate")]
+        if langue == "en" and ident in francais:
+            nom_set = francais[ident].get("name") or nom_set
+            image_set = francais[ident].get("logo") or image_set
+        sets[(langue, ident)] = (nom_set, logo(image_set), date or "")
     for langue, origine in [("en", "i"), ("ja", "j")]:
         t = charger(CATALOGUE + f"cards-{langue}.json")
         f = t["fields"].index
         for l in t["rows"]:
-            nom_serie = sets.get((langue, l[f("setId")]))
-            if nom_serie and origine == "j":
-                nom_serie += " (JP)"
+            cle_set = f'{origine}:{l[f("setId")]}'
+            infos = sets.get((langue, l[f("setId")]))
+            if infos:
+                extensions[cle_set] = {"n": infos[0], "logo": infos[1], "d": infos[2]}
             image = l[f("image")] or ""
             for v in l[f("variants")] or []:
                 if len(v) > 1 and v[1]:
-                    series[str(v[1])] = (nom_serie or "", origine, image)
+                    series[str(v[1])] = (infos[0] if infos else "", origine, image, cle_set if infos else "")
 except Exception as e:
     print("Séries indisponibles :", repr(e))
 
@@ -105,8 +130,8 @@ for cle, v in prix.items():
     idp, variante = cle.split("|")
     nom = noms.get(int(idp), idp) + variante
     pct = (v / a - 1) * 100
-    s, o, img = series.get(idp, ("", "", ""))
-    cartes.append({"id": idp, "n": nom, "p": v, "c": round(pct, 1), "s": s, "o": o, "img": img,
+    s, o, img, x = series.get(idp, ("", "", "", ""))
+    cartes.append({"id": idp, "n": nom, "p": v, "c": round(pct, 1), "s": s, "o": o, "img": img, "x": x,
                    "h": [r.get(cle) for r in releves]})
     if anciens and abs(pct) >= seuil(max(a, v) if pct < 0 else max(v, 25)):
         (hausses if pct > 0 else baisses).append(
@@ -116,7 +141,8 @@ print("Cartes avec série :", sum(1 for c in cartes if c["s"]), "sur", len(carte
 
 site = pathlib.Path("site"); site.mkdir(exist_ok=True)
 (site / "data.json").write_text(json.dumps(
-    {"jours": jours, "depuis": jours[ref], "cartes": cartes}), encoding="utf-8")
+    {"jours": jours, "depuis": jours[ref], "cartes": cartes,
+     "extensions": {c["x"]: extensions[c["x"]] for c in cartes if c["x"]}}), encoding="utf-8")
 (site / "index.html").write_text(
     pathlib.Path("page.html").read_text(encoding="utf-8"), encoding="utf-8")
 
