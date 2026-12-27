@@ -76,6 +76,24 @@ anciens = [i for i, d in enumerate(jours) if d <= limite]
 ref = anciens[-1] if anciens else 0
 noms = {c["idProduct"]: c["name"] for c in charger(CARTES)["products"]}
 
+# Séries et origine de chaque carte (catalogue tiers, non officiel)
+series = {}
+CATALOGUE = "https://raw.githubusercontent.com/ZyzyThePizi/pokemon-price-data/main/catalog/v2/"
+try:
+    t = charger(CATALOGUE + "sets.json")
+    f = t["fields"].index
+    sets = {(l[f("lang")], l[f("id")]): l[f("nameEn")] or l[f("name")] for l in t["rows"]}
+    for langue, origine in [("en", "i"), ("ja", "j")]:
+        t = charger(CATALOGUE + f"cards-{langue}.json")
+        f = t["fields"].index
+        for l in t["rows"]:
+            nom_serie = sets.get((langue, l[f("setId")]))
+            for v in l[f("variants")] or []:
+                if nom_serie and len(v) > 1 and v[1]:
+                    series[str(v[1])] = (nom_serie + (" (JP)" if origine == "j" else ""), origine)
+except Exception as e:
+    print("Séries indisponibles :", repr(e))
+
 cartes, hausses, baisses = [], [], []
 for cle, v in prix.items():
     a = releves[ref].get(cle) or v
@@ -84,11 +102,14 @@ for cle, v in prix.items():
     idp, variante = cle.split("|")
     nom = noms.get(int(idp), idp) + variante
     pct = (v / a - 1) * 100
-    cartes.append({"id": idp, "n": nom, "p": v, "c": round(pct, 1),
+    s, o = series.get(idp, ("", ""))
+    cartes.append({"id": idp, "n": nom, "p": v, "c": round(pct, 1), "s": s, "o": o,
                    "h": [r.get(cle) for r in releves]})
     if anciens and abs(pct) >= seuil(max(a, v) if pct < 0 else max(v, 25)):
         (hausses if pct > 0 else baisses).append(
             (abs(v - a), f"{nom} : {a:.2f} € → {v:.2f} € ({pct:+.0f} %)"))
+
+print("Cartes avec série :", sum(1 for c in cartes if c["s"]), "sur", len(cartes))
 
 site = pathlib.Path("site"); site.mkdir(exist_ok=True)
 (site / "data.json").write_text(json.dumps(
