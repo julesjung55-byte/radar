@@ -471,6 +471,18 @@ function chercherCourbe(c){
     const y=scrollY;voir();scrollTo(0,y);
   }).catch(()=>{c.demande=false;delete paquets[n]});
 }
+// Recharge la page quand une version plus récente est publiée
+const VERSION='__VERSION__';
+function verifierVersion(){
+  if(!/^[0-9a-f]{12}$/.test(VERSION)) return;
+  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
+    const v=t.trim(), saisie=['INPUT','TEXTAREA'].includes(document.activeElement?.tagName);
+    // l’adresse porte déjà ce numéro : on ne recharge pas en boucle
+    if(/^[0-9a-f]{12}$/.test(v)&&v!==VERSION&&!saisie&&!location.search.includes('v='+v)) location.replace(location.pathname+'?v='+v);
+  }).catch(()=>{});
+}
+verifierVersion();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifierVersion()});
 fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent=`Mis à jour le ${d.jours.at(-1)}, variation depuis le ${d.depuis}`;voir()})
   .catch(()=>$('info').textContent='Données indisponibles. Relancez « Radar » dans Actions.');
 </script></html>

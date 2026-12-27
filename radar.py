@@ -1,3 +1,4 @@
+import hashlib
 import datetime as dt, gzip, json, os, pathlib, time, urllib.error, urllib.request
 
 BASE = "https://downloads.s3.cardmarket.com/productCatalog/"
@@ -202,8 +203,11 @@ for n, lot in paquets.items():
 (site / "data.json").write_text(json.dumps(
     {"jours": jours, "depuis": jours[ref], "cartes": cartes,
      "extensions": {x: extensions[x] for x in {c["x"] for c in cartes} | cles_autres if x in extensions}}), encoding="utf-8")
-(site / "index.html").write_text(
-    pathlib.Path("page.html").read_text(encoding="utf-8"), encoding="utf-8")
+# Numéro de version de la page, pour que l'application se recharge après un changement
+page = pathlib.Path("page.html").read_text(encoding="utf-8")
+version = hashlib.sha256(page.encode("utf-8")).hexdigest()[:12]
+(site / "index.html").write_text(page.replace("__VERSION__", version), encoding="utf-8")
+(site / "version.txt").write_text(version, encoding="utf-8")
 
 if not deja:
     if anciens:
