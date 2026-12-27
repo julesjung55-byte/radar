@@ -32,6 +32,7 @@ h2{font-size:14px;margin:10px 0 4px}
 .e{position:relative;border:1px solid var(--li);border-radius:12px;padding:8px;text-align:center;font-size:12px;font-weight:600}
 .e img{display:block;height:34px;max-width:100%;object-fit:contain;margin:0 auto 4px}
 table{width:100%;margin:10px 0 4px;border-collapse:collapse;font-size:14px}td{padding:6px 0;border-bottom:1px solid var(--li);text-align:left}td+td{text-align:right}.r small.up{color:var(--up)}
+#opp,.fav{display:block;width:100%;margin-top:10px;border:1px solid var(--li);border-radius:20px;color:var(--fg);padding:10px}
 #retour{display:block;padding:12px 0;font-weight:600}
 [hidden]{display:none!important}
 </style>
@@ -60,6 +61,15 @@ function photo(c){
 const badge=c=>`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'+':'')+String(c.c).replace('.',',')+' %':'non fiable'}</span>`;
 const fragile=c=>c.f?'<small class="w">⚠️ Hausse fragile</small>':'';
 const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}${Math.round(c.p)} €<br>${badge(c)}</div>`;
+const cle=c=>c.id+(c.n.includes('(holo/reverse)')?'h':'');
+let favoris=[];
+try{favoris=JSON.parse(localStorage.getItem('favoris'))||[]}catch(e){}
+const etoile=c=>`<button class="fav" data-f="${esc(cle(c))}">${favoris.includes(cle(c))?'★ Dans mes favoris':'☆ Ajouter aux favoris'}</button>`;
+// Hausse au-dessus du seuil selon le prix, confirmée et non fragile
+function opportunite(c){
+  const seuil=c.p>=500?10:c.p>=100?12:c.p>=50?15:c.p>=30?20:25;
+  return c.ok&&c.c>=seuil&&!c.f&&confirmation(c).includes('✅');
+}
 function confirmation(c){
   const a=c.h[D.jours.indexOf(D.depuis)], m7=c.m&&c.m[2];
   if(!c.ok||Math.abs(c.c)<10||!a||!m7) return '';
@@ -76,7 +86,7 @@ function ebay(c){
   const u='https://www.ebay.fr/sch/i.html?_nkw='+encodeURIComponent('pokemon '+nom+(c.o==='j'?' japonais':''));
   return `<a href="${u}&LH_Sold=1&LH_Complete=1">Vendues sur eBay</a><a href="${u}">En vente sur eBay</a>`;
 }
-const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.n)}<small>${esc(c.s||'')}</small>${fragile(c)}${confirmation(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${courbe(c.h,c.c<0?'dn':'up',36)}</div>`;
+const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(c.n)}<small>${esc(c.s||'')}</small>${fragile(c)}${confirmation(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${courbe(c.h,c.c<0?'dn':'up',36)}${etoile(c)}</div>`;
 function detail(c){
   const v=c.h.filter(x=>x!=null);
   return grande(c)+`<div class="big">${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p>${c.f?'<p>⚠️ Hausse fragile : ce niveau de prix n’a pas encore tenu 3 relevés. Attendez avant d’acheter.</p>':''}${moyennes(c)}${liens(c)}${ebay(c)}</div>`;
@@ -90,7 +100,10 @@ function accueil(){
   for(const c of D.cartes) if(c.o===vue.lg&&c.x) nb[c.x]=(nb[c.x]||0)+1;
   const ext=Object.keys(nb).sort((a,b)=>(D.extensions[b].d||'').localeCompare(D.extensions[a].d||''));
   const autres=D.cartes.filter(c=>!c.x).length;
-  return rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
+  const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
+  return `<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
+    +(favs.length?rail('⭐ Mes favoris',favs):'')
+    +rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
     +rail('📉 Plus fortes baisses',l.filter(c=>c.c<0).sort((a,b)=>a.c-b.c).slice(0,20))
     +'<h2>Extensions</h2><div class="grille">'
     +ext.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}">${e.logo?`<img loading="lazy" alt="" src="${esc(e.logo)}" onerror="this.remove()">`:''}${esc(e.n)}<p>${nb[k]} carte${nb[k]>1?'s':''}</p></div>`}).join('')
@@ -98,12 +111,12 @@ function accueil(){
 }
 function liste(){
   const q=$('q').value.toLowerCase();
-  const l=D.cartes.filter(c=>(q?c.o===vue.lg||!c.o:vue.set==='?'?!c.x:c.x===vue.set)&&c.n.toLowerCase().includes(q))
+  const l=D.cartes.filter(c=>(q?c.o===vue.lg||!c.o:vue.set==='!'?c.o===vue.lg&&opportunite(c):vue.set==='?'?!c.x:c.x===vue.set)&&c.n.toLowerCase().includes(q))
     .sort((a,b)=>vue.tri==='haut'?b.p-a.p:vue.tri==='bas'?a.p-b.p:b.c-a.c);
-  const titre=q?'Résultats':vue.set==='?'?'Extension inconnue':D.extensions[vue.set].n;
+  const titre=q?'Résultats':vue.set==='!'?'🎯 Opportunités':vue.set==='?'?'Extension inconnue':D.extensions[vue.set].n;
   const options=[['var','Plus fortes hausses'],['haut','Prix décroissant'],['bas','Prix croissant']]
     .map(([v,n])=>`<option value="${v}"${v===vue.tri?' selected':''}>${n}</option>`).join('');
-  return `<h2>${esc(titre)}</h2><select id="t" aria-label="Trier">${options}</select>`
+  return `<h2>${esc(titre)}</h2>${vue.set==='!'&&!q?'<p>Hausses au-dessus de vos seuils, confirmées par la moyenne 7 jours et non fragiles. Ce n’est pas une garantie de gain.</p>':''}<select id="t" aria-label="Trier">${options}</select>`
     +(l.length?l.slice(0,100).map(grande).join(''):'<p>Aucune carte trouvée.</p>')
     +(l.length>100?`<p>100 cartes affichées sur ${l.length}. Utilisez la recherche.</p>`:'');
 }
@@ -125,6 +138,14 @@ $('vue').onclick=e=>{
     else{vue.set=null;$('q').value='';voir();scrollTo(0,0)}
     return;
   }
+  const f=e.target.closest('[data-f]');
+  if(f){
+    const k=f.dataset.f;
+    favoris=favoris.includes(k)?favoris.filter(v=>v!==k):[...favoris,k];
+    try{localStorage.setItem('favoris',JSON.stringify(favoris))}catch(e){}
+    const y=scrollY;voir();scrollTo(0,y);return;
+  }
+  if(e.target.closest('#opp')){vue.set='!';voir();scrollTo(0,0);return}
   const x=e.target.closest('[data-x]'), c=e.target.closest('[data-c]');
   if(x){vue.set=x.dataset.x;voir();scrollTo(0,0)}
   else if(c&&vue.carte==null){hauteur=scrollY;vue.carte=+c.dataset.c;voir();scrollTo(0,0)}
