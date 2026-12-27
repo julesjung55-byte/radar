@@ -59,7 +59,7 @@ function photo(c){
   const tag=u?`<img loading="lazy" alt="" src="${esc(u)}" data-s="${esc(secours)}" onerror="if(this.dataset.s){this.src=this.dataset.s;this.dataset.s=''}else this.remove()">`:'';
   return `<div class="img">Image indisponible${tag}</div>`;
 }
-const badge=c=>c.hors?'':`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'+':'')+String(c.c).replace('.',',')+' %':'non fiable'}</span>`;
+const badge=c=>sansCourbe(c)?'':`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'+':'')+String(c.c).replace('.',',')+' %':'non fiable'}</span>`;
 const fragile=c=>c.f?'<small class="w">⚠️ Hausse fragile</small>':'';
 const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}${Math.round(c.p)} €<br>${badge(c)}</div>`;
 const cle=c=>c.id+(c.n.includes('(holo/reverse)')?'h':'');
@@ -100,7 +100,11 @@ function collection(){
   return '<h2>💼 Mes cartes</h2>'
     +(achat?`<p>Payé ${eur(achat)}, vaut environ ${eur(valeur)} : <b class="${valeur<achat?'dn':'up'}">${signe(valeur-achat)}</b><br>Avant commission et frais d’envoi.</p>`:'')
     +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Cherchez son nom, touchez-la, puis « Je la possède ».</p>'
-    +l.map(grande).join('')
+    +l.map(c=>{
+      chercherCourbe(c);
+      const v=c.h.filter(x=>x!=null);
+      return grande(c)+(v.length?`<div class="big">${courbe(c.h,c.c<0?'dn':'up',120)}<p>Du ${D.jours[0]} au ${D.jours.at(-1)} : min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}</p></div>`:'');
+    }).join('')
     +absentes.map(k=>`<p>${esc(miennes[k].nom)} : prix introuvable pour le moment.</p><button class="fav" data-del="${esc(k)}">Retirer</button>`).join('');
 }
 function confirmation(c){
@@ -126,16 +130,17 @@ function ebay(c){
     +societes.map(s=>{const u=url(base+' '+s+' '+vue.note);return `<tr><td>${s} ${vue.note}</td><td><a href="${u}${vendues}">Vendues</a></td><td><a href="${u}">En vente</a></td></tr>`}).join('')
     +'</table><p>Recherches eBay : vérifiez la société et la note sur la photo.</p>';
 }
-const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(titre(c))}<small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}</small>${fragile(c)}${confirmation(c)}${gain(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${c.hors?'':courbe(c.h,c.c<0?'dn':'up',36)}${ajout(c)}${etoile(c)}</div>`;
+const grande=c=>`<div class="r" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(titre(c))}<small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}</small>${fragile(c)}${confirmation(c)}${gain(c)}</b><div class="v">${eur(c.p)} ${badge(c)}</div>${sansCourbe(c)?'':courbe(c.h,c.c<0?'dn':'up',36)}${ajout(c)}${etoile(c)}</div>`;
 function detail(c){
-  const v=c.hors?[]:c.h.filter(x=>x!=null), k=cle(c), voulu=favoris.includes(k);
+  chercherCourbe(c);
+  const v=c.h.filter(x=>x!=null), k=cle(c), voulu=favoris.includes(k);
   const i=(vue.voisins||[]).indexOf(vue.carte);
   const fleches=i<0||vue.voisins.length<2?'':`<div class="nav"><button data-va="-1">‹ Précédente</button><button data-va="1">Suivante ›</button></div>`;
   const onglets=[['col','Collection'],['prix','Prix'],['souhait','Souhaits']]
     .map(([id,n])=>`<button data-o="${id}" class="${vue.onglet===id?'on':''}">${n}</button>`).join('');
   const contenu=vue.onglet==='col'?fiche(c)
     :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos souhaits. Elle apparaît en haut de l’accueil.':'Vous ne recherchez pas encore cette carte.'}</p><button class="fav" data-f="${esc(k)}">${voulu?'♥ Retirer de mes souhaits':'♡ Ajouter à mes souhaits'}</button>`
-    :c.hors?`<div class="v">${eur(c.p)}</div><p>Carte sous 25 € : prix du jour seulement, sans courbe ni alerte.</p>${liens(c)}${ebay(c)}`
+    :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${liens(c)}${ebay(c)}`
     :`<div class="v">${eur(c.p)} ${badge(c)}</div>${confirmation(c)}${fragile(c)}${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p>${moyennes(c)}${liens(c)}${ebay(c)}`;
   return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur" data-f="${esc(k)}" aria-label="Souhaits">${voulu?'♥':'♡'}</button></div><p>${esc([c.num&&'n° '+c.num,c.s].filter(Boolean).join(' · '))}</p>`
     +`<div class="r gd">${photo(c)}${gain(c)}</div>${fleches}<nav>${onglets}</nav><div class="big">${contenu}</div>`;
@@ -165,10 +170,13 @@ function accueil(){
 function groupes(ext,nb){
   const g=new Map();
   for(const k of ext){
-    const nom=D.extensions[k].g||'Autres';
+    const e=D.extensions[k];
+    const nom=/mc ?donald|mcdo/i.test(e.n+' '+(e.g||''))?'McDonald’s':e.g||'Autres';
     g.set(nom,[...(g.get(nom)||[]),k]);
   }
-  return [...g].map(([nom,l])=>`<h3>${esc(nom)}</h3><div class="grille">`
+  // McDonald's tout en bas
+  const mc=([nom])=>nom==='McDonald’s'?1:0;
+  return [...g].sort((a,b)=>mc(a)-mc(b)).map(([nom,l])=>`<h3>${esc(nom)}</h3><div class="grille">`
     +l.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}">${e.logo?`<img loading="lazy" alt="" src="${esc(e.logo)}" onerror="this.remove()">`:''}${esc(e.n)}<p>${nb[k]||0} suivie${nb[k]>1?'s':''}</p></div>`}).join('')+'</div>').join('');
 }
 function liste(){
@@ -267,17 +275,33 @@ function liens(c){
   return l.map(([n,i])=>`<a href="${u}&language=${i}&minCondition=2">Annonces ${n}, Near Mint ou mieux</a>`).join('')+`<a href="${u}">Toutes les annonces</a>`;
 }
 // Écarte les prix aberrants et les variations non fiables
+function evaluer(c,j){
+  const bas=c.hors?Math.min(c.p*0.1,1):Math.max(1,c.p*0.1);
+  c.h=c.h.map(x=>x!=null&&x>=bas?x:null);
+  const a=c.h[j], k=a?c.p/a:0;
+  c.ok=k>=1/3&&k<=3;
+  c.c=c.ok?Math.round((k-1)*1000)/10:0;
+  // Fragile : au moins un des 3 derniers relevés n'avait pas fait la moitié de la hausse
+  c.f=c.c>=10&&c.h.slice(-3).some(x=>x==null||x<(a+c.p)/2);
+}
 function nettoyer(d){
   const j=d.jours.indexOf(d.depuis);
-  for(const c of d.cartes){
-    c.h=c.h.map(x=>x!=null&&x>=Math.max(1,c.p*0.1)?x:null);
-    const a=c.h[j], k=a?c.p/a:0;
-    c.ok=k>=1/3&&k<=3;
-    c.c=c.ok?Math.round((k-1)*1000)/10:0;
-    // Fragile : au moins un des 3 derniers relevés n'avait pas fait la moitié de la hausse
-    c.f=c.c>=10&&c.h.slice(-3).some(x=>x==null||x<(a+c.p)/2);
-  }
+  for(const c of d.cartes) evaluer(c,j);
   return d;
+}
+// Historique des cartes sous 25 €, chargé seulement quand on en a besoin
+const paquets={};
+const sansCourbe=c=>!c.h.some(x=>x!=null);
+function chercherCourbe(c){
+  if(!c.hors||c.demande) return;
+  c.demande=true;
+  const n=c.id%100;
+  paquets[n]=paquets[n]||fetch(`h/${n}.json`,{cache:'no-store'}).then(r=>r.json());
+  paquets[n].then(lot=>{
+    c.h=lot[c.id+'|'+(c.n.includes('(holo/reverse)')?' (holo/reverse)':'')]||[];
+    evaluer(c,D.jours.indexOf(D.depuis));
+    const y=scrollY;voir();scrollTo(0,y);
+  }).catch(()=>{c.demande=false;delete paquets[n]});
 }
 fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent=`Mis à jour le ${d.jours.at(-1)}, variation depuis le ${d.depuis}`;voir()})
   .catch(()=>$('info').textContent='Données indisponibles. Relancez « Radar » dans Actions.');

@@ -185,7 +185,7 @@ site = pathlib.Path("site"); site.mkdir(exist_ok=True)
 
 # Toutes les autres cartes connues (sans courbe), pour la recherche et la collection
 suivies = {(c["id"], "(holo/reverse)" in c["n"]) for c in cartes}
-autres, cles_autres = [], set()
+autres, cles_autres, paquets = [], set(), {}
 for cle, v in prix.items():
     idp, variante = cle.split("|")
     if (idp, bool(variante)) in suivies or idp not in series:
@@ -194,6 +194,10 @@ for cle, v in prix.items():
     base = noms.get(int(idp), idp).split(" [")[0]
     autres.append([idp, 1 if variante else 0, v, nom_fr or traductions.get(base, base), x, numero, img, o, s])
     cles_autres.add(x)
+    paquets.setdefault(int(idp) % 100, {})[cle] = [r.get(cle) for r in releves]
+(site / "h").mkdir(exist_ok=True)
+for n, lot in paquets.items():
+    (site / "h" / f"{n}.json").write_text(json.dumps(lot, separators=(",", ":")), encoding="utf-8")
 (site / "tous.json").write_text(json.dumps(autres, separators=(",", ":")), encoding="utf-8")
 (site / "data.json").write_text(json.dumps(
     {"jours": jours, "depuis": jours[ref], "cartes": cartes,
