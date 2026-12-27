@@ -220,6 +220,7 @@ let favoris=[];
 try{favoris=JSON.parse(localStorage.getItem('favoris'))||[]}catch(e){}
 // Hausse au-dessus du seuil selon le prix, confirmée et non fragile
 function opportunite(c){
+  if(fiabilite(c)==='douteux') return false;
   const seuil=c.p>=500?10:c.p>=100?12:c.p>=50?15:c.p>=30?20:25;
   return c.ok&&c.c>=seuil&&!c.f&&confirmation(c).includes('✔︎');
 }
@@ -287,7 +288,7 @@ let profil={pseudo:'',avatar:'👤',photo:'',calme:false,premium:true};
 try{profil={...profil,...JSON.parse(localStorage.getItem('profil'))}}catch(e){}
 const premium=()=>profil.premium!==false;
 const couronne='<svg class="cour" viewBox="0 0 24 18" aria-label="Premium"><path d="M2 16 1 3l6 5 5-7 5 7 6-5-1 13z"/></svg>';
-const offre=()=>`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Porte-monnaie, collection, achats et ventes et bilan.</p><span class="gros">1,99 € / mois</span><p>Bientôt disponible : aucun paiement n’est possible pour le moment. Vos cartes enregistrées sont conservées.</p></div>`;
+const offre=()=>`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Porte-monnaie, collection, alertes de prix, achats et ventes et bilan.</p><span class="gros">1,99 € / mois</span><p>Bientôt disponible : aucun paiement n’est possible pour le moment. Vos cartes enregistrées sont conservées.</p></div>`;
 // Contenu flouté d’exemple : aucune vraie donnée n’est affichée derrière le cadenas
 const floute=()=>`<div class="voile"><div class="flou" aria-hidden="true">${[['Carte Exemple','120,00 €'],['Autre carte','64,50 €'],['Troisième carte','38,00 €'],['Achat récent','15,00 €'],['Bénéfice du mois','+45,00 €'],['Dernière vente','72,00 €']].map(([a,b])=>`<div class="mc"><b>${a}</b><p>${b}</p></div>`).join('')}</div><div class="dessus">${offre()}</div></div>`;
 const tete=()=>profil.photo?`<img src="${esc(profil.photo)}" alt="">`:esc(profil.avatar);
@@ -460,12 +461,12 @@ function recents(){
 }
 function reglages(){
   const onglets=`<nav class="quatre">${[['regl','Réglages'],['alertes','🔔 Mes alertes'],['coll','💼 Ma collection'],['recent','🔁 Achats et ventes'],['infos','🔒 Mes infos'],['prem','Premium']].map(([v,n])=>{
-    const ferme=!premium()&&['coll','recent'].includes(v);
+    const ferme=!premium()&&['alertes','coll','recent'].includes(v);
     const texte=v==='prem'?couronne+' Premium':ferme?`${couronne}<span>🔒 ${n.slice(n.indexOf(' ')+1)}</span><small>1,99 € / mois</small>`:n;
     return `<button data-onglet-reg="${v}" class="${v===ongletReg?'on':''}${ferme?' ferme':''}">${texte}</button>`}).join('')}</nav>`;
-  if(ongletReg==='prem') return onglets+(premium()?`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Activé : aperçu gratuit. Porte-monnaie, collection, achats et ventes et bilan sont ouverts.</p></div>`:offre())
+  if(ongletReg==='prem') return onglets+(premium()?`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Activé : aperçu gratuit. Porte-monnaie, collection, alertes de prix, achats et ventes et bilan sont ouverts.</p></div>`:offre())
     +`<div class="duo">${[['1','Premium'],['0','Version gratuite']].map(([v,n])=>`<button class="fav${v===(premium()?'1':'0')?' on':''}" data-premium="${v}">${n}</button>`).join('')}</div><p>Bouton d’essai, pour comparer les deux versions. Aucun paiement n’est possible pour le moment.</p>`;
-  if(['coll','recent'].includes(ongletReg)&&!premium()) return onglets+floute();
+  if(['alertes','coll','recent'].includes(ongletReg)&&!premium()) return onglets+floute();
   if(ongletReg==='infos') return onglets+infos();
   if(ongletReg==='alertes') return onglets+mesAlertes();
   if(ongletReg==='coll') return onglets+maCollection();
@@ -537,6 +538,20 @@ function resume(){
   const t=portefeuille(l);
   if(t) return `<button id="coll"><small>👛 Porte-monnaie · ${n} carte${n>1?'s':''} ›</small><b>${eur(t.valeur)}</b> ${couleur(comptes().total)}</button>`;
   return `<button id="coll">👛 Porte-monnaie (${n} carte${n>1?'s':''}) ›<small>${n?'Ajoutez le prix payé pour voir vos gains.':'Ajoutez vos cartes pour suivre leur valeur.'}</small></button>`;
+}
+// Indice de fiabilité du prix : surtout l’accord avec la moyenne 7 jours ; l’historique importé est trop irrégulier pour juger sur la seule fréquence
+const changements=c=>{const v=c.h.slice(debutPeriode(30)).filter(x=>x!=null);return v.filter((x,i)=>i&&x!==v[i-1]).length};
+function fiabilite(c){
+  if(c.hors||sansCourbe(c)) return '';
+  const a7=c.m&&c.m[2], ecart7=a7?Math.abs(c.p/a7-1):null, n=changements(c);
+  if(!c.ok||ecart7>0.35) return 'douteux';
+  return ecart7!=null&&ecart7<=0.15&&n>=2?'solide':'verif';
+}
+function noteFiabilite(c){
+  const f=fiabilite(c);
+  if(!f) return '';
+  const [icone_,titre_,texte]={solide:['🔵','Prix solide','Il a évolué récemment et reste proche de la moyenne 7 jours.'],verif:['🟣','Prix à vérifier','Comparez avec des ventes conclues avant d’acheter.'],douteux:['🔴','Prix douteux','Instable ou loin de la moyenne 7 jours.']}[f];
+  return `<p><b class="${f==='douteux'?'dn':f==='solide'?'up':''}">${icone_} ${titre_}</b><br><small>${texte} Indice, pas une garantie.</small></p>`;
 }
 function confirmation(c){
   const a=c.h[D.jours.indexOf(D.depuis)], m7=c.m&&c.m[2];
@@ -648,7 +663,7 @@ function observe(c){
   const limite=new Date(Date.now()-90*864e5).toLocaleDateString('sv-SE'), r=l.filter(x=>x.d>=limite);
   const moy=r.length?r.reduce((t,x)=>t+x.p,0)/r.length:0, d=moy?(c.p/moy-1)*100:0;
   return '<h2>👀 Mes prix observés</h2>'
-    +(r.length?`<div class="total"><small>Moyenne de ${r.length} vente${r.length>1?'s':''} (90 jours)</small><span class="gros">${eur(moy)}</span><p>Cardmarket : ${eur(c.p)} (${d>0?'+':''}${d.toFixed(0)} % par rapport à votre moyenne)</p></div>`:'<p>Notez les ventes conclues que vous voyez : même carte, même langue, même état, non gradée.</p>')
+    +(r.length?`<div class="total"><small>Moyenne de ${r.length} vente${r.length>1?'s':''} (90 jours)</small><span class="gros">${eur(moy)}</span><p>Cardmarket : ${eur(c.p)} (${d>0?'+':''}${d.toFixed(0)} % par rapport à votre moyenne)</p>${Math.abs(d)>20?'<p class="dn">⚠️ Écart de plus de 20 % avec vos ventes : vérifiez avant d’acheter ou de vendre.</p>':''}</div>`:'<p>Notez les ventes conclues que vous voyez : même carte, même langue, même état, non gradée.</p>')
     +(l.length?`<table>${l.map(x=>`<tr><td>${x.d.split('-').reverse().join('/')}</td><td>${eur(x.p)}</td><td><button class="fav" data-obsdel="${x.id}" aria-label="Supprimer">✕</button></td></tr>`).join('')}</table>`:'')
     +`<label>Prix vendu (€)<input id="op" type="text" inputmode="decimal" autocomplete="off"></label><label>Date de la vente<input id="od" type="date" value="${aujourdhui()}" max="${aujourdhui()}"></label><button class="fav" data-obs="${esc(k)}">Noter cette vente</button><p id="om" class="dn" role="status"></p>`;
 }
@@ -657,9 +672,10 @@ const atteint=c=>{const t=cibles[cle(c)];return !!t&&(t.sens==='achat'?c.p<=t.pr
 // Liste à coller dans le secret GitHub ALERTES : « carte:prix:a » (achat) ou « :v » (vente)
 // Cartes possédées non gradées, avec un prix d’achat : prix à partir duquel prévenir
 const seuilsGain=()=>!premium()||!seuil?[]:Object.entries(miennes).filter(([k,m])=>!k.endsWith('#g')&&!m.grade&&m.achat>0).map(([k,m])=>[k,Math.round(m.achat*(1+seuil/100)*100)/100]);
-const texteAlertes=()=>[...Object.entries(cibles).map(([k,t])=>`${k}:${t.prix}:${t.sens==='achat'?'a':'v'}`),...seuilsGain().filter(([k])=>cibles[k]?.sens!=='vente').map(([k,p])=>`${k}:${p}:v`)].join(',');
+const texteAlertes=()=>!premium()?'':[...Object.entries(cibles).map(([k,t])=>`${k}:${t.prix}:${t.sens==='achat'?'a':'v'}`),...seuilsGain().filter(([k])=>cibles[k]?.sens!=='vente').map(([k,p])=>`${k}:${p}:v`)].join(',');
 const boutonAlertes=()=>texteAlertes()?`<button class="fav" data-alertes>Copier mes alertes (${texteAlertes().split(',').length})</button><p>Pour la notification de 8h, collez-les sur GitHub dans un secret nommé ALERTES. Refaites-le après chaque changement.</p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions">Ouvrir les secrets GitHub</a><textarea id="al" rows="2" aria-label="Mes alertes" readonly hidden></textarea><p id="am" role="status"></p>`:'';
 function cible(c){
+  if(!premium()) return `<h2>🔔 Prix cible</h2><div class="total offre">${couronne}<b>🔒 Alertes de prix</b><p>Soyez prévenu quand une carte atteint votre prix.</p><span class="gros">1,99 € / mois</span></div>`;
   const k=esc(cle(c)), t=cibles[cle(c)];
   const etat=t?`<div class="avis"><span>${t.sens==='achat'?'Acheter à':'Vendre à'}</span><span class="up">${eur(t.prix)}</span></div><p class="${atteint(c)?'up':'mu'}">${atteint(c)?'🔔 Prix atteint : '+eur(c.p)+'.':'En attente : prix actuel '+eur(c.p)+'.'}</p>`:`<p>Prix actuel : ${eur(c.p)}. Touchez un prix à suivre.</p>`;
   // Des prix tout prêts : un seul toucher, sans clavier
@@ -775,7 +791,7 @@ function detail(c){
   const contenu=vue.onglet==='col'?(premium()?choix+fiche(x)+vendre(x):offre())
     :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos favoris. Elle apparaît en haut de l’accueil.':'Cette carte n’est pas dans vos favoris.'}</p><button class="fav${voulu?' on':''}" data-f="${esc(k)}">${icone(I.coeur)}${voulu?'Retirer de mes favoris':'Ajouter à mes favoris'}</button>`
     :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${cible(c)}${observe(c)}${ebay(c)}`
-    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${veille(c)}${confirmation(c)}${fragile(c)}${periodes()}${surPeriode(c)}${cible(c)}${observe(c)}${ebay(c)}`;
+    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${noteFiabilite(c)}${veille(c)}${confirmation(c)}${fragile(c)}${periodes()}${surPeriode(c)}${cible(c)}${observe(c)}${ebay(c)}`;
   const autre=D.cartes.findIndex(x=>x!==c&&x.id===c.id);
   const versions=autre<0?'':`<nav>${[c,D.cartes[autre]].sort((a,b)=>holo(a)-holo(b)).map(x=>`<button data-version="${D.cartes.indexOf(x)}" class="${x===c?'on':''}">${holo(x)?'Holo / reverse':'Normale'} · ${eur(x.p)}</button>`).join('')}</nav>`;
   return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur${voulu?' on':''}" data-f="${esc(k)}" aria-label="Favori" aria-pressed="${voulu}">${icone(I.coeur)}</button></div><p>${esc([c.num&&'n° '+c.num,c.s].filter(Boolean).join(' · '))}</p>`
@@ -795,6 +811,7 @@ function deSemaine(c){
   return a?(c.p/a-1)*100:0;
 }
 function classement(l){
+  l=l.filter(c=>fiabilite(c)!=='douteux');
   if(vue.top!=='sem') return rail('🚀 Plus fortes hausses',l.filter(c=>c.ok&&c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
     +rail('📉 Plus fortes baisses',l.filter(c=>c.ok&&c.c<0).sort((a,b)=>a.c-b.c).slice(0,20));
   const h=l.map(c=>[c,deSemaine(c)]);
@@ -810,7 +827,7 @@ function accueil(){
   const autres=D.cartes.filter(c=>!c.x).length;
   const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
   const mes=possedees();
-  const prets=D.cartes.filter(atteint);
+  const prets=premium()?D.cartes.filter(atteint):[];
   return (prets.length?rail('🔔 Prix cible atteint',prets):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
