@@ -283,9 +283,9 @@ let profil={pseudo:'',avatar:'👤',photo:'',calme:false,premium:true};
 try{profil={...profil,...JSON.parse(localStorage.getItem('profil'))}}catch(e){}
 const premium=()=>profil.premium!==false;
 const couronne='<svg class="cour" viewBox="0 0 24 18" aria-label="Premium"><path d="M2 16 1 3l6 5 5-7 5 7 6-5-1 13z"/></svg>';
-const offre=()=>`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Porte-monnaie, collection, achats et ventes, bilan et informations personnelles.</p><span class="gros">1,99 € / mois</span><p>Bientôt disponible : aucun paiement n’est possible pour le moment. Vos cartes enregistrées sont conservées.</p></div>`;
+const offre=()=>`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Porte-monnaie, collection, achats et ventes et bilan.</p><span class="gros">1,99 € / mois</span><p>Bientôt disponible : aucun paiement n’est possible pour le moment. Vos cartes enregistrées sont conservées.</p></div>`;
 // Contenu flouté d’exemple : aucune vraie donnée n’est affichée derrière le cadenas
-const floute=()=>`<div class="voile"><div class="flou" aria-hidden="true">${[['Carte Exemple','120,00 €'],['Autre carte','64,50 €'],['Troisième carte','38,00 €'],['Mon adresse','12 rue Exemple'],['Bénéfice du mois','+45,00 €'],['Dernière vente','72,00 €']].map(([a,b])=>`<div class="mc"><b>${a}</b><p>${b}</p></div>`).join('')}</div><div class="dessus">${offre()}</div></div>`;
+const floute=()=>`<div class="voile"><div class="flou" aria-hidden="true">${[['Carte Exemple','120,00 €'],['Autre carte','64,50 €'],['Troisième carte','38,00 €'],['Achat récent','15,00 €'],['Bénéfice du mois','+45,00 €'],['Dernière vente','72,00 €']].map(([a,b])=>`<div class="mc"><b>${a}</b><p>${b}</p></div>`).join('')}</div><div class="dessus">${offre()}</div></div>`;
 const tete=()=>profil.photo?`<img src="${esc(profil.photo)}" alt="">`:esc(profil.avatar);
 function appliquerProfil(){
   $('reg').innerHTML=`${premium()?couronne:''}<span class="av">${tete()}</span><span class="roue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.5M12 18.500V22M2 12h3.500M18.500 12H22M4.900 4.900l2.500 2.500M16.600 16.600l2.500 2.500M19.100 4.900l-2.500 2.500M7.400 16.600l-2.500 2.500"/></svg></span>`;
@@ -324,7 +324,7 @@ function infos(){
   if(!ouvert) return `<div class="avis">🔒 Informations protégées</div><button class="fav" data-ouvrir="">Déverrouiller</button><p>Face ID ou le code de votre iPhone. La première fois, l’iPhone propose de créer une clé d’accès « CardRise » : acceptez.</p><p class="dn" role="status">${erreurVerrou}</p>${erreurVerrou?'<button class="fav" data-ouvrir="neuf">Recréer le verrou</button>':''}`;
   const ligneInfo=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`, table=(titre,l)=>`<h2>${titre}</h2>`+(l.length?`<table>${l.join('')}</table>`:'<p>Rien pour l’instant.</p>');
   return formulaire()+table('👤 Profil',[ligneInfo('Pseudo',esc(profil.pseudo||'—')),ligneInfo('Image',profil.photo?'Photo personnelle':esc(profil.avatar))])
-    +(!premium()?offre():table('💼 Mes cartes',Object.values(miennes).map(m=>ligneInfo(esc(m.nom)+(m.grade?' · '+esc(texteGrade(m.grade)):''),`${m.qte} × ${m.achat?eur(m.achat):'prix non saisi'}`)))
+    +(!premium()?'':table('💼 Mes cartes',Object.values(miennes).map(m=>ligneInfo(esc(m.nom)+(m.grade?' · '+esc(texteGrade(m.grade)):''),`${m.qte} × ${m.achat?eur(m.achat):'prix non saisi'}`)))
     +table('🔔 Prix cibles',Object.entries(cibles).map(([k,t])=>{const c=D.cartes.find(x=>cle(x)===k.replace('#g',''));return ligneInfo(c?esc(titre(c)):esc(k),(t.sens==='achat'?'Acheter à ':'Vendre à ')+eur(t.prix))}))
     +table('💰 Mes ventes',ventes.map(v=>ligneInfo(esc(v.nom)+' · '+esc(v.date),`${v.qte} × ${eur(v.prix)}`)))
     )+table('💶 Mes frais',[ligneInfo('Commission',frais.com+' %'),ligneInfo('Envoi par carte',eur(frais.envoi))])
@@ -425,12 +425,12 @@ function recents(){
 }
 function reglages(){
   const onglets=`<nav class="quatre">${[['regl','Réglages'],['coll','💼 Ma collection'],['recent','🔁 Achats et ventes'],['infos','🔒 Mes infos'],['prem','Premium']].map(([v,n])=>{
-    const ferme=!premium()&&['coll','recent','infos'].includes(v);
+    const ferme=!premium()&&['coll','recent'].includes(v);
     const texte=v==='prem'?couronne+' Premium':ferme?`${couronne}<span>🔒 ${n.slice(n.indexOf(' ')+1)}</span><small>1,99 € / mois</small>`:n;
     return `<button data-onglet-reg="${v}" class="${v===ongletReg?'on':''}${ferme?' ferme':''}">${texte}</button>`}).join('')}</nav>`;
-  if(ongletReg==='prem') return onglets+(premium()?`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Activé : aperçu gratuit. Collection, achats et ventes, bilan et informations personnelles sont ouverts.</p></div>`:offre())
+  if(ongletReg==='prem') return onglets+(premium()?`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Activé : aperçu gratuit. Porte-monnaie, collection, achats et ventes et bilan sont ouverts.</p></div>`:offre())
     +`<div class="duo">${[['1','Premium'],['0','Version gratuite']].map(([v,n])=>`<button class="fav${v===(premium()?'1':'0')?' on':''}" data-premium="${v}">${n}</button>`).join('')}</div><p>Bouton d’essai, pour comparer les deux versions. Aucun paiement n’est possible pour le moment.</p>`;
-  if(ongletReg!=='regl'&&!premium()) return onglets+floute();
+  if(['coll','recent'].includes(ongletReg)&&!premium()) return onglets+floute();
   if(ongletReg==='infos') return onglets+infos();
   if(ongletReg==='coll') return onglets+maCollection();
   if(ongletReg==='recent') return onglets+recents();
