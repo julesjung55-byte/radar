@@ -569,6 +569,12 @@ function noteFiabilite(c){
 // Alerte de baisse (Diamant) : au moins 10 % sous la moyenne 30 jours. Elle informe, sans conseiller d’acheter.
 // La même règle est recopiée dans radar.py pour la notification.
 const enBaisse=c=>{const [,,a7,a30]=c.m||[];return assezChere(c)&&!!a30&&c.p<=a30*0.9&&!(a7&&Math.abs(c.p/a7-1)>0.35)};
+// Hausse continue (Diamant) : sur 1 mois, sur 7 jours, et pas de recul depuis la veille. Un constat, pas un conseil.
+function enHausseContinue(c){
+  if(!assezChere(c)||!c.ok||fiabilite(c)==='douteux') return false;
+  const h=c.h.filter(x=>x!=null), seuil=c.p>=500?10:c.p>=100?12:c.p>=50?15:c.p>=30?20:25;
+  return h.length>7&&c.c>=seuil&&c.p>h.at(-8)*1.02&&c.p>=h.at(-2);
+}
 function alerteBaisse(c){
   if(c.gr||c.hors||sansCourbe(c)) return '';
   if(!plus()) return `<h2>${couronneP} Aide à l’achat</h2><div class="voile aide"><div class="flou" aria-hidden="true">${[['Alerte baisse','−12 %'],['Moyenne 30 jours','48,00 €'],['Prix actuel','42,00 €'],['Favoris suivis','6'],['Dernière alerte','hier']].map(([a,b])=>`<div class="mc"><b>${a}</b><p>${b}</p></div>`).join('')}</div><div class="dessus">${`<div class="total offre plus">${couronneP}<b>🔒 CardRise Diamant</b><p>L’aide à l’achat : soyez prévenu quand un de vos favoris baisse de 10 %.</p><span class="gros">3,99 € / mois</span></div>`}</div></div>`;
@@ -855,8 +861,10 @@ function accueil(){
   const mes=possedees();
   const prets=premium()?D.cartes.filter(atteint):[];
   const bons=plus()?D.cartes.filter(c=>c.o===vue.lg&&dansTranche(c)&&dansAge(c)&&favoris.includes(cle(c))&&enBaisse(c)).sort((a,b)=>a.p/a.m[3]-b.p/b.m[3]).slice(0,20):[];
+  const suite=plus()?uneFois(D.cartes.filter(c=>c.o===vue.lg&&dansTranche(c)&&dansAge(c)&&enHausseContinue(c)).sort((a,b)=>b.c-a.c)).slice(0,20):[];
   return onglesAge()
     +(prets.length?rail('🔔 Prix cible atteint',prets):'')
+    +(plus()?(suite.length?rail('🔥 Hausse continue',suite):'<h2>🔥 Hausse continue</h2><p>Aucune carte aujourd’hui.</p>')+'<p><small>En hausse sur 1 mois et 7 jours. Ce n’est pas une garantie : elles peuvent rebaisser.</small></p>':`<button class="fav" data-onglet-diam>${couronneP} 🔒 Hausse continue · Diamant</button>`)
     +(bons.length?rail('📉 Favoris en baisse de 10 %',bons):'')
     +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('♥ Mes favoris',favs):'')
@@ -1098,6 +1106,7 @@ $('vue').onclick=e=>{
   if(rk){rapide.k=rk.dataset.rk;redessiner();return}
   if(e.target.closest('[data-rannule]')){rapide.k=null;redessiner();return}
   if(e.target.closest('[data-rok]')){if(validerRapide()) redessiner();return}
+  if(e.target.closest('[data-onglet-diam]')){ongletReg='prem';vue.set='%';vue.carte=null;$('q').value='';voir();scrollTo(0,0);return}
   const ag=e.target.closest('[data-age]');
   if(ag){vue.age=ag.dataset.age;redessiner();return}
   const tp=e.target.closest('[data-top]');
