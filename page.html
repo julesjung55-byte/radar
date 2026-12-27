@@ -30,7 +30,7 @@ h2{font-size:14px;margin:10px 0 4px}h3{font-size:15px;margin:18px 0 8px;padding-
 .rail{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
 .m{flex:0 0 72px;scroll-snap-align:start;text-align:center;font-size:11px;line-height:1.3;white-space:nowrap}
 .m .img{border-radius:4px;margin-bottom:2px;font-size:8px;white-space:normal}
-.grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grille{display:grid;grid-template-columns:1fr 1fr;gap:8px}[hidden]{display:none!important}
 .e{position:relative;border:1px solid var(--li);border-radius:12px;padding:8px;text-align:center;font-size:12px;font-weight:600}
 .e img{display:block;height:34px;max-width:100%;object-fit:contain;margin:0 auto 4px}
 .tete{display:flex;justify-content:space-between;align-items:center}.coeur{flex:none;font-size:30px;color:var(--fg)}.nav{display:flex}.gd{border:0;padding-top:12px}
@@ -713,7 +713,7 @@ function accueil(){
     +rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
     +rail('📉 Plus fortes baisses',l.filter(c=>c.c<0).sort((a,b)=>a.c-b.c).slice(0,20))
     +(premium()?`<div class="perso">${resume()}${mes.length?rail('💼 Mes cartes',mes):''}</div>`:`<div class="perso"><button id="coll">${couronne} Porte-monnaie · Premium</button></div>`)
-    +'<h2>Extensions</h2>'+groupes(ext,nb)
+    +'<h2>Extensions</h2><input id="qx" type="search" placeholder="Chercher une extension" aria-label="Chercher une extension"><p id="qx0" hidden>Aucune extension trouvée.</p>'+groupes(ext,nb)
     +(autres?`<div class="grille"><div class="e" data-x="?">Extension inconnue<p>${autres} carte${autres>1?'s':''}</p></div></div>`:'')
     +`<p class="releve">Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}</p>`;
 }
@@ -739,7 +739,7 @@ function groupes(ext,nb){
   // McDonald's tout en bas
   const mc=([nom])=>nom==='McDonald’s'?1:0;
   return [...g].sort((a,b)=>mc(a)-mc(b)).map(([nom,l])=>`<h3>${esc(nom)}</h3><div class="grille">`
-    +l.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}">${logoExt(e.logo,k)}${esc(e.n)}<p>${nb[k]||0} suivie${nb[k]>1?'s':''}</p></div>`}).join('')+'</div>').join('');
+    +l.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}" data-n="${esc(simple(e.n+' '+nom+' '+k.slice(2)))}">${logoExt(e.logo,k)}${esc(e.n)}<p>${nb[k]||0} suivie${nb[k]>1?'s':''}</p></div>`}).join('')+'</div>').join('');
 }
 // Sans pourcentage fiable : classée après les autres
 const hausse=c=>c.ok?c.c:-1e9;
@@ -860,6 +860,20 @@ $('vue').oninput=e=>{
   if(id!=='vu'&&id!=='port'&&id!=='bv') return;
   if(id==='bv') ecrire('benefvoulu',e.target.value); else vue[id]=e.target.value;$('avis').innerHTML=verdict(D.cartes[vue.carte]);
 };
+// Recherche d’une extension : on masque les cases sans redessiner la page, pour garder le clavier ouvert
+$('vue').addEventListener('input',e=>{
+  if(e.target.id!=='qx') return;
+  const mots=simple(e.target.value.trim()).split(/\s+/);
+  let n=0;
+  for(const g of $('vue').querySelectorAll('h3+.grille')){
+    let vus=0;
+    for(const x of g.children){const ok=mots.every(m=>x.dataset.n.includes(m));x.hidden=!ok;if(ok)vus++}
+    g.hidden=g.previousElementSibling.hidden=!vus;n+=vus;
+  }
+  const inconnue=$('vue').querySelector('.e[data-x="?"]');
+  if(inconnue) inconnue.parentNode.hidden=!!mots[0];
+  $('qx0').hidden=!!n;
+});
 $('q').oninput=()=>{vue.carte=null;chargerTout();voir()};
 function correspond(c,mots){
   c.t=c.t||simple(titre(c)+' '+c.n+' '+(c.s||''));
