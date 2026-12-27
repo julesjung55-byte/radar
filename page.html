@@ -122,9 +122,10 @@ header{gap:10px}header h1{flex:1;min-width:0;font-size:24px}.logo{width:44px;hei
 label.photo{display:block;box-sizing:border-box;width:100%;text-align:center;margin:10px 0}
 .duo .fav.on{border:1.5px solid var(--ac);color:var(--ac);background:var(--su)}#zf:empty{display:none}
 .calme .img::after{display:none}
+#lg{flex:none;white-space:nowrap;align-self:stretch}#lg[hidden]{display:none}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
-<div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><div id="zf"></div></div>
+<div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
 <main id="vue"></main>
 <script>
 let D, vue={lg:'i',set:null,carte:null,tri:'var',note:'10',per:30};
@@ -543,6 +544,8 @@ function voir(){
   // l’icône de filtre n’a de sens que sur l’accueil et les listes
   $('zf').innerHTML=vue.carte==null&&($('q').value||vue.set!=='$'&&vue.set!=='%')?tranches():'';
   if(!D)return;
+  $('lg').textContent=vue.lg==='i'?'🇫🇷 FR':'🇯🇵 JP';
+  $('lg').hidden=vue.carte!=null||vue.set==='$'||vue.set==='%';
   const retour=`<a id="retour" href="#">${icone(I.retour)}Retour</a>`;
   $('vue').innerHTML=vue.carte!=null?retour+detail(D.cartes[vue.carte])
     :$('q').value?retour+liste():vue.set==='$'?retour+collection():vue.set==='%'?retour+reglages():vue.set?retour+liste():accueil();
@@ -558,6 +561,7 @@ $('vue').addEventListener('change',e=>{
   if(e.target.id!=='etat') return;
   ecrire('etatmin',+e.target.value);const y=scrollY;voir();scrollTo(0,y);
 });
+$('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
 $('reg').onclick=()=>{if(!D)return;avis='';vue.set='%';vue.carte=null;$('q').value='';chargerTout();voir();scrollTo(0,0)};
 $('vue').addEventListener('click',e=>{
   const a=e.target.closest('[data-avatar]'), l=e.target.closest('[data-langue]'), c=e.target.closest('[data-calme]');
