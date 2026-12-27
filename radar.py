@@ -1,5 +1,6 @@
 import hashlib
 import datetime as dt, gzip, json, os, pathlib, time, urllib.error, urllib.request
+from zoneinfo import ZoneInfo
 
 BASE = "https://downloads.s3.cardmarket.com/productCatalog/"
 GUIDE = BASE + "priceGuide/price_guide_6.json"
@@ -23,12 +24,20 @@ def seuil(prix):
         if prix >= mini:
             return s
 
+def huit_heures(maintenant):
+    """Heure d'envoi (timestamp) si 8 h n'est pas encore passé, sinon None (envoi immédiat)."""
+    huit = maintenant.replace(hour=8, minute=0, second=0, microsecond=0)
+    return int(huit.timestamp()) if (huit - maintenant).total_seconds() > 60 else None
+
 def notifier(titre, texte):
     sujet = os.environ.get("NTFY_TOPIC")
     if not sujet:
         return
-    req = urllib.request.Request("https://ntfy.sh/" + sujet,
-        data=texte.encode(), headers={"Title": titre, "Click": "https://julesjung55-byte.github.io/radar/"})
+    entetes = {"Title": titre, "Click": "https://julesjung55-byte.github.io/radar/"}
+    heure = huit_heures(dt.datetime.now(ZoneInfo("Europe/Paris")))
+    if heure:
+        entetes["At"] = str(heure)  # ntfy garde le message jusqu'à 8 h, heure de Paris
+    req = urllib.request.Request("https://ntfy.sh/" + sujet, data=texte.encode(), headers=entetes)
     urllib.request.urlopen(req, timeout=30)
 
 guide = charger(GUIDE)
