@@ -376,7 +376,7 @@ function notifications(){
   const titre='<h2>🔔 Notifications</h2>';
   if(!pushPossible) return titre+'<p>Indisponibles ici. Il faut iOS 16.4 ou plus récent et CardRise ouverte depuis l’écran d’accueil. Si c’est le cas, copiez votre sauvegarde puis réinstallez l’icône.</p>';
   return titre+`<button class="fav" data-push="">${codePush?'Refaire un code':'Activer les notifications'}</button><p class="dn" role="status">${msgPush}</p>`
-    +(codePush?'<p>1. Copiez ce code.<br>2. Sur GitHub, créez un secret nommé PUSH et collez-le.<br>Ne le partagez avec personne.</p><button class="fav" data-copier-push="">Copier le code</button><p id="mp" role="status"></p><textarea id="codep" rows="3" readonly aria-label="Code de notification">'+esc(codePush)+'</textarea><p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions/new" target="_blank" rel="noopener">Créer le secret sur GitHub</a></p>':'');
+    +(codePush?'<details><summary>⚙️ Terminer l’activation (propriétaire)</summary><p>1. Copiez ce code.<br>2. Sur GitHub, créez un secret nommé PUSH et collez-le.<br>Ne le partagez avec personne.</p><button class="fav" data-copier-push="">Copier le code</button><p id="mp" role="status"></p><textarea id="codep" rows="3" readonly aria-label="Code de notification">'+esc(codePush)+'</textarea><p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions/new" target="_blank" rel="noopener">Créer le secret sur GitHub</a></p></details>':'');
 }
 // Ma collection : les cartes possédées, classées au choix
 let triColl='serie', collOuverte=null;
@@ -478,7 +478,7 @@ function reglages(){
     const texte=v==='prem'?couronne+' Gold · Diamant':ferme?`${couronne}<span>🔒 ${n.slice(n.indexOf(' ')+1)}</span><small>1,99 € / mois</small>`:n;
     return `<button data-onglet-reg="${v}" class="${v===ongletReg?'on':''}${ferme?' ferme':''}">${texte}</button>`}).join('')}</nav>`;
   if(ongletReg==='prem') return onglets+(premium()?`<div class="total offre">${couronne}<b>CardRise Gold</b><p>Activé : aperçu gratuit. Porte-monnaie, collection, alertes de prix, achats et ventes et bilan sont ouverts.</p></div>`:offre())+offrePlus()
-    +`<div class="duo">${[['2','Diamant'],['1','Gold'],['0','Gratuite']].map(([v,n])=>`<button class="fav${v===(plus()?'2':premium()?'1':'0')?' on':''}" data-premium="${v}">${n}</button>`).join('')}</div><p>Bouton d’essai, pour comparer les deux versions. Aucun paiement n’est possible pour le moment.</p>`;
+    +`<details><summary>Mode aperçu</summary><div class="duo">${[['2','Diamant'],['1','Gold'],['0','Gratuite']].map(([v,n])=>`<button class="fav${v===(plus()?'2':premium()?'1':'0')?' on':''}" data-premium="${v}">${n}</button>`).join('')}</div><p>Bouton d’essai, pour comparer les deux versions. Aucun paiement n’est possible pour le moment.</p></details>`;
   if(['alertes','coll','recent'].includes(ongletReg)&&!premium()) return onglets+floute();
   if(ongletReg==='infos') return onglets+infos();
   if(ongletReg==='alertes') return onglets+mesAlertes();
@@ -493,7 +493,7 @@ function reglages(){
     +notifications()
     +`<h2>💶 Frais de revente</h2><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label><p>5 % correspond à un vendeur particulier sur Cardmarket. Mettez la valeur du site où vous vendez.</p>`
     +`<h2>💾 Sauvegarde</h2><p>Tout s’enregistre automatiquement sur cet appareil. Pour ne rien perdre si vous supprimez l’icône ou changez de téléphone, gardez une copie dans iCloud.</p><button class="fav" id="fichier">Enregistrer dans Fichiers (iCloud)</button><label class="fav photo">Restaurer depuis un fichier<input id="depuis" type="file" accept=".txt,text/plain" hidden></label><p>Ou à la main : copiez la sauvegarde et collez-la dans Notes. Elle contient vos cartes, ventes, favoris, prix cibles et votre profil, mais pas vos coordonnées.</p><p>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString('fr-FR'):'Aucune copie faite pour le moment'}.</p><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button><p id="msg" role="status">${avis}</p>`
-    +`<h2>ℹ️ L’application</h2><p>CardRise · version ${esc(VERSION.slice(0,6))}<br>Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}<br>Source : fichier public Cardmarket, tendance toutes langues et tous états.<br>Application non officielle, sans lien avec Nintendo ni The Pokémon Company.</p>`;
+    +`<h2>ℹ️ L’application</h2><p>CardRise · version ${esc(VERSION.slice(0,6))}<br>Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}<br>Prix : Cardmarket, tendance toutes langues et tous états.<br>Application non officielle, sans lien avec Nintendo ni The Pokémon Company.</p>`;
 }
 let avis='';
 const texteSauvegarde=()=>JSON.stringify({radar:1,miennes,favoris,frais,cibles,ventes,porte,observes,seuil,profil:{pseudo:profil.pseudo,avatar:profil.avatar,photo:profil.photo,calme:profil.calme}});
@@ -702,7 +702,7 @@ const atteint=c=>{const t=cibles[cle(c)];return !!t&&(t.sens==='achat'?c.p<=t.pr
 // Cartes possédées non gradées, avec un prix d’achat : prix à partir duquel prévenir
 const seuilsGain=()=>!premium()||!seuil?[]:Object.entries(miennes).filter(([k,m])=>!k.endsWith('#g')&&!m.grade&&m.achat>0).map(([k,m])=>[k,Math.round(m.achat*(1+seuil/100)*100)/100]);
 const texteAlertes=()=>!premium()?'':[...Object.entries(cibles).map(([k,t])=>`${k}:${t.prix}:${t.sens==='achat'?'a':'v'}`),...seuilsGain().filter(([k])=>cibles[k]?.sens!=='vente').map(([k,p])=>`${k}:${p}:v`),...(plus()?favoris.filter(k=>!k.endsWith('#g')).map(k=>`${k}:0:s`):[])].join(',');
-const boutonAlertes=()=>texteAlertes()?`<button class="fav" data-alertes>Copier mes alertes (${texteAlertes().split(',').length})</button><p>Pour la notification de 8h, collez-les sur GitHub dans un secret nommé ALERTES. Refaites-le après chaque changement.</p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions">Ouvrir les secrets GitHub</a><textarea id="al" rows="2" aria-label="Mes alertes" readonly hidden></textarea><p id="am" role="status"></p>`:'';
+const boutonAlertes=()=>texteAlertes()?`<details class="avance"><summary>⚙️ Envoyer mes alertes (propriétaire)</summary><button class="fav" data-alertes>Copier mes alertes (${texteAlertes().split(',').length})</button><p>Pour la notification de 8h, collez-les sur GitHub dans un secret nommé ALERTES. Refaites-le après chaque changement.</p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions">Ouvrir les secrets GitHub</a><textarea id="al" rows="2" aria-label="Mes alertes" readonly hidden></textarea><p id="am" role="status"></p></details>`:'';
 function cible(c){
   if(!premium()) return `<h2>🔔 Prix cible</h2><div class="total offre">${couronne}<b>🔒 Alertes de prix</b><p>Soyez prévenu quand une carte atteint votre prix.</p><span class="gros">1,99 € / mois</span></div>`;
   const k=esc(cle(c)), t=cibles[cle(c)];
@@ -1254,5 +1254,5 @@ function verifierVersion(){
 verifierVersion();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifierVersion()});
 fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes).map(k=>k.replace('#g','')),...Object.keys(cibles)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent='';voir()})
-  .catch(()=>$('info').textContent='Données indisponibles. Relancez « Radar » dans Actions.');
+  .catch(()=>$('info').textContent='Données indisponibles pour le moment. Réessayez dans quelques minutes.');
 </script></html>
