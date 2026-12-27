@@ -132,7 +132,7 @@ header{padding-top:6px}
 .zone{touch-action:pan-y;user-select:none;-webkit-user-select:none}.trace{position:relative}.repere{position:absolute;top:10px;width:2px;margin-left:-1px;background:var(--ac);pointer-events:none}
 .lu{min-height:34px;margin-top:6px}.lu b{color:var(--fg)}summary{cursor:pointer;color:var(--ac);padding:10px 0;font-size:14px}.filtre summary{color:inherit;padding:10px 12px}
 nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.quatre button[data-onglet-reg=prem]{grid-column:1/-1}.quatre .ferme{display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.75}.quatre .ferme small{font-size:11px;font-weight:400}
+.al button.fav{margin-top:8px}.quatre .ferme{display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.75}.quatre .ferme small{font-size:11px;font-weight:400}
 .voile{position:relative}.flou{filter:blur(7px);-webkit-filter:blur(7px);opacity:.75;pointer-events:none;user-select:none;-webkit-user-select:none}.voile .dessus{position:absolute;left:8px;right:8px;top:36px}
 #rq{margin:10px 0}#rr button.fav{display:block;width:100%;text-align:left;margin:0 0 8px}
 </style>
@@ -367,6 +367,22 @@ function notifications(){
 // Ma collection : les cartes possédées, classées au choix
 let triColl='serie', collOuverte=null;
 const TRIS_COLL=[['serie','Par collection'],['prix','Par prix'],['hausse','En hausse'],['baisse','En baisse']];
+// Toutes les alertes de prix, les achats en premier
+function mesAlertes(){
+  const l=Object.entries(cibles).map(([k,t])=>({k,t,c:D.cartes.find(x=>cle(x)===k.replace('#g',''))}));
+  const ligne=({k,t,c})=>{
+    const ok=c&&atteint(c);
+    return `<div class="mc al">`+(c?`<div data-c="${D.cartes.indexOf(c)}" data-alerte="1"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}</small><div class="v">${eur(c.p)}</div><small class="${ok?'up':'mu'}">${t.sens==='achat'?'Acheter à':'Vendre à'} ${eur(t.prix)} · ${ok?'🔔 Prix atteint':'en attente'}</small></div></div></div>`
+      :`<p>Carte en cours de chargement ou introuvable · ${t.sens==='achat'?'acheter à':'vendre à'} ${eur(t.prix)}</p>`)
+      +`<button class="fav" data-nocible="${esc(k)}">Supprimer l’alerte</button></div>`;
+  };
+  const bloc=(titre,sens,vide)=>{const x=l.filter(a=>a.t.sens===sens);return `<h2>${titre} (${x.length})</h2>`+(x.map(ligne).join('')||`<p>${vide}</p>`)};
+  const miens=seuilsGain().length;
+  return bloc('🛒 À acheter','achat','Aucune. Ouvrez une carte, onglet « Prix », puis choisissez un prix plus bas.')
+    +bloc('💰 À vendre','vente','Aucune.')
+    +(miens?`<p>📈 S’ajoutent ${miens} alerte${miens>1?'s':''} +${seuil} % sur vos cartes possédées.</p>`:'')
+    +(texteAlertes()?'<h2>Recevoir la notification</h2>'+boutonAlertes():'');
+}
 function maCollection(){
   if(!premium()) return offre();
   const l=possedees();
@@ -443,7 +459,7 @@ function recents(){
     +'<h2>💰 Ventes récentes</h2>'+(vendues||'<p>Aucune vente enregistrée.</p>');
 }
 function reglages(){
-  const onglets=`<nav class="quatre">${[['regl','Réglages'],['coll','💼 Ma collection'],['recent','🔁 Achats et ventes'],['infos','🔒 Mes infos'],['prem','Premium']].map(([v,n])=>{
+  const onglets=`<nav class="quatre">${[['regl','Réglages'],['alertes','🔔 Mes alertes'],['coll','💼 Ma collection'],['recent','🔁 Achats et ventes'],['infos','🔒 Mes infos'],['prem','Premium']].map(([v,n])=>{
     const ferme=!premium()&&['coll','recent'].includes(v);
     const texte=v==='prem'?couronne+' Premium':ferme?`${couronne}<span>🔒 ${n.slice(n.indexOf(' ')+1)}</span><small>1,99 € / mois</small>`:n;
     return `<button data-onglet-reg="${v}" class="${v===ongletReg?'on':''}${ferme?' ferme':''}">${texte}</button>`}).join('')}</nav>`;
@@ -451,6 +467,7 @@ function reglages(){
     +`<div class="duo">${[['1','Premium'],['0','Version gratuite']].map(([v,n])=>`<button class="fav${v===(premium()?'1':'0')?' on':''}" data-premium="${v}">${n}</button>`).join('')}</div><p>Bouton d’essai, pour comparer les deux versions. Aucun paiement n’est possible pour le moment.</p>`;
   if(['coll','recent'].includes(ongletReg)&&!premium()) return onglets+floute();
   if(ongletReg==='infos') return onglets+infos();
+  if(ongletReg==='alertes') return onglets+mesAlertes();
   if(ongletReg==='coll') return onglets+maCollection();
   if(ongletReg==='recent') return onglets+recents();
   const choix=(attr,l,actif)=>`<div class="duo">${l.map(([v,n])=>`<button class="fav${v===actif?' on':''}" ${attr}="${v}">${n}</button>`).join('')}</div>`;
@@ -1116,7 +1133,7 @@ $('vue').onclick=e=>{
   if(e.target.closest('#opp')){vue.set='!';voir();scrollTo(0,0);return}
   const x=e.target.closest('[data-x]'), c=e.target.closest('[data-c]');
   if(x){vue.set=x.dataset.x;vue.tri='var';chargerTout();voir();scrollTo(0,0)}
-  else if(c&&vue.carte==null){hauteur=scrollY;vue.onglet=(vue.set==='$'||vue.set==='%')&&!$('q').value?'col':'prix';vue.voisins=[...new Set([...$('vue').innerHTML.matchAll(/data-c="(\d+)"/g)].map(m=>+m[1]))];vue.carte=+c.dataset.c;vue.copie=c.dataset.g?cle(D.cartes[vue.carte])+'#g':'';voir();scrollTo(0,0)}
+  else if(c&&vue.carte==null){hauteur=scrollY;vue.onglet=(vue.set==='$'||vue.set==='%')&&!$('q').value&&!c.dataset.alerte?'col':'prix';vue.voisins=[...new Set([...$('vue').innerHTML.matchAll(/data-c="(\d+)"/g)].map(m=>+m[1]))];vue.carte=+c.dataset.c;vue.copie=c.dataset.g?cle(D.cartes[vue.carte])+'#g':'';voir();scrollTo(0,0)}
 };
 // États minimum proposés par Cardmarket (valeur du paramètre minCondition)
 const ETATS=[[1,'Mint'],[2,'Near Mint'],[3,'Excellent'],[4,'Good'],[5,'Light Played'],[6,'Played'],[7,'Poor']];
