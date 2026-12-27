@@ -123,6 +123,11 @@ label.photo{display:block;box-sizing:border-box;width:100%;text-align:center;mar
 .duo .fav.on{border:1.5px solid var(--ac);color:var(--ac);background:var(--su)}#zf:empty{display:none}
 .calme .img::after{display:none}
 #lg{flex:none;white-space:nowrap;align-self:stretch}#lg[hidden]{display:none}
+.cour{width:16px;height:12px;fill:#f2c14e;stroke:none;flex:none;vertical-align:-1px}
+#reg .cour{position:absolute;left:50%;top:-10px;margin-left:-9px;width:18px;height:13px;z-index:1}
+.couronnee{width:96px;margin:14px auto 12px;position:relative}.couronnee .av.grand{margin:0}.couronnee .cour{position:absolute;left:24px;top:-24px;width:48px;height:34px;z-index:1}
+header{padding-top:6px}
+.offre{text-align:center}.offre .cour{width:44px;height:32px;display:block;margin:0 auto 8px}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
@@ -238,6 +243,7 @@ function choixGrade(c){
     +(g?`<p><a href="${url(`pokemon ${titre(c)} ${c.num||''} ${texteGrade(g)}`)}">Voir les ventes eBay en ${esc(texteGrade(g))}</a></p>`:'')+'<p id="gm" class="dn" role="status"></p>';
 }
 function gain(c){
+  if(!premium()) return '';
   const m=miennes[cle(c)];
   if(!m||!m.achat) return '';
   const g=(val(c)-m.achat)*m.qte;
@@ -254,6 +260,7 @@ function ligne(c){
   return `<div class="mc" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}${m.qte>1?' · × '+m.qte:''}</small><div class="v">${eur(val(c))}${m.grade?` <span class="mu">${esc(texteGrade(m.grade))}</span>`:''}</div>${m.achat?pilule((val(c)-m.achat)*m.qte,m.achat*m.qte):'<span class="pill up">Ajouter le prix payé ›</span>'}${m.achat?ligneNet(net(c)):''}</div></div>${m.grade?'':graphe(c.h,m.achat)}</div>`;
 }
 function collection(){
+  if(!premium()) return offre();
   const cles=Object.keys(miennes), l=possedees();
   l.forEach(chercherCourbe);
   const absentes=cles.filter(k=>!l.some(c=>cle(c)===k));
@@ -266,11 +273,14 @@ function collection(){
 }
 // Profil et réglages, gardés sur l’appareil
 const AVATARS=['👤','🦊','🐺','🦁','🔥','⚡','🌙','💎','🚀','🎴'];
-let profil={pseudo:'',avatar:'👤',photo:'',calme:false};
+let profil={pseudo:'',avatar:'👤',photo:'',calme:false,premium:true};
 try{profil={...profil,...JSON.parse(localStorage.getItem('profil'))}}catch(e){}
+const premium=()=>profil.premium!==false;
+const couronne='<svg class="cour" viewBox="0 0 24 18" aria-label="Premium"><path d="M2 16 1 3l6 5 5-7 5 7 6-5-1 13z"/></svg>';
+const offre=()=>`<div class="total offre">${couronne}<b>CardRise Premium</b><p>Porte-monnaie, mes cartes et leurs fluctuations.</p><span class="gros">1,99 € / mois</span><p>Bientôt disponible : aucun paiement n’est possible pour le moment. Vos cartes enregistrées sont conservées.</p></div>`;
 const tete=()=>profil.photo?`<img src="${esc(profil.photo)}" alt="">`:esc(profil.avatar);
 function appliquerProfil(){
-  $('reg').innerHTML=`<span class="av">${tete()}</span><span class="roue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.5M12 18.500V22M2 12h3.500M18.500 12H22M4.900 4.900l2.500 2.500M16.600 16.600l2.500 2.500M19.100 4.900l-2.500 2.500M7.400 16.600l-2.500 2.500"/></svg></span>`;
+  $('reg').innerHTML=`${premium()?couronne:''}<span class="av">${tete()}</span><span class="roue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3.5M12 18.500V22M2 12h3.500M18.500 12H22M4.900 4.900l2.500 2.500M16.600 16.600l2.500 2.500M19.100 4.900l-2.500 2.500M7.400 16.600l-2.500 2.500"/></svg></span>`;
   $('nom').textContent=profil.pseudo;
   document.body.classList.toggle('calme',!!profil.calme);
 }
@@ -306,10 +316,10 @@ function infos(){
   if(!ouvert) return `<div class="avis">🔒 Informations protégées</div><button class="fav" data-ouvrir="">Déverrouiller</button><p>Face ID ou le code de votre iPhone. La première fois, l’iPhone propose de créer une clé d’accès « CardRise » : acceptez.</p><p class="dn" role="status">${erreurVerrou}</p>${erreurVerrou?'<button class="fav" data-ouvrir="neuf">Recréer le verrou</button>':''}`;
   const ligneInfo=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`, table=(titre,l)=>`<h2>${titre}</h2>`+(l.length?`<table>${l.join('')}</table>`:'<p>Rien pour l’instant.</p>');
   return formulaire()+table('👤 Profil',[ligneInfo('Pseudo',esc(profil.pseudo||'—')),ligneInfo('Image',profil.photo?'Photo personnelle':esc(profil.avatar))])
-    +table('💼 Mes cartes',Object.values(miennes).map(m=>ligneInfo(esc(m.nom)+(m.grade?' · '+esc(texteGrade(m.grade)):''),`${m.qte} × ${m.achat?eur(m.achat):'prix non saisi'}`)))
+    +(!premium()?offre():table('💼 Mes cartes',Object.values(miennes).map(m=>ligneInfo(esc(m.nom)+(m.grade?' · '+esc(texteGrade(m.grade)):''),`${m.qte} × ${m.achat?eur(m.achat):'prix non saisi'}`)))
     +table('🔔 Prix cibles',Object.entries(cibles).map(([k,t])=>{const c=D.cartes.find(x=>cle(x)===k.replace('#g',''));return ligneInfo(c?esc(titre(c)):esc(k),(t.sens==='achat'?'Acheter à ':'Vendre à ')+eur(t.prix))}))
     +table('💰 Mes ventes',ventes.map(v=>ligneInfo(esc(v.nom)+' · '+esc(v.date),`${v.qte} × ${eur(v.prix)}`)))
-    +table('💶 Mes frais',[ligneInfo('Commission',frais.com+' %'),ligneInfo('Envoi par carte',eur(frais.envoi))])
+    )+table('💶 Mes frais',[ligneInfo('Commission',frais.com+' %'),ligneInfo('Envoi par carte',eur(frais.envoi))])
     +'<button class="fav" data-fermer="">Verrouiller</button><p>Ce verrou cache cet onglet seulement. Le porte-monnaie et les fiches des cartes restent visibles sans code.</p>';
 }
 function reglages(){
@@ -317,8 +327,9 @@ function reglages(){
   if(ongletReg==='infos') return onglets+infos();
   const choix=(attr,l,actif)=>`<div class="duo">${l.map(([v,n])=>`<button class="fav${v===actif?' on':''}" ${attr}="${v}">${n}</button>`).join('')}</div>`;
   return onglets+'<h2>👤 Mon compte</h2>'
-    +`<div class="av grand">${tete()}</div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
+    +`<div class="couronnee">${premium()?couronne:''}<div class="av grand">${tete()}</div></div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
     +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Ce profil reste sur cet iPhone : il n’y a pas de compte en ligne ni de mot de passe.</p>`
+    +`<h2>${couronne} Premium</h2>`+(premium()?'<p>Activé : aperçu gratuit.</p>':offre())+choix('data-premium',[['1','Premium'],['0','Version gratuite']],premium()?'1':'0')+'<p>Bouton d’essai, pour comparer les deux versions.</p>'
     +'<h2>✨ Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
     +`<h2>💶 Frais de revente</h2><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label><p>5 % correspond à un vendeur particulier sur Cardmarket. Mettez la valeur du site où vous vendez.</p>`
     +`<h2>💾 Sauvegarde</h2><p>Vos cartes sont enregistrées seulement sur cet appareil. Copiez la sauvegarde et collez-la dans Notes.</p><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button><p id="msg" role="status">${avis}</p>`
@@ -498,7 +509,7 @@ function detail(c){
   const gr=vue.copie===k+'#g'||(vue.copie!==k&&!miennes[k]&&!!miennes[k+'#g']);
   const x=gr?copie(c):c;
   const choix=`<nav>${[[k,'Non gradée'],[k+'#g','Gradée']].map(([v,n])=>`<button data-copie="${v}" class="${(v!==k)===gr?'on':''}">${n}${miennes[v]?' ✔︎':''}</button>`).join('')}</nav>`;
-  const contenu=vue.onglet==='col'?choix+fiche(x)+vendre(x)
+  const contenu=vue.onglet==='col'?(premium()?choix+fiche(x)+vendre(x):offre())
     :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos favoris. Elle apparaît en haut de l’accueil.':'Cette carte n’est pas dans vos favoris.'}</p><button class="fav${voulu?' on':''}" data-f="${esc(k)}">${icone(I.coeur)}${voulu?'Retirer de mes favoris':'Ajouter à mes favoris'}</button>`
     :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${cible(c)}${ebay(c)}`
     :`<div class="v">${eur(c.p)} ${badge(c)}</div>${confirmation(c)}${fragile(c)}${periodes()}${surPeriode(c)}${cible(c)}${ebay(c)}`;
@@ -528,7 +539,7 @@ function accueil(){
     +(favs.length?rail('♥ Mes favoris',favs):'')
     +rail('🚀 Plus fortes hausses',l.filter(c=>c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
     +rail('📉 Plus fortes baisses',l.filter(c=>c.c<0).sort((a,b)=>a.c-b.c).slice(0,20))
-    +`<div class="perso">${resume()}${mes.length?rail('💼 Mes cartes',mes):''}</div>`
+    +(premium()?`<div class="perso">${resume()}${mes.length?rail('💼 Mes cartes',mes):''}</div>`:`<div class="perso"><button id="coll">${couronne} Porte-monnaie · Premium</button></div>`)
     +'<h2>Extensions</h2>'+groupes(ext,nb)
     +(autres?`<div class="grille"><div class="e" data-x="?">Extension inconnue<p>${autres} carte${autres>1?'s':''}</p></div></div>`:'')
     +`<p class="releve">Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}</p>`;
@@ -599,9 +610,10 @@ $('vue').addEventListener('change',e=>{
 $('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
 $('reg').onclick=()=>{if(!D)return;avis='';ongletReg='regl';ouvert=false;erreurVerrou='';vue.set='%';vue.carte=null;$('q').value='';chargerTout();voir();scrollTo(0,0)};
 $('vue').addEventListener('click',e=>{
-  const a=e.target.closest('[data-avatar]'), c=e.target.closest('[data-calme]');
+  const a=e.target.closest('[data-avatar]'), c=e.target.closest('[data-calme]'), pr=e.target.closest('[data-premium]');
   if(a){profil.avatar=a.dataset.avatar;profil.photo=''}
   else if(c) profil.calme=c.dataset.calme==='1';
+  else if(pr) profil.premium=pr.dataset.premium==='1';
   else return;
   garderProfil();const y=scrollY;voir();scrollTo(0,y);
 });
@@ -736,6 +748,7 @@ $('vue').onclick=e=>{
   const own=e.target.closest('[data-own]'), del=e.target.closest('[data-del]');
   const add=e.target.closest('[data-add]');
   if(add){
+    if(!premium()){vue.set='$';vue.carte=null;$('q').value='';voir();scrollTo(0,0);return}
     const c=D.cartes[add.closest('[data-c]').dataset.c];
     miennes[add.dataset.add]={nom:titre(c),achat:0,qte:1};
     garder();const y=scrollY;voir();scrollTo(0,y);return;
