@@ -297,10 +297,15 @@ async function deverrouiller(recreer){
   }catch(e){erreurVerrou='Déverrouillage annulé ou impossible sur cet appareil.'}
   if(vue.set==='%'&&vue.carte==null) voir();
 }
+// Coordonnées : gardées sur l’appareil uniquement, visibles après déverrouillage
+let coord={};
+try{coord=JSON.parse(localStorage.getItem('coordonnees'))||{}}catch(e){}
+const CHAMPS=[['prenom','Prénom','given-name'],['nom','Nom','family-name'],['adresse','Adresse','street-address'],['cp','Code postal','postal-code'],['ville','Ville','address-level2'],['pays','Pays de résidence','country-name'],['email','E-mail','email','email'],['tel','Téléphone','tel','tel']];
+const formulaire=()=>'<h2>📇 Mes coordonnées</h2>'+CHAMPS.map(([k,n,a,t])=>`<label>${n}<input data-coord="${k}" type="${t||'text'}" autocomplete="${a}" maxlength="120" value="${esc(coord[k]||'')}"></label>`).join('')+'<p>Enregistrées à mesure que vous écrivez, sur cet appareil seulement. Elles ne sont pas envoyées en ligne et ne sont pas dans la sauvegarde.</p>';
 function infos(){
   if(!ouvert) return `<div class="avis">🔒 Informations protégées</div><button class="fav" data-ouvrir="">Déverrouiller</button><p>Face ID ou le code de votre iPhone. La première fois, l’iPhone propose de créer une clé d’accès « CardRise » : acceptez.</p><p class="dn" role="status">${erreurVerrou}</p>${erreurVerrou?'<button class="fav" data-ouvrir="neuf">Recréer le verrou</button>':''}`;
   const ligneInfo=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`, table=(titre,l)=>`<h2>${titre}</h2>`+(l.length?`<table>${l.join('')}</table>`:'<p>Rien pour l’instant.</p>');
-  return table('👤 Profil',[ligneInfo('Pseudo',esc(profil.pseudo||'—')),ligneInfo('Image',profil.photo?'Photo personnelle':esc(profil.avatar))])
+  return formulaire()+table('👤 Profil',[ligneInfo('Pseudo',esc(profil.pseudo||'—')),ligneInfo('Image',profil.photo?'Photo personnelle':esc(profil.avatar))])
     +table('💼 Mes cartes',Object.values(miennes).map(m=>ligneInfo(esc(m.nom)+(m.grade?' · '+esc(texteGrade(m.grade)):''),`${m.qte} × ${m.achat?eur(m.achat):'prix non saisi'}`)))
     +table('🔔 Prix cibles',Object.entries(cibles).map(([k,t])=>{const c=D.cartes.find(x=>cle(x)===k.replace('#g',''));return ligneInfo(c?esc(titre(c)):esc(k),(t.sens==='achat'?'Acheter à ':'Vendre à ')+eur(t.prix))}))
     +table('💰 Mes ventes',ventes.map(v=>ligneInfo(esc(v.nom)+' · '+esc(v.date),`${v.qte} × ${eur(v.prix)}`)))
@@ -617,6 +622,12 @@ $('vue').addEventListener('click',e=>{
   if(o){ongletReg=o.dataset.ongletReg;ouvert=false;erreurVerrou='';voir()}
   else if(v) deverrouiller(v.dataset.ouvrir==='neuf');
   else if(e.target.closest('[data-fermer]')){ouvert=false;voir()}
+});
+$('vue').addEventListener('input',e=>{
+  const k=e.target.dataset.coord;
+  if(!k||!ouvert) return;
+  coord[k]=e.target.value;
+  try{localStorage.setItem('coordonnees',JSON.stringify(coord))}catch(x){}
 });
 // on reverrouille dès que l’application passe en arrière-plan
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ouvert){ouvert=false;if(vue.set==='%')voir()}});
