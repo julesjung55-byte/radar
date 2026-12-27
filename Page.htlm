@@ -1,0 +1,50 @@
+<!doctype html><html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Radar">
+<title>Radar</title>
+<style>
+:root{--bg:#fff;--fg:#14142b;--mu:#6b7080;--li:#e9ebf0;--up:#0a8f3c;--dn:#d6293e}
+@media(prefers-color-scheme:dark){:root{--bg:#12131c;--fg:#f2f3f7;--mu:#9aa0b0;--li:#2a2c3a;--up:#3fd36f;--dn:#ff6675}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px -apple-system,sans-serif;padding:env(safe-area-inset-top) 16px 40px}
+h1{margin:16px 0 4px}p{margin:0;color:var(--mu);font-size:13px}
+nav{display:flex;margin:12px 0;border-bottom:1px solid var(--li)}
+button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:var(--mu);font:600 16px inherit;padding:12px}
+button.on{color:var(--fg);border-color:var(--up)}
+input{box-sizing:border-box;width:100%;padding:12px;border-radius:24px;border:1px solid var(--li);background:none;color:var(--fg);font-size:16px}
+.r{display:grid;grid-template-columns:1fr 64px 92px;gap:8px;align-items:center;padding:14px 0;border-bottom:1px solid var(--li)}
+.r b{font-size:14px}.v{text-align:right;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.dn{color:var(--dn)}svg{width:100%;height:28px}
+.big{grid-column:1/-1}.big svg{height:180px}a{color:var(--up)}
+</style>
+<h1>Radar</h1><p id="info">Chargement…</p>
+<nav><button id="h" class="on">Hausses</button><button id="b">Baisses</button></nav>
+<input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte">
+<main id="liste"></main>
+<script>
+let D, sens=1;
+const $=i=>document.getElementById(i), eur=n=>n.toFixed(2).replace('.',',')+' €';
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function courbe(h,cl,H){
+  const v=h.filter(x=>x!=null), min=Math.min(...v), e=Math.max(...v)-min||1;
+  const pts=h.map((x,i)=>x==null?'':`${i/Math.max(h.length-1,1)*100},${H-2-(x-min)/e*(H-4)}`).join(' ');
+  return `<svg class="${cl}" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function voir(){
+  const q=$('q').value.toLowerCase();
+  const l=D.cartes.filter(c=>(q?true:c.c*sens>0)&&c.n.toLowerCase().includes(q))
+    .sort((a,b)=>(b.c-a.c)*sens).slice(0,100);
+  $('liste').innerHTML=l.map(c=>{const k=c.c<0?'dn':'up';return `<div class="r" data-i="${D.cartes.indexOf(c)}"><b>${esc(c.n)}</b>${courbe(c.h,k,28)}<div class="v">${eur(c.p)}<br><span class="${k}">${c.c>0?'+':''}${c.c} %</span></div></div>`}).join('')
+    ||'<p>Aucune variation pour le moment. Cherchez une carte par son nom, ou revenez demain.</p>';
+}
+$('liste').onclick=e=>{
+  const r=e.target.closest('.r'); if(!r||e.target.closest('.big'))return;
+  const old=r.querySelector('.big'); if(old){old.remove();return}
+  const c=D.cartes[r.dataset.i], v=c.h.filter(x=>x!=null);
+  r.insertAdjacentHTML('beforeend',`<div class="big">${courbe(c.h,c.c<0?'dn':'up',180)}<p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}, du ${D.jours[0]} au ${D.jours.at(-1)}</p><a href="https://www.cardmarket.com/en/Pokemon/Products?idProduct=${encodeURIComponent(c.id)}">Voir sur Cardmarket</a></div>`);
+};
+for(const [id,s] of [['h',1],['b',-1]]) $(id).onclick=()=>{sens=s;$('h').className=s>0?'on':'';$('b').className=s<0?'on':'';voir()};
+$('q').oninput=()=>D&&voir();
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=d;$('info').textContent=`Mis à jour le ${d.jours.at(-1)}, variation depuis le ${d.depuis}`;voir()})
+  .catch(()=>$('info').textContent='Données indisponibles. Relancez « Radar » dans Actions.');
+</script></html>
