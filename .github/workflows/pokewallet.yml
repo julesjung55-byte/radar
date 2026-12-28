@@ -1,0 +1,19 @@
+name: Essai photos
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 pokewallet_test.py
+        env:
+          POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
+      - name: Enregistrer le résultat
+        run: |
+          git config user.name "radar"
+          git config user.email "radar@users.noreply.github.com"
+          git add pokewallet_test.json
+          git commit -m "Resultat essai photos" && git push || true
