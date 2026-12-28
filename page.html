@@ -210,6 +210,23 @@ button,input,select,textarea{font-family:inherit}
 .points{display:flex;justify-content:center;gap:6px;margin-top:10px}.points i{width:7px;height:7px;border-radius:50%;background:var(--li)}.points i.on{background:var(--acc)}
 .vedette{min-height:420px}.vedette.entre>*:not(.points){animation:entre .5s ease}@keyframes entre{from{opacity:0;transform:translateX(24px)}}
 @media (prefers-reduced-motion:reduce){.vedette.entre>*{animation:none!important}}
+/* Style plus joueur : lettres rondes, boutons en relief, liseré brillant */
+h1,h2,h3,button,.vedette b,.gros{font-family:ui-rounded,"SF Pro Rounded",Fira,sans-serif}
+h2{font-size:20px;font-weight:800}
+h2 i[class^=i-]{width:1.25em;height:1.25em;vertical-align:-.25em}
+h2 .i-hausse{color:var(--up)}h2 .i-baisse{color:var(--dn)}h2 .i-etoile,h2 .i-sac{color:var(--acc)}h2 .i-coeur,h2 .i-cloche{color:var(--ac)}
+.fav,#opp,#ouvre,#coll{border:2px solid var(--li);border-radius:16px;box-shadow:0 4px 0 var(--li)}
+.fav:active,#opp:active,#ouvre:active,#coll:active{transform:translateY(3px);box-shadow:0 1px 0 var(--li)}
+.fav.on,.duo .fav.on{border-color:var(--ac);box-shadow:0 4px 0 var(--ac)}
+.duo,.duo.trio{padding-bottom:4px}
+.rail{border:2px solid var(--li);border-radius:20px}.rail .m .img{transition:transform .15s}.rail .m:active .img{transform:rotate(-4deg) scale(1.08)}
+.vedette{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;border:6px solid transparent;border-radius:22px;background:linear-gradient(var(--su),var(--su)) padding-box,linear-gradient(120deg,#f4c95d,#fff0bd,#f0729e,#7fd0f5,#f4c95d) border-box;background-size:100% 100%,300% 300%;animation:foil 6s linear infinite}
+@keyframes foil{to{background-position:0 0,300% 0}}
+.fleche{position:absolute;top:120px;z-index:2;flex:none;width:38px;height:38px;padding:0;border-radius:50%;border:2px solid var(--li);background:var(--su);color:var(--fg);font-size:24px;line-height:1}
+.fleche.g{left:8px}.fleche.d{right:8px}
+.vedette.entre.recul>*:not(.points):not(.fleche){animation-name:recul}@keyframes recul{from{opacity:0;transform:translateX(-24px)}}
+.vedette.entre>.fleche{animation:none}
+@media (prefers-reduced-motion:reduce){.vedette{animation:none}}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">FR</button><div id="zf"></div></div>
@@ -223,6 +240,10 @@ const LOCALE={fr:'fr-FR',en:'en-GB',ja:'ja-JP'}[LANGUE];
 document.documentElement.lang=LANGUE;
 // Chaque ligne : français | anglais | japonais. {} remplace un nombre ou une date.
 const TEXTES=`
+La star du moment|Star of the moment|今の注目カード
+Ça grimpe fort|Shooting up|急上昇
+Ça dégringole|Tumbling down|急降下
+Mes chouchous|My darlings|推しカード
 Carte en vedette|Featured card|注目のカード
 Parmi les plus fortes hausses sur 1 mois. Elle peut rebaisser.|One of the biggest rises over 1 month. It can fall again.|1か月の値上がり上位カード。下がることもあります。
 Mon classeur|My binder|マイバインダー
@@ -1483,8 +1504,8 @@ function deSemaine(c){
 }
 function classement(l){
   l=l.filter(c=>fiabilite(c)!=='douteux');
-  if(vue.top!=='sem') return rail('<i class=i-hausse></i> Plus fortes hausses',l.filter(c=>c.ok&&c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
-    +rail('<i class=i-baisse></i> Plus fortes baisses',l.filter(c=>c.ok&&c.c<0).sort((a,b)=>a.c-b.c).slice(0,20));
+  if(vue.top!=='sem') return rail('<i class=i-hausse></i> Ça grimpe fort',l.filter(c=>c.ok&&c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
+    +rail('<i class=i-baisse></i> Ça dégringole',l.filter(c=>c.ok&&c.c<0).sort((a,b)=>a.c-b.c).slice(0,20));
   const h=l.map(c=>[c,deSemaine(c)]);
   const bande=(titre,x)=>`<h2>${titre}</h2>`+(x.length?`<div class="rail">${x.slice(0,20).map(([c,d])=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}${Math.round(c.p)} €<br><span class="${d<0?'dn':'up'}">${d>0?'+':''}${d.toFixed(1).replace('.',',')} %</span></div>`).join('')}</div>`:'<p>Aucune sur 7 jours.</p>');
   return bande('<i class=i-hausse></i> Hausses sur 7 jours',h.filter(x=>x[1]>=.05).sort((a,b)=>b[1]-a[1]))
@@ -1495,21 +1516,40 @@ const dansAge=c=>{if(!vue.age||c.o==='s') return true;const d=(D.extensions[c.x]
 const onglesAge=()=>vue.lg==='s'?'<p><b><i class=i-boite></i> Produits scellés</b><br><small>Prix Cardmarket, toutes langues confondues.</small></p>':`<div class="duo trio">${[['','Tout'],['rec','Récentes'],['anc','Anciennes']].map(([v,n])=>`<button class="fav${v===(vue.age||'')?' on':''}" data-age="${v}" aria-pressed="${v===(vue.age||'')}">${n}</button>`).join('')}</div>`;
 // Carte en vedette : les 5 plus fortes hausses fiables du mois, qui défilent toutes les 7 secondes
 let vedettes=[], rang=0, touche=false;
-const carteVedette=c=>`<div class="vedette" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(titre(c))}</b><p>${esc(nomExt(c)||'')}</p><div class="v">${eur(c.p)} ${badge(c)}</div><p>Parmi les plus fortes hausses sur 1 mois. Elle peut rebaisser.</p>${vedettes.length>1?`<span class="points">${vedettes.map((x,i)=>`<i class="${i===rang?'on':''}"></i>`).join('')}</span>`:''}</div>`;
+const carteVedette=c=>`<div class="vedette" data-c="${D.cartes.indexOf(c)}">${vedettes.length>1?'<button class="fleche g" data-tour="-1" aria-label="Précédente">‹</button><button class="fleche d" data-tour="1" aria-label="Suivante">›</button>':''}${photo(c)}<b>${esc(titre(c))}</b><p>${esc(nomExt(c)||'')}</p><div class="v">${eur(c.p)} ${badge(c)}</div><p>Parmi les plus fortes hausses sur 1 mois. Elle peut rebaisser.</p>${vedettes.length>1?`<span class="points">${vedettes.map((x,i)=>`<i class="${i===rang?'on':''}"></i>`).join('')}</span>`:''}</div>`;
 function vedette(l){
   vedettes=uneFois(l.filter(c=>c.ok&&c.c>0&&c.o!=='s'&&fiabilite(c)!=='douteux').sort((a,b)=>b.c-a.c)).slice(0,5);
   if(rang>=vedettes.length) rang=0;
-  return vedettes.length?`<h2><i class=i-etoile></i> Carte en vedette</h2>`+carteVedette(vedettes[rang]):'';
+  return vedettes.length?`<h2><i class=i-etoile></i> La star du moment</h2>`+carteVedette(vedettes[rang]):'';
 }
-setInterval(()=>{
+function tourner(pas){
   const v=document.querySelector('.vedette');
-  if(!v||vedettes.length<2||touche||document.hidden) return;
+  if(!v||vedettes.length<2) return;
+  rang=(rang+pas+vedettes.length)%vedettes.length;
+  v.outerHTML=carteVedette(vedettes[rang]);
+  const n=document.querySelector('.vedette');n.classList.add('entre');if(pas<0) n.classList.add('recul');n.querySelector('.img').classList.add('brille');
+}
+const defiler=()=>{
+  const v=document.querySelector('.vedette');
+  if(!v||touche||document.hidden) return;
   const r=v.getBoundingClientRect();
   if(r.bottom<0||r.top>innerHeight) return;
-  rang=(rang+1)%vedettes.length;
-  v.outerHTML=carteVedette(vedettes[rang]);
-  const n=document.querySelector('.vedette');n.classList.add('entre');n.querySelector('.img').classList.add('brille');
-},7000);
+  tourner(1);
+};
+let minuterie=setInterval(defiler,7000);
+const aLaMain=pas=>{tourner(pas);clearInterval(minuterie);minuterie=setInterval(defiler,7000)};
+let depart=null, glisse=0;
+addEventListener('pointerdown',e=>{depart=e.target.closest?.('.vedette')?[e.clientX,e.clientY]:null});
+addEventListener('pointerup',e=>{
+  if(!depart) return;
+  const dx=e.clientX-depart[0], dy=e.clientY-depart[1];depart=null;
+  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){glisse=Date.now();aLaMain(dx<0?1:-1)}
+});
+// Un balayage ou une flèche ne doit pas ouvrir la fiche de la carte
+addEventListener('click',e=>{
+  const f=e.target.closest?.('[data-tour]');
+  if(f||Date.now()-glisse<400&&e.target.closest?.('.vedette')){e.stopPropagation();e.preventDefault();if(f) aLaMain(+f.dataset.tour)}
+},true);
 // Le défilement s’arrête tant que le doigt est sur la carte
 addEventListener('pointerdown',e=>{touche=!!e.target.closest?.('.vedette')});
 for(const f of ['pointerup','pointercancel']) addEventListener(f,()=>touche=false);
@@ -1532,7 +1572,7 @@ function accueil(){
     +(plus()?(suite.length?rail('<i class=i-hausse></i> Hausse continue',suite):'<h2><i class=i-hausse></i> Hausse continue</h2><p>Aucune carte aujourd’hui.</p>')+'<p><small>En hausse sur 1 mois et 7 jours. Ce n’est pas une garantie : elles peuvent rebaisser.</small></p>':`<button class="fav" data-onglet-diam>${couronneP} <i class=i-cadenas></i> Hausse continue · Diamant</button>`)
     +(bons.length?rail('<i class=i-baisse></i> Favoris en baisse de 10 %',bons):'')
     +`<button id="opp"><i class=i-cible></i> Opportunités (${l.filter(opportunite).length})</button>`
-    +(favs.length?rail('<i class=i-coeur></i> Mes favoris',favs):'')
+    +(favs.length?rail('<i class=i-coeur></i> Mes chouchous',favs):'')
     +`<div class="duo">${[['mois','Sur 1 mois'],['sem','7 derniers jours']].map(([v,n])=>`<button class="fav${v===(vue.top||'mois')?' on':''}" data-top="${v}">${n}</button>`).join('')}</div>`
     +classement(D.cartes.filter(c=>c.o===vue.lg&&assezChere(c)&&dansTranche(c)&&dansAge(c)&&dansExt(c)))
     +(premium()?`<div class="perso">${resume()}${mes.length?classeur(mes):''}</div>`:`<div class="perso"><button id="coll">${couronne} Porte-monnaie · Gold</button></div>`)
