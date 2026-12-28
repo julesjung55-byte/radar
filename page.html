@@ -125,6 +125,8 @@ header{gap:10px}header h1{flex:1;min-width:0;font-size:24px}.logo{width:44px;hei
 #nom{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--mu)}#nom:empty{display:none}
 .av.grand{width:96px;height:96px;margin:0 auto 12px;font-size:52px;background:var(--su);border:2px solid var(--ac)}
 .avatars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.avatars button{font-size:24px;padding:8px 0;border-radius:14px;background:var(--su);border:1.5px solid transparent}.avatars button.on{border-color:var(--ac)}
+a.lienb.tl{margin:6px 0 0;padding:6px;font-size:12px}
+a.lienb{display:block;box-sizing:border-box;width:100%;text-align:center;text-decoration:none;margin:12px 0 0}
 label.photo{display:block;box-sizing:border-box;width:100%;text-align:center;margin:10px 0}
 .duo .fav.on{border:1.5px solid var(--ac);color:var(--ac);background:var(--su)}#zf:empty{display:none}
 .calme .img::after{display:none}
@@ -250,6 +252,10 @@ const LOCALE={fr:'fr-FR',en:'en-GB',ja:'ja-JP'}[LANGUE];
 document.documentElement.lang=LANGUE;
 // Chaque ligne : français | anglais | japonais. {} remplace un nombre ou une date.
 const TEXTES=`
+Toutes langues|All languages|全言語
+Ventes terminées en français|Sold listings in French|フランス語版の落札一覧
+Ventes terminées en japonais|Sold listings in Japanese|日本語版の落札一覧
+eBay, cartes situées en France. Vérifiez la langue sur la photo.|eBay, cards located in France. Check the language on the photo.|eBay（フランス国内のカード）。写真で言語を確認してください。
 Enregistrer mes infos|Save my details|情報を保存
 ✓ Infos enregistrées.|✓ Details saved.|✓ 保存しました。
 Enregistrement impossible sur cet appareil.|Could not save on this device.|この端末では保存できません。
@@ -932,7 +938,7 @@ const possedees=()=>D.cartes.flatMap(c=>{const k=cle(c);return [...(miennes[k]?[
 function ligne(c){
   chercherCourbe(c);
   const m=miennes[cle(c)];
-  return `<div class="mc" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([nomExt(c),c.num&&'n° '+c.num].filter(Boolean).join(' · '))}${m.qte>1?' · × '+m.qte:''}</small><div class="v">${eur(val(c))}${m.grade?` <span class="mu">${esc(texteGrade(m.grade))}</span>`:''}</div>${m.achat?pilule(net(c),m.achat*m.qte):'<span class="pill up">Ajouter le prix payé ›</span>'}${m.achat?ligneNet(net(c)):''}</div></div>${m.grade?'':graphe(c.h,m.achat)}</div>`;
+  return `<div class="mc" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([nomExt(c),c.num&&'n° '+c.num].filter(Boolean).join(' · '))}${m.qte>1?' · × '+m.qte:''}</small><div class="v">${eur(val(c))}${m.grade?` <span class="mu">${esc(texteGrade(m.grade))}</span>`:''}</div>${m.achat?pilule(net(c),m.achat*m.qte):'<span class="pill up">Ajouter le prix payé ›</span>'}${m.achat?ligneNet(net(c)):''}${venduesToutes(c.base||c)}</div></div>${m.grade?'':graphe(c.h,m.achat)}</div>`;
 }
 function collection(){
   if(!premium()) return offre();
@@ -1291,15 +1297,19 @@ function ebay(c){
   const sites=`<a href="https://www.vinted.fr/catalog?search_text=${encodeURIComponent(base)}">Chercher sur Vinted</a><a href="${url(base)}">En vente sur eBay</a>`;
   const ventes=`<h2>Ventes conclues en France</h2><a href="${url(base)}${vendues}" target="_blank" rel="noopener">Vendues sur eBay</a><a href="https://maptcg.com/prix" target="_blank" rel="noopener">Cote MapTCG (ventes eBay France)</a><a href="https://www.upcards.fr/cartes" target="_blank" rel="noopener">Cote Upcards (ventes eBay France)</a><p>Sur MapTCG et Upcards, tapez le nom et le numéro : <b>${esc([c.nfr||c.nf||c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim(),c.num].filter(Boolean).join(' '))}</b></p>`;
   // Les cartes gradées d’abord, puis les annonces Cardmarket, puis les ventes et les autres sites
-  return `<h2>Cartes gradées</h2><select id="note" aria-label="Note">${notes}</select><table>`
+  const jp=c.o==='j';
+  const enLangue=`<a class="fav lienb" href="${url(jp?base:base+' français')}${vendues}" target="_blank" rel="noopener">${jp?'Ventes terminées en japonais':'Ventes terminées en français'}</a><p><small>eBay, cartes situées en France. Vérifiez la langue sur la photo.</small></p>`;
+  return enLangue+venduesToutes(c)+`<h2>Cartes gradées</h2><select id="note" aria-label="Note">${notes}</select><table>`
     +societes.map(s=>{const u=url(base+' '+s+' '+vue.note);return `<tr><td>${s} ${vue.note}</td><td><a href="${u}${vendues}">Vendues</a></td><td><a href="${u}">En vente</a></td></tr>`}).join('')
     +'</table><p>Recherches eBay limitées aux cartes situées en France : vérifiez la société et la note sur la photo.</p>'+liens(c)+ventes+sites;
 }
 const holo=c=>c.n.includes('(holo/reverse)');
+const nomRecherche=c=>'pokemon '+(c.o==='s'?c.n:c.r||c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim()+(c.s?' '+c.s:''));
+const venduesToutes=c=>`<a class="fav lienb tl" href="https://www.ebay.fr/sch/i.html?LH_PrefLoc=1&LH_Sold=1&LH_Complete=1&_nkw=${encodeURIComponent(nomRecherche(c))}" target="_blank" rel="noopener">Toutes langues</a>`;
 // Petite case d’une carte dans les listes
 function tuile(c){
   const k=esc(cle(c)), m=miennes[cle(c)]||miennes[cle(c)+'#g'];
-  return `<div class="t" data-c="${D.cartes.indexOf(c)}"><button class="cr${favoris.includes(cle(c))?' on':''}" data-f="${k}" aria-label="Favori" aria-pressed="${favoris.includes(cle(c))}">${icone(I.coeur)}</button>${photo(c)}<b>${esc(c.nf||c.n.replace(' (holo/reverse)',''))}</b><small>${esc([c.num&&'n° '+c.num,holo(c)&&'holo/reverse'].filter(Boolean).join(' · '))}</small><div class="v">${eur(c.p)} ${badge(c)}</div><div class="bas">${m?`<button class="fav ok">${icone(I.coche)}Dans ma collection${m.qte>1?' × '+m.qte:''}</button>`:`<button class="fav" data-add="${k}">${icone(I.plus)}Je l’ai</button>`}</div></div>`;
+  return `<div class="t" data-c="${D.cartes.indexOf(c)}"><button class="cr${favoris.includes(cle(c))?' on':''}" data-f="${k}" aria-label="Favori" aria-pressed="${favoris.includes(cle(c))}">${icone(I.coeur)}</button>${photo(c)}<b>${esc(c.nf||c.n.replace(' (holo/reverse)',''))}</b><small>${esc([c.num&&'n° '+c.num,holo(c)&&'holo/reverse'].filter(Boolean).join(' · '))}</small><div class="v">${eur(c.p)} ${badge(c)}</div>${venduesToutes(c)}<div class="bas">${m?`<button class="fav ok">${icone(I.coche)}Dans ma collection${m.qte>1?' × '+m.qte:''}</button>`:`<button class="fav" data-add="${k}">${icone(I.plus)}Je l’ai</button>`}</div></div>`;
 }
 // Une seule case par carte : on garde la version la mieux classée
 function uneFois(l){
@@ -2026,6 +2036,7 @@ $('vue').onclick=e=>{
     return;
   }
   if(e.target.closest('#opp')){vue.set='!';voir();scrollTo(0,0);return}
+  if(e.target.closest('a')) return; // un lien dans une case ne doit pas ouvrir la carte
   const x=e.target.closest('[data-x]'), c=e.target.closest('[data-c]');
   if(x){vue.set=x.dataset.x;vue.tri='var';chargerTout();voir();scrollTo(0,0)}
   else if(c&&vue.carte==null){hauteur=scrollY;vue.onglet=(vue.set==='$'||vue.set==='%')&&!$('q').value&&!c.dataset.alerte?'col':'prix';vue.voisins=[...new Set([...$('vue').innerHTML.matchAll(/data-c="(\d+)"/g)].map(m=>+m[1]))];vue.carte=+c.dataset.c;vue.copie=c.dataset.g?cle(D.cartes[vue.carte])+'#g':'';voir();scrollTo(0,0)}
