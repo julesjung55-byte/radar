@@ -1154,10 +1154,10 @@ function ebay(c){
   const societes=['PSA','PCA','CCC','CGC'].filter(s=>!(s==='PSA'&&vue.note==='9.5'));
   const sites=`<a href="https://www.vinted.fr/catalog?search_text=${encodeURIComponent(base)}">Chercher sur Vinted</a><a href="${url(base)}">En vente sur eBay</a>`;
   const ventes=`<h2>Ventes conclues en France</h2><a href="${url(base)}${vendues}" target="_blank" rel="noopener">Vendues sur eBay</a><a href="https://maptcg.com/prix" target="_blank" rel="noopener">Cote MapTCG (ventes eBay France)</a><a href="https://www.upcards.fr/cartes" target="_blank" rel="noopener">Cote Upcards (ventes eBay France)</a><p>Sur MapTCG et Upcards, tapez le nom et le numéro : <b>${esc([c.nfr||c.nf||c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim(),c.num].filter(Boolean).join(' '))}</b></p>`;
-  // Les cartes gradées d’abord, puis les annonces Cardmarket et les autres sites
-  return `<h2>Cartes gradées</h2><select id="note" aria-label="Note">${notes}</select><table>`
+  // L’état minimum et les annonces Cardmarket d’abord, puis eBay et les autres sites
+  return liens(c)+`<h2>Cartes gradées</h2><select id="note" aria-label="Note">${notes}</select><table>`
     +societes.map(s=>{const u=url(base+' '+s+' '+vue.note);return `<tr><td>${s} ${vue.note}</td><td><a href="${u}${vendues}">Vendues</a></td><td><a href="${u}">En vente</a></td></tr>`}).join('')
-    +'</table><p>Recherches eBay limitées aux cartes situées en France : vérifiez la société et la note sur la photo.</p>'+ventes+liens(c)+sites;
+    +'</table><p>Recherches eBay limitées aux cartes situées en France : vérifiez la société et la note sur la photo.</p>'+ventes+sites;
 }
 const holo=c=>c.n.includes('(holo/reverse)');
 // Petite case d’une carte dans les listes
@@ -1371,8 +1371,8 @@ function detail(c){
   const choix=`<nav>${[[k,'Non gradée'],[k+'#g','Gradée']].map(([v,n])=>`<button data-copie="${v}" class="${(v!==k)===gr?'on':''}">${n}${miennes[v]?' ✔︎':''}</button>`).join('')}</nav>`;
   const contenu=vue.onglet==='col'?(premium()?(c.o==='s'?'':choix)+fiche(x)+vendre(x):offre())
     :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos favoris. Elle apparaît en haut de l’accueil.':'Cette carte n’est pas dans vos favoris.'}</p><button class="fav${voulu?' on':''}" data-f="${esc(k)}">${icone(I.coeur)}${voulu?'Retirer de mes favoris':'Ajouter à mes favoris'}</button>`
-    :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${cible(c)}${observe(c)}${ebay(c)}`
-    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${noteFiabilite(c)}${veille(c)}${confirmation(c)}${fragile(c)}${ventesReelles(c)}${periodes()}${surPeriode(c)}${alerteBaisse(c)}${cible(c)}${observe(c)}${ebay(c)}`;
+    :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${cible(c)}${ebay(c)}`
+    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${noteFiabilite(c)}${veille(c)}${confirmation(c)}${fragile(c)}${ventesReelles(c)}${periodes()}${surPeriode(c)}${alerteBaisse(c)}${cible(c)}${ebay(c)}`;
   const autre=D.cartes.findIndex(x=>x!==c&&x.id===c.id);
   const versions=autre<0?'':`<nav>${[c,D.cartes[autre]].sort((a,b)=>holo(a)-holo(b)).map(x=>`<button data-version="${D.cartes.indexOf(x)}" class="${x===c?'on':''}">${holo(x)?'Holo / reverse':'Normale'} · ${eur(x.p)}</button>`).join('')}</nav>`;
   return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur${voulu?' on':''}" data-f="${esc(k)}" aria-label="Favori" aria-pressed="${voulu}">${icone(I.coeur)}</button></div><p>${esc([c.num&&'n° '+c.num,nomExt(c)].filter(Boolean).join(' · '))}</p>`
