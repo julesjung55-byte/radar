@@ -449,4 +449,8 @@ if not deja:
 # Logo affiché sur l’écran d’accueil
 for nom_fichier in ("icone.png", "sw.js", "manifest.json"):
     (site / nom_fichier).write_bytes(pathlib.Path(nom_fichier).read_bytes())
+# Police de l’application
+(site / "polices").mkdir(exist_ok=True)
+for f in pathlib.Path("polices").iterdir():
+    (site / "polices" / f.name).write_bytes(f.read_bytes())
 pathlib.Path("notifications.json").write_text(json.dumps(A_ENVOYER, ensure_ascii=False), encoding="utf-8")

@@ -5,18 +5,25 @@
 <title>CardRise</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone.png?v=3">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#101113">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'sombre'}catch(e){}</script>
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
-:root{color-scheme:dark;--bg:#000;--fg:#d8ccff;--mu:#928cc4;--li:#23252e;--up:#6fb4ff;--ac:#ff8ad8;--mix:linear-gradient(110deg,#6fb4ff,#b98cff 35%,#ff8ad8 68%,#ff6675);--dn:#ff6675}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px -apple-system,sans-serif;padding:env(safe-area-inset-top) 16px 40px}
+@font-face{font-family:Fira;font-weight:400;font-display:swap;src:url(polices/fira-400.woff) format('woff')}
+@font-face{font-family:Fira;font-weight:600;font-display:swap;src:url(polices/fira-600.woff) format('woff')}
+@font-face{font-family:Fira;font-weight:700;font-display:swap;src:url(polices/fira-700.woff) format('woff')}
+
+:root{color-scheme:dark;--bg:#101113;--su:#1B1C20;--fg:#E8E3DA;--mu:#A5A099;--li:#2E3036;--ac:#F0729E;--acc:#E9B45A;--up:#6AB7F5;--dn:#FF7A66;--on:#101113;--mix:var(--ac)}
+:root[data-theme=clair]{color-scheme:light;--bg:#EEE9E0;--su:#F7F3EC;--fg:#1D1C1F;--mu:#5B5750;--li:#D8D1C4;--ac:#A62458;--acc:#7E5400;--up:#11609F;--dn:#B4321C;--on:#F7F3EC}
+@media (prefers-color-scheme:light){:root[data-theme=auto]{color-scheme:light;--bg:#EEE9E0;--su:#F7F3EC;--fg:#1D1C1F;--mu:#5B5750;--li:#D8D1C4;--ac:#A62458;--acc:#7E5400;--up:#11609F;--dn:#B4321C;--on:#F7F3EC}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px Fira,-apple-system,sans-serif;font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top) 16px 40px}
 h1{margin:16px 0 4px}p{margin:0;color:var(--mu);font-size:13px}
 nav{display:flex;margin:12px 0;border-bottom:1px solid var(--li)}
 button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:var(--mu);font:600 16px inherit;padding:12px}
 button.on{color:var(--fg);border-color:var(--ac)}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.f #s{grid-column:1/-1}
 select{width:100%;padding:10px;border-radius:12px;border:1px solid var(--li);background:var(--bg);color:var(--fg);font-size:16px}
-.r small{display:block;color:var(--mu);font-weight:400}.r small.w{color:#b86e00;font-weight:600}.big a{display:block;padding:8px 0}
+.r small{display:block;color:var(--mu);font-weight:400}.r small.w{color:var(--acc);font-weight:600}.big a{display:block;padding:8px 0}
 input{box-sizing:border-box;width:100%;padding:12px;border-radius:24px;border:1px solid var(--li);background:none;color:var(--fg);font-size:16px}
 .r{padding:20px 0 24px;border-bottom:1px solid var(--li);text-align:center}
 .img{display:flex;align-items:center;justify-content:center;width:100%;max-width:330px;aspect-ratio:245/337;margin:0 auto 12px;border-radius:16px;background:var(--li);color:var(--mu);overflow:hidden;position:relative}
@@ -44,14 +51,14 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 #retour{display:inline-flex;align-items:center;gap:6px;margin:12px 0 2px;padding:10px 18px 10px 12px;border-radius:30px;background:var(--su);border:1px solid var(--li);color:var(--fg);text-decoration:none;font-size:15px}
 #retour svg{color:var(--ac)}
 .t{position:relative}
-.cr{position:absolute;top:7px;right:7px;width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:1px solid var(--li);background:#000c;color:#d8ccff;z-index:1}
-.cr.on,.coeur.on{color:#ff8ad8;border-color:#ff8ad8}.cr.on svg,.coeur.on svg,.fav.on svg{fill:currentColor}
+.cr{position:absolute;top:7px;right:7px;width:34px;height:34px;flex:none;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:1px solid var(--li);background:var(--su);color:var(--fg);z-index:1}
+.cr.on,.coeur.on{color:var(--ac);border-color:var(--ac)}.cr.on svg,.coeur.on svg,.fav.on svg{fill:currentColor}
 .coeur{width:46px;height:46px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%;background:var(--su);border:1px solid var(--li)}.coeur svg.ic{width:24px;height:24px}
 .fav{display:flex;align-items:center;justify-content:center;gap:8px}
 .t .fav,.t .fav[data-add]{padding:8px 4px;border-radius:30px;font-weight:700;background:transparent;border:1.5px solid var(--ac);color:var(--ac)}
-.t .fav.ok{background:var(--mix);border-color:transparent;color:#050a18}.t .fav svg.ic{width:15px;height:15px}
-.fav[data-f].on{background:#ff8ad81f;border-color:#ff8ad8;color:#ff8ad8}
-.tranches{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.tranches button{background:var(--su);border:1px solid transparent;border-radius:99px;padding:9px 13px;font-size:14px;width:auto;margin:0;white-space:nowrap;flex:1 0 auto}.tranches button.on{background:var(--mix);color:#050507;font-weight:700}
+.t .fav.ok{background:var(--mix);border-color:transparent;color:var(--on)}.t .fav svg.ic{width:15px;height:15px}
+.fav[data-f].on{background:color-mix(in srgb,var(--ac) 12%,transparent);border-color:var(--ac);color:var(--ac)}
+.tranches{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.tranches button{background:var(--su);border:1px solid transparent;border-radius:99px;padding:9px 13px;font-size:14px;width:auto;margin:0;white-space:nowrap;flex:1 0 auto}.tranches button.on{background:var(--mix);color:var(--on);font-weight:700}
 .tris{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 12px}.tris button{background:var(--su);border:1px solid transparent;border-radius:12px;padding:10px 4px;font-size:14px}.tris button.on{border-color:var(--ac);color:var(--fg)}
 .per{display:flex;gap:4px;margin:10px 0 4px;background:var(--su);border-radius:12px;padding:4px}.per button{padding:8px 2px;border:0;border-radius:9px;font-size:13px}.per button.on{background:var(--li);color:var(--fg)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.avis{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;background:var(--su);border-radius:14px;padding:14px;margin:6px 0;font-weight:700}.mu{color:var(--mu)}
@@ -61,12 +68,9 @@ svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-wid
 .t b{font-size:13px;line-height:1.3}.t small{color:var(--mu);font-size:11px}
 .t .v{font-size:15px;margin:6px 0 0}.t .v span{margin-left:6px;font-size:13px}
 .t .fav{margin-top:auto;padding:7px;font-size:12px;border-radius:10px}.t .bas{margin-top:auto;padding-top:8px}
-:root{--su:#111218}
-/* Halo fixe en haut de l’écran (calque séparé : iOS ignore background-attachment:fixed) */
-body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90% 45% at 0% 0%,#ff8ad83d,transparent 70%),radial-gradient(90% 50% at 100% 8%,#6fb4ff3d,transparent 70%),#000}
-html{background:#000}body{background:transparent}
+html,body{background:var(--bg)}
 body{padding-left:14px;padding-right:14px}
-h1{font-size:28px;letter-spacing:-1px;background:var(--mix);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{font-size:28px;letter-spacing:-.5px}
 h2{font-size:17px;letter-spacing:-.3px;margin:22px 0 8px}
 h3{border:0;color:var(--mu);font-size:12px;text-transform:uppercase;letter-spacing:1px;margin:22px 0 8px}
 input{background:var(--su);border-color:transparent;border-radius:14px}
@@ -78,18 +82,18 @@ nav button.on{background:var(--li)}
 #lg{background:var(--su);border-color:transparent}
 .rail{background:var(--su);border-radius:16px;padding:10px}
 .r{background:var(--su);border:0;border-radius:20px;padding:16px 14px;margin:10px 0}
-.r.gd{background:radial-gradient(circle at 50% 35%,#1d2030,#000 70%);margin:0;padding:14px 0}
+.r.gd{background:none;margin:0;padding:14px 0}
 .img{box-shadow:0 8px 24px #0009}.img img{background:var(--su)}
 .e{background:var(--su);border-color:transparent;border-radius:16px;padding:12px 8px}
 .e p{font-size:11px;font-weight:400}
 #opp,.fav{background:var(--su);border-color:transparent;border-radius:14px;padding:13px}
-.fav[data-own],.fav[data-add],#ajout{background:var(--mix);color:#050a18}
-#opp{background:linear-gradient(100deg,#13254a,#2a1a47,#43162f)}
-#coll,.total{display:block;box-sizing:border-box;width:100%;text-align:left;border:1px solid var(--li);border-radius:22px;padding:16px;margin-top:12px;color:var(--fg);background:linear-gradient(160deg,#171a26,#0b0c11)}
+.fav[data-own],.fav[data-add],#ajout{background:var(--mix);color:var(--on)}
+#opp{background:var(--su);border:1px solid var(--li)}
+#coll,.total{display:block;box-sizing:border-box;width:100%;text-align:left;border:1px solid var(--li);border-radius:22px;padding:16px;margin-top:12px;color:var(--fg);background:var(--su)}
 .total small,#coll small{display:block;color:var(--mu);font-size:12px;font-weight:400}
 .gros{display:block;font-size:32px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin:2px 0}
 .pill{display:inline-block;border-radius:20px;padding:4px 10px;font-size:13px;font-weight:700}
-.pill.up{background:#6fb4ff26}.pill.dn{background:#ff667522}
+.pill.up{background:color-mix(in srgb,var(--up) 15%,transparent)}.pill.dn{background:color-mix(in srgb,var(--dn) 14%,transparent)}
 svg.g{display:block;height:110px;margin-top:10px}
 .leg{display:flex;justify-content:space-between;color:var(--mu);font-size:11px;font-weight:400;margin-top:4px}
 .mc{background:var(--su);border-radius:20px;padding:14px;margin:10px 0}
@@ -97,10 +101,10 @@ svg.g{display:block;height:110px;margin-top:10px}
 .ligne .img{flex:0 0 108px;width:108px;margin:0;border-radius:6px;font-size:8px;text-align:center}
 .ligne b{display:block;font-size:15px}.ligne small{display:block;color:var(--mu);font-size:12px;margin:2px 0 6px}
 /* Cartes brillantes : halo bleu et rouge, et reflet qui traverse les cartes visibles à l’écran */
-.img{box-shadow:-3px 0 14px #6fb4ff88,3px 0 14px #ff8ad888,0 8px 24px #0009}
-.m .img,.ligne .img{box-shadow:-2px 0 8px #6fb4ff88,2px 0 8px #ff8ad888}
+.img{box-shadow:0 8px 20px #0007}
+.m .img,.ligne .img{box-shadow:0 3px 8px #0006}
 .rail .m{padding-top:4px}
-.img::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#6fb4ff55 42%,#b98cff66 50%,#ff8ad855 58%,transparent 65%);transform:translateX(-101%);mix-blend-mode:screen}
+.img::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#e9b45a33 42%,#e8e3da55 50%,#e9b45a33 58%,transparent 65%);transform:translateX(-101%);mix-blend-mode:screen}
 .img.brille::after{animation:reflet 3.2s ease-in-out infinite}
 @keyframes reflet{0%{transform:translateX(-101%)}55%,100%{transform:translateX(101%)}}
 @media (prefers-reduced-motion:reduce){.img.brille::after{animation:none}}
@@ -128,7 +132,7 @@ label.photo{display:block;box-sizing:border-box;width:100%;text-align:center;mar
 #reg .cour{position:absolute;left:50%;top:-10px;margin-left:-9px;width:18px;height:13px;z-index:1}
 .couronnee{width:96px;margin:14px auto 12px;position:relative}.couronnee .av.grand{margin:0}.couronnee .cour{position:absolute;left:24px;top:-24px;width:48px;height:34px;z-index:1}
 header{padding-top:6px}
-.payer{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:12px;border:0;border-radius:12px;background:linear-gradient(90deg,#4a5bff,#c74bd0);color:#e8e6ff;font:inherit;font-weight:700;text-align:center;text-decoration:none}.payer:disabled{opacity:.55}.offre{text-align:center}.offre .cour{width:44px;height:32px;display:block;margin:0 auto 8px}
+.payer{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:12px;border:0;border-radius:12px;background:var(--ac);color:var(--on);font:inherit;font-weight:700;text-align:center;text-decoration:none}.payer:disabled{opacity:.55}.offre{text-align:center}.offre .cour{width:44px;height:32px;display:block;margin:0 auto 8px}
 .zone{touch-action:pan-y;user-select:none;-webkit-user-select:none}.trace{position:relative}.repere{position:absolute;top:10px;width:2px;margin-left:-1px;background:var(--ac);pointer-events:none}
 .lu{min-height:34px;margin-top:6px}.lu b{color:var(--fg)}summary{cursor:pointer;color:var(--ac);padding:10px 0;font-size:14px}.filtre summary{color:inherit;padding:10px 12px}
 nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
@@ -136,9 +140,9 @@ nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .voile{position:relative}.flou{filter:blur(7px);-webkit-filter:blur(7px);opacity:.75;pointer-events:none;user-select:none;-webkit-user-select:none}.voile .dessus{position:absolute;left:8px;right:8px;top:36px}
 #rq{margin:10px 0}#rr button.fav{display:block;width:100%;text-align:left;margin:0 0 8px}
 .duo.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.duo.trio button{width:100%;min-width:0;margin:0}
-.cour.diam{filter:drop-shadow(0 0 5px #9fd4ffaa)}h2 .cour.diam{position:static;width:24px;height:20px;vertical-align:-3px;transform:none}
+.cour.diam{filter:none}h2 .cour.diam{position:static;width:24px;height:20px;vertical-align:-3px;transform:none}
 .offre .cour.diam{width:84px;height:68px}.couronnee .cour.diam{width:66px;height:54px;top:-42px;left:15px}#reg .cour.diam{width:28px;height:23px;margin-left:-14px;top:-15px}h2 .cour.diam{width:30px;height:24px}.voile.aide .dessus{top:8px}.voile.aide{min-height:300px}
-.cour.or{width:22px;height:18px;filter:drop-shadow(0 0 4px #f2c14e88)}.offre .cour.or{width:84px;height:68px}.couronnee .cour.or{width:66px;height:54px;top:-42px;left:15px}#reg .cour.or{width:28px;height:23px;margin-left:-14px;top:-15px}
+.cour.or{width:22px;height:18px;filter:none}.offre .cour.or{width:84px;height:68px}.couronnee .cour.or{width:66px;height:54px;top:-42px;left:15px}#reg .cour.or{width:28px;height:23px;margin-left:-14px;top:-15px}
 /* filtres compacts et couronnes plus petites */
 .duo.trio .fav,.duo .fav[data-top]{padding:7px 4px;font-size:13px;border-radius:10px;margin-top:0}.duo.trio{margin:8px 0 0}
 #opp{padding:8px;font-size:13px;border-radius:10px;margin:8px 0}
@@ -151,13 +155,57 @@ nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .img .sc.ph{font-size:10px}.img .sc.ph img{max-height:100px;margin-bottom:3px}.m .img .sc.ph{font-size:8px}.m .img .sc.ph img{max-height:68px}
 .mc svg.gains{display:block;width:100%;height:auto}.mc svg .axe{fill:var(--mu)}
 details.repli>summary{font-size:17px;font-weight:700;color:var(--fg);padding:14px 0}
-#bandeau{position:fixed;z-index:50;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 6px) max(14px,env(safe-area-inset-right,0px)) 6px max(14px,env(safe-area-inset-left,0px));background:var(--bg);border-bottom:1px solid rgba(185,140,255,.18);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#bandeau{position:fixed;z-index:50;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 6px) max(14px,env(safe-area-inset-right,0px)) 6px max(14px,env(safe-area-inset-left,0px));background:var(--bg);border-bottom:1px solid var(--li);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 #bandeau.vu{opacity:1;visibility:visible}#flot{display:block;width:40px;height:40px;padding:0;border:0;background:none;border-radius:10px}#flot img{display:block;width:100%;height:100%;border-radius:10px}
+i[class^=i-]{display:inline-block;width:1.05em;height:1.05em;margin-right:.3em;vertical-align:-.15em;background:currentColor;flex:none}
+.i-carte{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18v12H3zM3 10h18M7 15h4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18v12H3zM3 10h18M7 15h4'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-sac{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h16v12H4zM9 8V5h6v3M4 13h16'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h16v12H4zM9 8V5h6v3M4 13h16'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-cloche{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-cadenas{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-pieces{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7c0-4 12-4 12 0s-12 4-12 0v10c0 4 12 4 12 0V7M4 12c0 4 12 4 12 0M19 10v8'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7c0-4 12-4 12 0s-12 4-12 0v10c0 4 12 4 12 0V7M4 12c0 4 12 4 12 0M19 10v8'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-boite{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 5v9l-9 4-9-4V8zM3 8l9 5 9-5M12 13v8'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 5v9l-9 4-9-4V8zM3 8l9 5 9-5M12 13v8'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-baisse{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7l6 6 4-4 8 8M15 17h6v-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7l6 6 4-4 8 8M15 17h6v-6'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-hausse{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l6-6 4 4 8-8M15 7h6v6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l6-6 4 4 8-8M15 7h6v6'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-profil{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21c0-4 4-6 8-6s8 2 8 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21c0-4 4-6 8-6s8 2 8 6'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-porte{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h15v-3H5a2 2 0 0 0-2 3v12h18V7H3M17 13h.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h15v-3H5a2 2 0 0 0-2 3v12h18V7H3M17 13h.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-panier{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h2l3 11h10l3-8H6M9 20h.5M17 20h.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h2l3 11h10l3-8H6M9 20h.5M17 20h.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-barres{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 20v-7M12 20V4M19 20v-11M3 20h18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 20v-7M12 20V4M19 20v-11M3 20h18'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-euro{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6a7 7 0 1 0 0 12M4 10h9M4 14h9'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6a7 7 0 1 0 0 12M4 10h9M4 14h9'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-cible{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-reglage{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-recu{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-echange{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4L3 8l4 4M3 8h13M17 12l4 4-4 4M21 16H8'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4L3 8l4 4M3 8h13M17 12l4 4-4 4M21 16H8'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-fiche{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v14H3zM7 10h4M7 14h4M15 9v6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5h18v14H3zM7 10h4M7 14h4M15 9v6'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-agenda{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v16H4zM4 10h16M8 3v4M16 3v4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v16H4zM4 10h16M8 3v4M16 3v4'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-disque{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h12l4 4v14H5zM8 3v5h8M8 21v-7h9v7'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h12l4 4v14H5zM8 3v5h8M8 21v-7h9v7'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-doigt{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 11V5a2 2 0 0 1 4 0v6l5 2-2 8H9l-4-6z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 11V5a2 2 0 0 1 4 0v6l5 2-2 8H9l-4-6z'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-oeil{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-monde{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3c4 4 4 14 0 18M12 3c-4 4-4 14 0 18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3c4 4 4 14 0 18M12 3c-4 4-4 14 0 18'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-eclat{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-balance{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v17M7 21h10M4 7h16M4 7l-2 7h6L6 7M18 7l-2 7h6l-2-7'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v17M7 21h10M4 7h16M4 7l-2 7h6L6 7M18 7l-2 7h6l-2-7'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-info{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 11v6M12 7h.01'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 11v6M12 7h.01'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-alerte{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l10 18H2zM12 10v5M12 18h.01'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l10 18H2zM12 10v5M12 18h.01'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-cartes{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 7h12v14H8zM4 17V3h12'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 7h12v14H8zM4 17V3h12'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-coeur{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.1-8 11-8 11z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.1-8 11-8 11z'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-fermer{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center/contain no-repeat}
+.i-etoile{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l3 6 6 1-4.5 4 1 6-5.500-3-5.500 3 1-6L3 10l6-1z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l3 6 6 1-4.5 4 1 6-5.500-3-5.500 3 1-6L3 10l6-1z'/%3E%3C/svg%3E") center/contain no-repeat}
+i.i-dot{width:.7em;height:.7em;border-radius:50%;background:var(--up)}i.i-dot.verif{background:var(--acc)}i.i-dot.douteux{background:var(--dn)}
+.payer i,.fav i{margin-right:0}
+#ouvre{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:10px;padding:12px;border:1px solid var(--li);border-radius:8px;background:var(--su);color:var(--fg);font-size:14px}
+#voile{position:fixed;inset:0;z-index:60;background:#0008;visibility:hidden;opacity:0;transition:.2s}#voile.vu{visibility:visible;opacity:1}
+#volet{position:absolute;top:0;bottom:0;left:0;width:min(86vw,360px);display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--li);padding:calc(env(safe-area-inset-top) + 12px) 14px env(safe-area-inset-bottom);transform:translateX(-100%);transition:transform .2s;box-sizing:border-box}
+#voile.vu #volet{transform:none}
+#volet .duo button{margin:8px 0 0;padding:9px;font-size:13px}
+#vliste{flex:1;overflow-y:auto;overscroll-behavior:contain;margin:8px 0}
+#vliste label{display:flex;gap:10px;align-items:center;margin:0;padding:9px 0;border-bottom:1px solid var(--li)}
+#vliste input{width:20px;height:20px;flex:none;accent-color:var(--ac)}#vliste small{display:block;color:var(--mu);font-size:12px}
+button,input,select,textarea{font-family:inherit}
+#vferme{flex:none;display:block;width:100%;margin:0 0 10px;padding:13px;border-radius:8px;background:var(--ac);color:var(--on)}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
-<div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
+<div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">FR</button><div id="zf"></div></div>
 <main id="vue"></main>
-<p id="credit" style="text-align:center;font-size:11px;color:var(--mut,#8a86b8);margin:18px 0">Ventes réelles · Data: ValoTCG</p>
+<p id="credit" style="text-align:center;font-size:11px;color:var(--mut,var(--mu));margin:18px 0">Ventes réelles · Data: ValoTCG</p>
 <script>
 // Langue de l’application (fr par défaut). Les textes sont écrits en français et traduits à l’affichage.
 let LANGUE='fr';
@@ -166,8 +214,18 @@ const LOCALE={fr:'fr-FR',en:'en-GB',ja:'ja-JP'}[LANGUE];
 document.documentElement.lang=LANGUE;
 // Chaque ligne : français | anglais | japonais. {} remplace un nombre ou une date.
 const TEXTES=`
-💳 Payer par carte|💳 Pay by card|💳 カードで支払う
-💳 Payer par carte · bientôt|💳 Pay by card · soon|💳 カードで支払う・近日公開
+Apparence|Appearance|外観
+Sombre|Dark|ダーク
+Clair|Light|ライト
+Choisir les extensions|Choose sets|拡張パックを選ぶ
+Toutes|All|すべて
+Extensions affichées|Sets shown|表示する拡張パック
+Tout sélectionner|Select all|すべて選択
+Réinitialiser|Reset|リセット
+Aucune case cochée : tout est affiché.|Nothing ticked: everything is shown.|未選択の場合はすべて表示します。
+Voir les cartes|Show cards|カードを見る
+Payer par carte|Pay by card|カードで支払う
+Payer par carte · bientôt|Pay by card · soon|カードで支払う・近日公開
 Mode test : aucun argent n’est prélevé.|Test mode: no money is charged.|テストモード：料金は請求されません。
 Vos cartes enregistrées sont conservées.|Your saved cards are kept.|登録したカードは保存されます。
 Chargement…|Loading…|読み込み中…
@@ -359,7 +417,7 @@ Copier ma sauvegarde|Copy my backup|バックアップをコピー
 Texte de sauvegarde|Backup text|バックアップのテキスト
 Pour restaurer, collez ici votre sauvegarde|To restore, paste your backup here|復元するにはここに貼り付け
 Restaurer|Restore|復元
-ℹ️ L’application|ℹ️ The app|ℹ️ アプリについて
+L’application|The app|アプリについて
 L’application|The app|アプリについて
 CardRise · version|CardRise · version|CardRise · バージョン
 Prix relevés le {}|Prices updated on {0}|価格取得日：{0}
@@ -394,7 +452,7 @@ Pas assez de données pour cette carte.|Not enough data for this card.|このカ
 Carte en baisse de {} %|Card down {0} %|{0} %値下がり中
 sous sa moyenne {} jours ({} €).|below its {0}-day average ({1} €).|{0}日平均（{1} €）を下回っています。
 Pas de baisse de {} % sous la moyenne {} jours ({} €).|No {0} % drop below the {1}-day average ({2} €).|{1}日平均（{2} €）から{0} %の下落はありません。
-Information sur les prix Cardmarket, pas un conseil d’achat : une carte peut continuer de baisser. Mettez-la en ♥ pour être prévenu.|Cardmarket price information, not buying advice: a card can keep falling. Tap ♥ to be notified.|Cardmarketの価格情報であり、購入の推奨ではありません。さらに下がる可能性があります。♥を付けると通知されます。
+Information sur les prix Cardmarket, pas un conseil d’achat : une carte peut continuer de baisser. Mettez-la en pour être prévenu.|Cardmarket price information, not buying advice: a card can keep falling. Tap to be notified.|Cardmarketの価格情報であり、購入の推奨ではありません。さらに下がる可能性があります。を付けると通知されます。
 Hausse à confirmer : peu de ventes.|Rise to be confirmed: few sales.|販売数が少ないため、上昇は要確認です。
 Hausse appuyée par {} ventes.|Rise backed by {0} sales.|{0}件の販売に裏付けられた上昇です。
 Ventes réelles en France|Real sales in France|フランスでの実売
@@ -713,7 +771,7 @@ function graphe(tous,achat,periode=vue.per){
   return `<svg class="g ${perte?'dn':'up'}" viewBox="0 0 300 110" preserveAspectRatio="none" role="img" aria-label="Courbe du prix">`
     +`<polygon points="${pts[0][0]},110 ${ligne} ${pts.at(-1)[0]},110" fill="currentColor" opacity=".13"/>`
     +`<polyline points="${ligne}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`
-    +(achat?`<line x1="0" x2="300" y1="${y(achat)}" y2="${y(achat)}" stroke="#b98cff" stroke-opacity=".75" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>`:'')
+    +(achat?`<line x1="0" x2="300" y1="${y(achat)}" y2="${y(achat)}" style="stroke:var(--acc)" stroke-opacity=".75" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>`:'')
     +`</svg><div class="leg"><span>${D.jours[i0]}</span><span>${achat?'┄ prix payé '+eur(achat):''}</span><span>${D.jours.at(-1)}</span></div>`;
 }
 const pilule=(g,base)=>`<span class="pill ${g<0?'dn':'up'}">${signe(g)} (${(g>0?'+':'')+(g/base*100).toFixed(1).replace('.',',')} %)</span>`;
@@ -746,7 +804,7 @@ const icone=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="
 const I={retour:'M15 5l-7 7 7 7',plus:'M12 5v14M5 12h14',coche:'M5 13l4 4L19 7',coeur:'M12 20s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.1-8 11-8 11z'};
 function photo(c){
   // Produit scellé : logo de l’extension quand on le connaît, et toujours le nom
-  if(c.o==='s') return `<div class="img"><span class="sc${String(c.img).includes('cdn.valotcg.com')?' ph':''}">${c.img?`<img loading="lazy" alt="" src="${esc(c.img)}" onerror="this.replaceWith('📦')">`:'📦'}<br>${esc(c.n)}</span></div>`;
+  if(c.o==='s') return `<div class="img"><span class="sc${String(c.img).includes('cdn.valotcg.com')?' ph':''}">${c.img?`<img loading="lazy" alt="" src="${esc(c.img)}" onerror="this.remove()">`:''}<br>${esc(c.n)}</span></div>`;
   let u=c.img||'', secours='';
   if(u && !u.startsWith('http')){
     u='https://assets.tcgdex.net/'+u;
@@ -758,8 +816,8 @@ function photo(c){
 }
 // Produit scellé : plus de 50 % d’écart, c’est souvent quelques offres isolées, pas le marché
 const anormal=c=>c.o==='s'&&c.ok&&Math.abs(c.c)>50;
-const badge=c=>sansCourbe(c)?'':anormal(c)&&plus()?`<span class="mu">⚠️ À vérifier</span>`:`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'+':'')+String(c.c).replace('.',',')+' %':c.instable?'⚠️ Prix instable':'non fiable'}</span>`;
-const fragile=c=>c.f?'<small class="w">⚠️ Hausse fragile</small>':'';
+const badge=c=>sansCourbe(c)?'':anormal(c)&&plus()?`<span class="mu"><i class=i-alerte></i> À vérifier</span>`:`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'▲ +':c.c<0?'▼ ':'')+String(c.c).replace('.',',')+' %':c.instable?'<i class=i-alerte></i> Prix instable':'non fiable'}</span>`;
+const fragile=c=>c.f?'<small class="w"><i class=i-alerte></i> Hausse fragile</small>':'';
 const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}">${photo(c)}${Math.round(c.p)} €<br>${badge(c)}</div>`;
 // Une carte peut être possédée non gradée et gradée : la copie gradée a sa propre clé, terminée par #g
 const cle=c=>c.id+(c.n.includes('(holo/reverse)')?'h':'')+(c.gr?'#g':'');
@@ -810,7 +868,7 @@ function gain(c){
 }
 function fiche(c){
   const m=miennes[cle(c)];
-  return `<h2>💼 ${c.o==='s'?'Mon produit':'Ma carte'}</h2>${m&&m.achat?pilule((val(c)-m.achat)*m.qte,m.achat*m.qte)+`<p>${ligneNet(net(c))}</p><p>Rentable à partir de ${eur(rentable(c))}.</p>`:''}${m&&!c.gr?periodes()+graphe(c.h,m.achat):''}<label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label>${choixGrade(c)}<button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
+  return `<h2><i class=i-sac></i> ${c.o==='s'?'Mon produit':'Ma carte'}</h2>${m&&m.achat?pilule((val(c)-m.achat)*m.qte,m.achat*m.qte)+`<p>${ligneNet(net(c))}</p><p>Rentable à partir de ${eur(rentable(c))}.</p>`:''}${m&&!c.gr?periodes()+graphe(c.h,m.achat):''}<label>Prix d’achat (€)<input id="pa" inputmode="decimal" value="${m&&m.achat?m.achat:''}"></label><label>Quantité<input id="qt" inputmode="numeric" value="${m?m.qte:1}"></label>${choixGrade(c)}<button class="fav" data-own="${esc(cle(c))}">${m?'Enregistrer les changements':'Je la possède'}</button>${m?`<button class="fav" data-del="${esc(cle(c))}">Retirer de mes cartes</button>`:''}`;
 }
 const possedees=()=>D.cartes.flatMap(c=>{const k=cle(c);return [...(miennes[k]?[c]:[]),...(miennes[k+'#g']?[copie(c)]:[])]}).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c));
 function ligne(c){
@@ -823,7 +881,7 @@ function collection(){
   const cles=Object.keys(miennes), l=possedees();
   l.forEach(chercherCourbe);
   const absentes=cles.filter(k=>!l.some(c=>cle(c)===k));
-  return ajoutRapide()+monnaie()+'<h2>💼 Mes cartes</h2>'
+  return ajoutRapide()+monnaie()+'<h2><i class=i-sac></i> Mes cartes</h2>'
     +l.map(ligne).join('')
     +absentes.map(k=>`<p>${esc(miennes[k].nom)} : prix introuvable pour le moment.</p><button class="fav" data-del="${esc(k)}">Retirer</button>`).join('')
     +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Cherchez son nom, touchez-la, puis « Je la possède ».</p>'
@@ -841,8 +899,8 @@ const couronneP='<svg class="cour diam" viewBox="0 0 64 52" aria-label="Diamant"
 // Liens de paiement Stripe (mode test uniquement : rien n’est débité tant que le déblocage automatique n’existe pas)
 const PAIEMENT={gold:'',diamant:''};
 const payer=f=>/^https:\/\/buy\.stripe\.com\/test_\w+$/.test(PAIEMENT[f])
-  ?`<a class="payer" href="${PAIEMENT[f]}" target="_blank" rel="noopener">💳 Payer par carte</a><p>Mode test : aucun argent n’est prélevé.</p>`
-  :`<button class="payer" disabled>💳 Payer par carte · bientôt</button>`;
+  ?`<a class="payer" href="${PAIEMENT[f]}" target="_blank" rel="noopener"><i class=i-carte></i> Payer par carte</a><p>Mode test : aucun argent n’est prélevé.</p>`
+  :`<button class="payer" disabled><i class=i-carte></i> Payer par carte · bientôt</button>`;
 const offrePlus=()=>`<div class="total offre plus">${couronneP}<b>CardRise Diamant</b><p>Tout le Gold, plus l’indice de fiabilité des prix et l’aide à l’achat : repérage des baisses et notification pour vos favoris.</p><span class="gros">3,99 € / mois</span>${payer('diamant')}</div>`;
 const offre=()=>`<div class="total offre">${couronne}<b>CardRise Gold</b><p>Porte-monnaie, collection, alertes de prix, achats et ventes et bilan.</p><span class="gros">1,99 € / mois</span>${payer('gold')}<p>Vos cartes enregistrées sont conservées.</p></div>`;
 // Contenu flouté d’exemple : aucune vraie donnée n’est affichée derrière le cadenas
@@ -880,15 +938,15 @@ async function deverrouiller(recreer){
 let coord={};
 try{coord=JSON.parse(localStorage.getItem('coordonnees'))||{}}catch(e){}
 const CHAMPS=[['prenom','Prénom','given-name'],['nom','Nom','family-name'],['adresse','Adresse','street-address'],['cp','Code postal','postal-code'],['ville','Ville','address-level2'],['pays','Pays de résidence','country-name'],['email','E-mail','email','email'],['tel','Téléphone','tel','tel']];
-const formulaire=()=>'<h2>📇 Mes coordonnées</h2>'+CHAMPS.map(([k,n,a,t])=>`<label>${n}<input data-coord="${k}" type="${t||'text'}" autocomplete="${a}" maxlength="120" value="${esc(coord[k]||'')}"></label>`).join('')+'<p>Enregistrées à mesure que vous écrivez, sur cet appareil seulement. Elles ne sont pas envoyées en ligne et ne sont pas dans la sauvegarde.</p>';
+const formulaire=()=>'<h2><i class=i-fiche></i> Mes coordonnées</h2>'+CHAMPS.map(([k,n,a,t])=>`<label>${n}<input data-coord="${k}" type="${t||'text'}" autocomplete="${a}" maxlength="120" value="${esc(coord[k]||'')}"></label>`).join('')+'<p>Enregistrées à mesure que vous écrivez, sur cet appareil seulement. Elles ne sont pas envoyées en ligne et ne sont pas dans la sauvegarde.</p>';
 function infos(){
-  if(!ouvert) return `<div class="avis">🔒 Informations protégées</div><button class="fav" data-ouvrir="">Déverrouiller</button><p>Face ID ou le code de votre iPhone. La première fois, l’iPhone propose de créer une clé d’accès « CardRise » : acceptez.</p><p class="dn" role="status">${erreurVerrou}</p>${erreurVerrou?'<button class="fav" data-ouvrir="neuf">Recréer le verrou</button>':''}`;
+  if(!ouvert) return `<div class="avis"><i class=i-cadenas></i> Informations protégées</div><button class="fav" data-ouvrir="">Déverrouiller</button><p>Face ID ou le code de votre iPhone. La première fois, l’iPhone propose de créer une clé d’accès « CardRise » : acceptez.</p><p class="dn" role="status">${erreurVerrou}</p>${erreurVerrou?'<button class="fav" data-ouvrir="neuf">Recréer le verrou</button>':''}`;
   const ligneInfo=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`, table=(titre,l)=>`<h2>${titre}</h2>`+(l.length?`<table>${l.join('')}</table>`:'<p>Rien pour l’instant.</p>');
-  return formulaire()+table('👤 Profil',[ligneInfo('Pseudo',esc(profil.pseudo||'—')),ligneInfo('Image',profil.photo?'Photo personnelle':esc(profil.avatar))])
-    +(!premium()?'':table('💼 Mes cartes',Object.values(miennes).map(m=>ligneInfo(esc(m.nom)+(m.grade?' · '+esc(texteGrade(m.grade)):''),`${m.qte} × ${m.achat?eur(m.achat):'prix non saisi'}`)))
-    +table('🔔 Prix cibles',Object.entries(cibles).map(([k,t])=>{const c=D.cartes.find(x=>cle(x)===k.replace('#g',''));return ligneInfo(c?esc(titre(c)):esc(k),(t.sens==='achat'?'Acheter à ':'Vendre à ')+eur(t.prix))}))
-    +table('💰 Mes ventes',ventes.map(v=>ligneInfo(esc(v.nom)+' · '+esc(v.date),`${v.qte} × ${eur(v.prix)}`)))
-    )+table('💶 Mes frais',[ligneInfo('Commission',frais.com+' %'),ligneInfo('Envoi par carte',eur(frais.envoi))])
+  return formulaire()+table('<i class=i-profil></i> Profil',[ligneInfo('Pseudo',esc(profil.pseudo||'—')),ligneInfo('Image',profil.photo?'Photo personnelle':esc(profil.avatar))])
+    +(!premium()?'':table('<i class=i-sac></i> Mes cartes',Object.values(miennes).map(m=>ligneInfo(esc(m.nom)+(m.grade?' · '+esc(texteGrade(m.grade)):''),`${m.qte} × ${m.achat?eur(m.achat):'prix non saisi'}`)))
+    +table('<i class=i-cloche></i> Prix cibles',Object.entries(cibles).map(([k,t])=>{const c=D.cartes.find(x=>cle(x)===k.replace('#g',''));return ligneInfo(c?esc(titre(c)):esc(k),(t.sens==='achat'?'Acheter à ':'Vendre à ')+eur(t.prix))}))
+    +table('<i class=i-pieces></i> Mes ventes',ventes.map(v=>ligneInfo(esc(v.nom)+' · '+esc(v.date),`${v.qte} × ${eur(v.prix)}`)))
+    )+table('<i class=i-euro></i> Mes frais',[ligneInfo('Commission',frais.com+' %'),ligneInfo('Envoi par carte',eur(frais.envoi))])
     +'<button class="fav" data-fermer="">Verrouiller</button><p>Ce verrou cache cet onglet seulement. Le porte-monnaie et les fiches des cartes restent visibles sans code.</p>';
 }
 // Notifications de CardRise : l’iPhone s’abonne, le code obtenu va dans le secret GitHub PUSH
@@ -916,11 +974,11 @@ async function activerPush(){
   if(vue.set==='%'&&vue.carte==null){const y=scrollY;voir();scrollTo(0,y)}
 }
 function notifications(){
-  const titre='<h2>🔔 Notifications</h2>';
+  const titre='<h2><i class=i-cloche></i> Notifications</h2>';
   if(!pushPossible) return titre+'<p>Indisponibles ici. Il faut iOS 16.4 ou plus récent et CardRise ouverte depuis l’écran d’accueil. Si c’est le cas, copiez votre sauvegarde puis réinstallez l’icône.</p>';
   const corps=`<button class="fav" data-push="">${codePush?'Refaire un code':'Activer les notifications'}</button><p class="dn" role="status">${msgPush}</p>`
-    +(codePush?'<details><summary>⚙️ Terminer l’activation (propriétaire)</summary><p>1. Copiez ce code.<br>2. Sur GitHub, créez un secret nommé PUSH et collez-le.<br>Ne le partagez avec personne.</p><button class="fav" data-copier-push="">Copier le code</button><p id="mp" role="status"></p><textarea id="codep" rows="3" readonly aria-label="Code de notification">'+esc(codePush)+'</textarea><p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions/new" target="_blank" rel="noopener">Créer le secret sur GitHub</a></p></details>':'');
-  return codePush?`<details class="repli"${msgPush?' open':''}><summary>🔔 Notifications</summary>${corps}</details>`:titre+corps;
+    +(codePush?'<details><summary><i class=i-reglage></i> Terminer l’activation (propriétaire)</summary><p>1. Copiez ce code.<br>2. Sur GitHub, créez un secret nommé PUSH et collez-le.<br>Ne le partagez avec personne.</p><button class="fav" data-copier-push="">Copier le code</button><p id="mp" role="status"></p><textarea id="codep" rows="3" readonly aria-label="Code de notification">'+esc(codePush)+'</textarea><p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions/new" target="_blank" rel="noopener">Créer le secret sur GitHub</a></p></details>':'');
+  return codePush?`<details class="repli"${msgPush?' open':''}><summary><i class=i-cloche></i> Notifications</summary>${corps}</details>`:titre+corps;
 }
 // Ma collection : les cartes possédées, classées au choix
 let triColl='serie', collOuverte=null;
@@ -930,15 +988,15 @@ function mesAlertes(){
   const l=Object.entries(cibles).map(([k,t])=>({k,t,c:D.cartes.find(x=>cle(x)===k.replace('#g',''))}));
   const ligne=({k,t,c})=>{
     const ok=c&&atteint(c);
-    return `<div class="mc al">`+(c?`<div data-c="${D.cartes.indexOf(c)}" data-alerte="1"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([nomExt(c),c.num&&'n° '+c.num].filter(Boolean).join(' · '))}</small><div class="v">${eur(c.p)}</div><small class="${ok?'up':'mu'}">${t.sens==='achat'?'Acheter à':'Vendre à'} ${eur(t.prix)} · ${ok?'🔔 Prix atteint':'en attente'}</small></div></div></div>`
+    return `<div class="mc al">`+(c?`<div data-c="${D.cartes.indexOf(c)}" data-alerte="1"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([nomExt(c),c.num&&'n° '+c.num].filter(Boolean).join(' · '))}</small><div class="v">${eur(c.p)}</div><small class="${ok?'up':'mu'}">${t.sens==='achat'?'Acheter à':'Vendre à'} ${eur(t.prix)} · ${ok?'<i class=i-cloche></i> Prix atteint':'en attente'}</small></div></div></div>`
       :`<p>Carte en cours de chargement ou introuvable · ${t.sens==='achat'?'acheter à':'vendre à'} ${eur(t.prix)}</p>`)
       +`<button class="fav" data-nocible="${esc(k)}">Supprimer l’alerte</button></div>`;
   };
   const bloc=(titre,sens,vide)=>{const x=l.filter(a=>a.t.sens===sens);return `<h2>${titre} (${x.length})</h2>`+(x.map(ligne).join('')||`<p>${vide}</p>`)};
   const miens=seuilsGain().length;
-  return bloc('🛒 À acheter','achat','Aucune. Ouvrez une carte, onglet « Prix », puis choisissez un prix plus bas.')
-    +bloc('💰 À vendre','vente','Aucune.')
-    +(miens?`<p>📈 S’ajoutent ${miens} alerte${miens>1?'s':''} +${seuil} % sur vos cartes possédées.</p>`:'')
+  return bloc('<i class=i-panier></i> À acheter','achat','Aucune. Ouvrez une carte, onglet « Prix », puis choisissez un prix plus bas.')
+    +bloc('<i class=i-pieces></i> À vendre','vente','Aucune.')
+    +(miens?`<p><i class=i-hausse></i> S’ajoutent ${miens} alerte${miens>1?'s':''} +${seuil} % sur vos cartes possédées.</p>`:'')
     +(texteAlertes()?'<h2>Recevoir la notification</h2>'+boutonAlertes():'');
 }
 function maCollection(){
@@ -979,7 +1037,7 @@ function bilanGeneral(){
   const tout=[...Object.values(miennes),...ventes], tr=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
   const depuis=Math.min(debutCompte,...Object.values(miennes).map(m=>m.le||Infinity),...ventes.map(v=>Math.min(v.le||Infinity,v.id)));
   const nb=l=>l.reduce((t,x)=>t+x.qte,0), somme=(l,k)=>l.reduce((t,x)=>t+x[k]*x.qte,0);
-  return `<h2>📊 Bilan général</h2><div class="mc"><b>Depuis le ${new Date(depuis).toLocaleDateString(LOCALE)}</b><table>${tr(`Achats (${nb(tout)})`,depense(somme(tout,'achat')))}${tr(`Ventes (${nb(ventes)})`,recette(somme(ventes,'prix')))}${tr('Bénéfice sur les ventes',couleur(ventes.reduce((t,v)=>t+benefice(v),0)))}${tr('Cartes encore gardées',nb(Object.values(miennes)))}</table></div>`;
+  return `<h2><i class=i-barres></i> Bilan général</h2><div class="mc"><b>Depuis le ${new Date(depuis).toLocaleDateString(LOCALE)}</b><table>${tr(`Achats (${nb(tout)})`,depense(somme(tout,'achat')))}${tr(`Ventes (${nb(ventes)})`,recette(somme(ventes,'prix')))}${tr('Bénéfice sur les ventes',couleur(ventes.reduce((t,v)=>t+benefice(v),0)))}${tr('Cartes encore gardées',nb(Object.values(miennes)))}</table></div>`;
 }
 const sousOnglets=()=>`<nav>${[['hist','Historique'],['bilan','Bénéfices et bilan']].map(([v,n])=>`<button data-vue-recent="${v}" class="${v===vueRecent?'on':''}">${n}</button>`).join('')}</nav>`;
 const couleur=x=>`<span class="${x<0?'dn':'up'}">${signe(x)}</span>`;
@@ -990,7 +1048,7 @@ function graphiqueGains(mois){
   const max=Math.max(1,...l.map(x=>Math.abs(x.g))), neg=l.some(x=>x.g<0), h=neg?70:120, zero=h+20, haut=zero+(neg?h+20:0)+22;
   const barres=l.map((x,i)=>{const t=Math.abs(x.g)/max*h, X=i*60+12, y=x.g<0?zero:zero-t;
     return `<g class="${x.g<0?'dn':'up'}"><rect x="${X}" y="${y}" width="36" height="${x.g?Math.max(t,2):0}" rx="5" fill="currentColor"/>${x.g?`<text x="${X+18}" y="${x.g<0?zero+t+14:y-5}" text-anchor="middle" font-size="12" fill="currentColor">${x.g>0?'+':'−'}${Math.round(Math.abs(x.g))} €</text>`:''}</g><text x="${X+18}" y="${haut-6}" text-anchor="middle" font-size="12" class="axe">${new Date(Math.floor(x.k/12),x.k%12,1).toLocaleDateString(LOCALE,{month:'short'})}</text>`}).join('');
-  return `<h2>📈 Mes bénéfices par mois</h2><div class="mc"><svg viewBox="0 0 360 ${haut}" class="gains" role="img" aria-label="Bénéfices des six derniers mois"><line x1="0" x2="360" y1="${zero}" y2="${zero}" stroke="currentColor" opacity=".25"/>${barres}</svg></div>`;
+  return `<h2><i class=i-hausse></i> Mes bénéfices par mois</h2><div class="mc"><svg viewBox="0 0 360 ${haut}" class="gains" role="img" aria-label="Bénéfices des six derniers mois"><line x1="0" x2="360" y1="${zero}" y2="${zero}" stroke="currentColor" opacity=".25"/>${barres}</svg></div>`;
 }
 function bilanGlobal(){
   const l=possedees();
@@ -1010,10 +1068,10 @@ function bilanGlobal(){
     +(l.length>payees.length?`<p>${l.length-payees.length} carte(s) sans prix d’achat, non comptée(s).</p>`:'')
     +graphiqueGains(mois)
     +bilanGeneral()
-    +'<h2>📆 Bilan du mois</h2>'+Object.keys(mois).map(Number).sort((a,b)=>b-a).map((k,i)=>{const x=mois[k];
+    +'<h2><i class=i-agenda></i> Bilan du mois</h2>'+Object.keys(mois).map(Number).sort((a,b)=>b-a).map((k,i)=>{const x=mois[k];
       return `${i===1?'<h2>Mois précédents</h2>':''}<div class="mc"><b>${nomMois(k)}</b><table>${tr(`Achats (${x.nbA})`,depense(x.achats))}${tr(`Ventes (${x.nbV})`,recette(x.ventes))}${tr('Bénéfice sur les ventes',couleur(x.gain))}</table></div>`}).join('')
     +'<p>Les cartes ajoutées sans date ne figurent pas dans les achats du mois.</p>'
-    +(latent.length?`<h2>🃏 Cartes gardées, une par une</h2><table>${latent.map(x=>tr(esc(titre(x.c)),couleur(x.g))).join('')}</table>`:'');
+    +(latent.length?`<h2><i class=i-cartes></i> Cartes gardées, une par une</h2><table>${latent.map(x=>tr(esc(titre(x.c)),couleur(x.g))).join('')}</table>`:'');
 }
 function recents(){
   if(!premium()) return offre();
@@ -1023,13 +1081,13 @@ function recents(){
     .map(m=>`<div class="mc"><b>${esc(m.nom)}${m.grade?' · '+esc(texteGrade(m.grade)):''}</b><p>${m.le?'Ajoutée le '+jour(m.le):'Date non enregistrée'} · ${m.qte} × ${m.achat?depense(m.achat):'prix non saisi'}</p></div>`).join('');
   const vendues=[...ventes].sort((a,b)=>b.id-a.id).slice(0,20)
     .map(v=>`<div class="mc"><b>${esc(v.nom)}${v.grade?' · '+esc(texteGrade(v.grade)):''}</b><p>Vendue le ${esc(v.date)} · ${v.qte} × vendue ${recette(v.prix)}, achetée ${depense(v.achat)}</p><p class="${benefice(v)<0?'dn':'up'}">${benefice(v)<0?'Perte':'Bénéfice'} : ${signe(benefice(v))}</p></div>`).join('');
-  return sousOnglets()+'<h2>🛒 Achats récents</h2>'+(achats||'<p>Aucun achat enregistré.</p>')+'<p>Seules les cartes que vous possédez encore apparaissent ici.</p>'
-    +'<h2>💰 Ventes récentes</h2>'+(vendues||'<p>Aucune vente enregistrée.</p>');
+  return sousOnglets()+'<h2><i class=i-panier></i> Achats récents</h2>'+(achats||'<p>Aucun achat enregistré.</p>')+'<p>Seules les cartes que vous possédez encore apparaissent ici.</p>'
+    +'<h2><i class=i-pieces></i> Ventes récentes</h2>'+(vendues||'<p>Aucune vente enregistrée.</p>');
 }
 function reglages(){
-  const onglets=`<nav class="quatre">${[['regl','Réglages'],['alertes','🔔 Mes alertes'],['coll','💼 Ma collection'],['recent','🔁 Achats et ventes'],['infos','🔒 Mes infos'],['prem','Gold et Diamant']].map(([v,n])=>{
+  const onglets=`<nav class="quatre">${[['regl','Réglages'],['alertes','<i class=i-cloche></i> Mes alertes'],['coll','<i class=i-sac></i> Ma collection'],['recent','<i class=i-echange></i> Achats et ventes'],['infos','<i class=i-cadenas></i> Mes infos'],['prem','Gold et Diamant']].map(([v,n])=>{
     const ferme=!premium()&&['alertes','coll','recent'].includes(v);
-    const texte=v==='prem'?couronne+' Gold · Diamant':ferme?`${couronne}<span>🔒 ${n.slice(n.indexOf(' ')+1)}</span><small>1,99 € / mois</small>`:n;
+    const texte=v==='prem'?couronne+' Gold · Diamant':ferme?`${couronne}<span><i class=i-cadenas></i> ${n.replace(/<i [^>]*><\/i> ?/,'')}</span><small>1,99 € / mois</small>`:n;
     return `<button data-onglet-reg="${v}" class="${v===ongletReg?'on':''}${ferme?' ferme':''}">${texte}</button>`}).join('')}</nav>`;
   if(ongletReg==='prem') return onglets+(premium()?`<div class="total offre">${couronne}<b>CardRise Gold</b><p>Activé : aperçu gratuit. Porte-monnaie, collection, alertes de prix, achats et ventes et bilan sont ouverts.</p>${payer('gold')}</div>`:offre())+offrePlus()
     +`<details><summary>Mode aperçu</summary><div class="duo">${[['2','Diamant'],['1','Gold'],['0','Gratuite']].map(([v,n])=>`<button class="fav${v===(plus()?'2':premium()?'1':'0')?' on':''}" data-premium="${v}">${n}</button>`).join('')}</div><p>Bouton d’essai, pour comparer les deux versions. Aucun paiement n’est possible pour le moment.</p></details>`;
@@ -1039,16 +1097,17 @@ function reglages(){
   if(ongletReg==='coll') return onglets+maCollection();
   if(ongletReg==='recent') return onglets+recents();
   const choix=(attr,l,actif)=>`<div class="duo">${l.map(([v,n])=>`<button class="fav${v===actif?' on':''}" ${attr}="${v}">${n}</button>`).join('')}</div>`;
-  return onglets+'<h2>🌐 Langue</h2><div class="duo trio">'+[['fr','🇫🇷 Français'],['en','🇬🇧 English'],['ja','🇯🇵 日本語']].map(([v,n])=>`<button class="fav${v===LANGUE?' on':''}" data-langue="${v}">${n}</button>`).join('')+'</div>'
-    +'<h2>👤 Mon compte</h2>'
+  return onglets+'<h2><i class=i-monde></i> Langue</h2><div class="duo trio">'+[['fr','Français'],['en','English'],['ja','日本語']].map(([v,n])=>`<button class="fav${v===LANGUE?' on':''}" data-langue="${v}">${n}</button>`).join('')+'</div>'
+    +'<h2><i class=i-profil></i> Mon compte</h2>'
     +`<div class="couronnee">${plus()?couronneP:premium()?couronne:''}<div class="av grand">${tete()}</div></div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
     +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Ce profil reste sur cet iPhone : il n’y a pas de compte en ligne ni de mot de passe.</p>`
-    +'<h2>✨ Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
-    +(premium()?'<h2>📈 Alerte sur mes cartes</h2><p>Prévenir quand une carte possédée dépasse son prix d’achat de :</p>'+choix('data-seuil',[['0','Non'],['10','+10 %'],['20','+20 %'],['30','+30 %'],['50','+50 %']],String(seuil))+'<p>Cartes non gradées avec un prix d’achat, avant frais. Après chaque changement de vos cartes, recopiez vos alertes avec le bouton ci-dessous.</p>'+boutonAlertes():'')
+    +'<h2>Apparence</h2><div class="duo trio">'+[['sombre','Sombre'],['clair','Clair'],['auto','Auto']].map(([v,n])=>`<button class="fav${v===(document.documentElement.dataset.theme||'sombre')?' on':''}" data-theme-c="${v}">${n}</button>`).join('')+'</div>'
+    +'<h2><i class=i-eclat></i> Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
+    +(premium()?'<h2><i class=i-hausse></i> Alerte sur mes cartes</h2><p>Prévenir quand une carte possédée dépasse son prix d’achat de :</p>'+choix('data-seuil',[['0','Non'],['10','+10 %'],['20','+20 %'],['30','+30 %'],['50','+50 %']],String(seuil))+'<p>Cartes non gradées avec un prix d’achat, avant frais. Après chaque changement de vos cartes, recopiez vos alertes avec le bouton ci-dessous.</p>'+boutonAlertes():'')
     +notifications()
-    +`<details class="repli"><summary>💶 Frais de revente</summary><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label></details>`
-    +`<h2>💾 Sauvegarde</h2><button class="fav" id="fichier">Enregistrer dans Fichiers (iCloud)</button><label class="fav photo">Restaurer depuis un fichier<input id="depuis" type="file" accept=".txt,text/plain" hidden></label><p><small>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString(LOCALE):'Aucune copie faite pour le moment'}.</small></p><div id="manuel" hidden><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button></div><p id="msg" role="status">${avis}</p>`
-    +`<h2>ℹ️ L’application</h2><p>CardRise · version ${esc(VERSION.slice(0,6))}<br>Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}<br>Prix : Cardmarket, tendance toutes langues et tous états.<br>Application non officielle, sans lien avec Nintendo ni The Pokémon Company.</p>`;
+    +`<details class="repli"><summary><i class=i-euro></i> Frais de revente</summary><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label></details>`
+    +`<h2><i class=i-disque></i> Sauvegarde</h2><button class="fav" id="fichier">Enregistrer dans Fichiers (iCloud)</button><label class="fav photo">Restaurer depuis un fichier<input id="depuis" type="file" accept=".txt,text/plain" hidden></label><p><small>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString(LOCALE):'Aucune copie faite pour le moment'}.</small></p><div id="manuel" hidden><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button></div><p id="msg" role="status">${avis}</p>`
+    +`<h2><i class=i-info></i> L’application</h2><p>CardRise · version ${esc(VERSION.slice(0,6))}<br>Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}<br>Prix : Cardmarket, tendance toutes langues et tous états.<br>Application non officielle, sans lien avec Nintendo ni The Pokémon Company.</p>`;
 }
 let avis='';
 const texteSauvegarde=()=>JSON.stringify({radar:1,miennes,favoris,frais,cibles,ventes,porte,observes,seuil,profil:{pseudo:profil.pseudo,avatar:profil.avatar,photo:profil.photo,calme:profil.calme}});
@@ -1104,8 +1163,8 @@ function resume(){
   const l=possedees(), n=Object.keys(miennes).length;
   l.forEach(chercherCourbe);
   const t=portefeuille(l);
-  if(t) return `<button id="coll"><small>👛 Porte-monnaie · ${n} carte${n>1?'s':''} ›</small><b>${eur(t.valeur)}</b> ${couleur(comptes().total)}</button>`;
-  return `<button id="coll">👛 Porte-monnaie (${n} carte${n>1?'s':''}) ›<small>${n?'Ajoutez le prix payé pour voir vos gains.':'Ajoutez vos cartes pour suivre leur valeur.'}</small></button>`;
+  if(t) return `<button id="coll"><small><i class=i-porte></i> Porte-monnaie · ${n} carte${n>1?'s':''} ›</small><b>${eur(t.valeur)}</b> ${couleur(comptes().total)}</button>`;
+  return `<button id="coll"><i class=i-porte></i> Porte-monnaie (${n} carte${n>1?'s':''}) ›<small>${n?'Ajoutez le prix payé pour voir vos gains.':'Ajoutez vos cartes pour suivre leur valeur.'}</small></button>`;
 }
 // Indice de fiabilité du prix : surtout l’accord avec la moyenne 7 jours ; l’historique importé est trop irrégulier pour juger sur la seule fréquence
 const changements=c=>{const v=c.h.slice(debutPeriode(30)).filter(x=>x!=null);return v.filter((x,i)=>i&&x!==v[i-1]).length};
@@ -1119,9 +1178,9 @@ function fiabilite(c){
 function noteFiabilite(c){
   const f=fiabilite(c);
   if(!f) return '';
-  if(!plus()) return `<button class="fav" data-onglet-diam>${couronneP} 🔒 Indice de fiabilité · Diamant</button>`;
-  if(anormal(c)) return `<p><b>⚠️ À vérifier</b><br><small>Écart de ${c.c>0?'+':''}${String(c.c).replace('.',',')} % en 1 mois : souvent dû à quelques offres isolées. Regardez les ventes conclues avant d’acheter.</small></p>`;
-  const [icone_,titre_,texte]={solide:['🔵','Prix solide','Il a évolué récemment et reste proche de la moyenne 7 jours.'],verif:['🟣','Prix à vérifier','Comparez avec des ventes conclues avant d’acheter.'],douteux:['🔴','Prix douteux','Instable ou loin de la moyenne 7 jours.']}[f];
+  if(!plus()) return `<button class="fav" data-onglet-diam>${couronneP} <i class=i-cadenas></i> Indice de fiabilité · Diamant</button>`;
+  if(anormal(c)) return `<p><b><i class=i-alerte></i> À vérifier</b><br><small>Écart de ${c.c>0?'+':''}${String(c.c).replace('.',',')} % en 1 mois : souvent dû à quelques offres isolées. Regardez les ventes conclues avant d’acheter.</small></p>`;
+  const [icone_,titre_,texte]={solide:['<i class="i-dot solide"></i>','Prix solide','Il a évolué récemment et reste proche de la moyenne 7 jours.'],verif:['<i class="i-dot verif"></i>','Prix à vérifier','Comparez avec des ventes conclues avant d’acheter.'],douteux:['<i class="i-dot douteux"></i>','Prix douteux','Instable ou loin de la moyenne 7 jours.']}[f];
   return `<p><b class="${f==='douteux'?'dn':f==='solide'?'up':''}">${icone_} ${titre_}</b><br><small>${texte} Indice, pas une garantie.</small></p>`;
 }
 // Alerte de baisse (Diamant) : au moins 10 % sous la moyenne 30 jours. Elle informe, sans conseiller d’acheter.
@@ -1135,23 +1194,23 @@ function enHausseContinue(c){
 }
 function alerteBaisse(c){
   if(c.gr||c.hors||sansCourbe(c)) return '';
-  if(!plus()) return `<h2>${couronneP} Aide à l’achat</h2><div class="voile aide"><div class="flou" aria-hidden="true">${[['Alerte baisse','−12 %'],['Moyenne 30 jours','48,00 €'],['Prix actuel','42,00 €'],['Favoris suivis','6'],['Dernière alerte','hier']].map(([a,b])=>`<div class="mc"><b>${a}</b><p>${b}</p></div>`).join('')}</div><div class="dessus">${`<div class="total offre plus">${couronneP}<b>🔒 CardRise Diamant</b><p>L’aide à l’achat : soyez prévenu quand un de vos favoris baisse de 10 %.</p><span class="gros">3,99 € / mois</span></div>`}</div></div>`;
+  if(!plus()) return `<h2>${couronneP} Aide à l’achat</h2><div class="voile aide"><div class="flou" aria-hidden="true">${[['Alerte baisse','−12 %'],['Moyenne 30 jours','48,00 €'],['Prix actuel','42,00 €'],['Favoris suivis','6'],['Dernière alerte','hier']].map(([a,b])=>`<div class="mc"><b>${a}</b><p>${b}</p></div>`).join('')}</div><div class="dessus">${`<div class="total offre plus">${couronneP}<b><i class=i-cadenas></i> CardRise Diamant</b><p>L’aide à l’achat : soyez prévenu quand un de vos favoris baisse de 10 %.</p><span class="gros">3,99 € / mois</span></div>`}</div></div>`;
   const a30=c.m&&c.m[3];
-  const texte=!a30||!assezChere(c)?'Pas assez de données pour cette carte.':enBaisse(c)?`<b class="dn">📉 Carte en baisse de ${Math.round((1-c.p/a30)*100)} %</b> sous sa moyenne 30 jours (${eur(a30)}).`:`Pas de baisse de 10 % sous la moyenne 30 jours (${eur(a30)}).`;
-  return `<h2>${couronneP} Aide à l’achat</h2><p>${texte}</p><p><small>Information sur les prix Cardmarket, pas un conseil d’achat : une carte peut continuer de baisser. Mettez-la en ♥ pour être prévenu.</small></p>`;
+  const texte=!a30||!assezChere(c)?'Pas assez de données pour cette carte.':enBaisse(c)?`<b class="dn"><i class=i-baisse></i> Carte en baisse de ${Math.round((1-c.p/a30)*100)} %</b> sous sa moyenne 30 jours (${eur(a30)}).`:`Pas de baisse de 10 % sous la moyenne 30 jours (${eur(a30)}).`;
+  return `<h2>${couronneP} Aide à l’achat</h2><p>${texte}</p><p><small>Information sur les prix Cardmarket, pas un conseil d’achat : une carte peut continuer de baisser. Mettez-la en <i class=i-coeur></i> pour être prévenu.</small></p>`;
 }
 // Ventes réelles (Valo.Data) : une hausse portée par moins de 5 ventes en 30 jours n’est pas retenue
 const peuVendue=c=>!!c.v&&c.v.n<5;
 function ventesReelles(c){
   if(c.gr||!c.v) return '';
-  const avis=c.c<10?'':peuVendue(c)?'<p class="w">⚠️ Hausse à confirmer : peu de ventes.</p>':`<p class="up">✔︎ Hausse appuyée par ${c.v.n} ventes.</p>`;
-  return `<h2>🧾 Ventes réelles en France</h2><p><b>${c.v.n} vente${c.v.n>1?'s':''} eBay en 30 jours</b> · prix médian ${eur(c.v.p)}</p>${avis}<p><small>Data: ValoTCG · relevé le ${c.v.le.split('-').reverse().join('/')}</small></p>`;
+  const avis=c.c<10?'':peuVendue(c)?'<p class="w"><i class=i-alerte></i> Hausse à confirmer : peu de ventes.</p>':`<p class="up">✔︎ Hausse appuyée par ${c.v.n} ventes.</p>`;
+  return `<h2><i class=i-recu></i> Ventes réelles en France</h2><p><b>${c.v.n} vente${c.v.n>1?'s':''} eBay en 30 jours</b> · prix médian ${eur(c.v.p)}</p>${avis}<p><small>Data: ValoTCG · relevé le ${c.v.le.split('-').reverse().join('/')}</small></p>`;
 }
 function confirmation(c){
   const a=c.h[D.jours.indexOf(D.depuis)], m7=c.m&&c.m[2];
   if(anormal(c)||!c.ok||Math.abs(c.c)<10||!a||!m7) return '';
   const oui=c.c>0?m7>=(a+c.p)/2:m7<=(a+c.p)/2;
-  return oui?'<small class="up">✔︎ Confirmée par la moyenne 7 jours</small>':'<small class="w">⚠️ Non confirmée par la moyenne 7 jours</small>';
+  return oui?'<small class="up">✔︎ Confirmée par la moyenne 7 jours</small>':'<small class="w"><i class=i-alerte></i> Non confirmée par la moyenne 7 jours</small>';
 }
 function moyennes(c){
   if(!c.m) return '';
@@ -1206,7 +1265,7 @@ function jourParJour(c){
   const l=releves(c.h).slice(-31);
   const lignes=l.map((a,n)=>`<tr><td>${jourCourt(a.j)}</td><td>${eur(a.p)}</td><td>${ecart(a,l[n-1])}</td></tr>`).slice(1).reverse();
   if(!lignes.length) return '';
-  return `<h2>📅 Jour par jour</h2><table>${lignes.slice(0,7).join('')}</table>`+(lignes.length>7?`<details><summary>Voir ${lignes.length-7} jours de plus</summary><table>${lignes.slice(7).join('')}</table></details>`:'');
+  return `<h2><i class=i-agenda></i> Jour par jour</h2><table>${lignes.slice(0,7).join('')}</table>`+(lignes.length>7?`<details><summary>Voir ${lignes.length-7} jours de plus</summary><table>${lignes.slice(7).join('')}</table></details>`:'');
 }
 // Toucher ou glisser sur la courbe : affiche le prix du jour choisi
 function lireCourbe(e){
@@ -1228,7 +1287,7 @@ function surPeriode(c){
   const v=c.h.slice(debutPeriode(vue.per)).filter(x=>x!=null);
   if(!v.length) return '<p>Pas de prix sur cette période.</p>';
   const e=c.p-v[0];
-  return `<p>${vue.per===1?'Par rapport à hier':'Sur la période'} : <span class="${e<0?'dn':'up'}">${signe(e)}</span></p><div class="zone"><p class="lu">👆 Touchez la courbe pour voir un jour précis</p><div class="trace">${graphe(c.h,0)}<i class="repere" hidden></i></div></div><p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}</p>${jourParJour(c)}`;
+  return `<p>${vue.per===1?'Par rapport à hier':'Sur la période'} : <span class="${e<0?'dn':'up'}">${signe(e)}</span></p><div class="zone"><p class="lu"><i class=i-doigt></i> Touchez la courbe pour voir un jour précis</p><div class="trace">${graphe(c.h,0)}<i class="repere" hidden></i></div></div><p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}</p>${jourParJour(c)}`;
 }
 // Comparateur d’annonce : le prix vu ailleurs face à la revente au prix tendance
 const nombre=v=>parseFloat(String(v||'').replace(',','.'))||0;
@@ -1241,13 +1300,13 @@ function verdict(c){
     :maxi>0?`<p>Pour gagner au moins 15 %, payez au plus <b>${eur(maxi)}</b>, hors port.</p>`:'';
   if(vu<=0) return conseil;
   const cout=vu+port, g=revente-cout;
-  const [avis,cl]=g<=0?['✖ Pas intéressant','dn']:g/cout<.15?['≈ Marge faible','mu']:['★ Bonne affaire possible','up'];
-  return `<div class="avis"><b class="${cl}">${avis}</b><span class="${g<0?'dn':'up'}">${signe(g)} (${(g>0?'+':'')+Math.round(g/cout*100)} %)</span></div>${vu<c.p/2?'<p class="dn">⚠️ Prix très bas : risque de contrefaçon ou de mauvais état.</p>':''}<p>Vous payez ${eur(cout)}, la revente vous laisserait environ ${eur(revente)}.</p>${conseil}`;
+  const [avis,cl]=g<=0?['<i class=i-fermer></i> Pas intéressant','dn']:g/cout<.15?['≈ Marge faible','mu']:['<i class=i-etoile></i> Bonne affaire possible','up'];
+  return `<div class="avis"><b class="${cl}">${avis}</b><span class="${g<0?'dn':'up'}">${signe(g)} (${(g>0?'+':'')+Math.round(g/cout*100)} %)</span></div>${vu<c.p/2?'<p class="dn"><i class=i-alerte></i> Prix très bas : risque de contrefaçon ou de mauvais état.</p>':''}<p>Vous payez ${eur(cout)}, la revente vous laisserait environ ${eur(revente)}.</p>${conseil}`;
 }
 function comparateur(c){
   if(vue.vuCle!==cle(c)){vue.vuCle=cle(c);vue.vu='';vue.port=''}
-  return `<h2>⚖️ Comparer une annonce</h2><label>Bénéfice voulu (€)<input id="bv" inputmode="decimal" value="${esc(lire('benefvoulu',''))}"></label><div class="duo"><label>Prix vu (€)<input id="vu" inputmode="decimal" value="${esc(vue.vu||'')}"></label><label>Port à payer (€)<input id="port" inputmode="decimal" value="${esc(vue.port||'')}"></label></div><div id="avis" aria-live="polite">${verdict(c)}</div>`
-    +`<p>Estimation au prix tendance de ${eur(c.p)}, commission ${frais.com} % et envoi ${eur(frais.envoi)} (réglables dans Mes cartes). La tendance mélange langues et états : vérifiez la carte sur les photos.${c.f?' ⚠️ Hausse fragile : ce prix peut retomber.':''}</p>`;
+  return `<h2><i class=i-balance></i> Comparer une annonce</h2><label>Bénéfice voulu (€)<input id="bv" inputmode="decimal" value="${esc(lire('benefvoulu',''))}"></label><div class="duo"><label>Prix vu (€)<input id="vu" inputmode="decimal" value="${esc(vue.vu||'')}"></label><label>Port à payer (€)<input id="port" inputmode="decimal" value="${esc(vue.port||'')}"></label></div><div id="avis" aria-live="polite">${verdict(c)}</div>`
+    +`<p>Estimation au prix tendance de ${eur(c.p)}, commission ${frais.com} % et envoi ${eur(frais.envoi)} (réglables dans Mes cartes). La tendance mélange langues et états : vérifiez la carte sur les photos.${c.f?' <i class=i-alerte></i> Hausse fragile : ce prix peut retomber.':''}</p>`;
 }
 // Prix cibles et journal des ventes, gardés sur l’appareil
 const lire=(nom,defaut)=>{try{return JSON.parse(localStorage.getItem(nom))||defaut}catch(e){return defaut}};
@@ -1260,9 +1319,9 @@ function observe(c){
   const k=cle(c), l=[...(observes[k]||[])].sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id);
   const limite=new Date(Date.now()-90*864e5).toLocaleDateString('sv-SE'), r=l.filter(x=>x.d>=limite);
   const moy=r.length?r.reduce((t,x)=>t+x.p,0)/r.length:0, d=moy?(c.p/moy-1)*100:0;
-  return '<h2>👀 Mes prix observés</h2>'
-    +(r.length?`<div class="total"><small>Moyenne de ${r.length} vente${r.length>1?'s':''} (90 jours)</small><span class="gros">${eur(moy)}</span><p>Cardmarket : ${eur(c.p)} (${d>0?'+':''}${d.toFixed(0)} % par rapport à votre moyenne)</p>${Math.abs(d)>20?'<p class="dn">⚠️ Écart de plus de 20 % avec vos ventes : vérifiez avant d’acheter ou de vendre.</p>':''}</div>`:'<p>Notez les ventes conclues que vous voyez : même carte, même langue, même état, non gradée.</p>')
-    +(l.length?`<table>${l.map(x=>`<tr><td>${x.d.split('-').reverse().join('/')}</td><td>${eur(x.p)}</td><td><button class="fav" data-obsdel="${x.id}" aria-label="Supprimer">✕</button></td></tr>`).join('')}</table>`:'')
+  return '<h2><i class=i-oeil></i> Mes prix observés</h2>'
+    +(r.length?`<div class="total"><small>Moyenne de ${r.length} vente${r.length>1?'s':''} (90 jours)</small><span class="gros">${eur(moy)}</span><p>Cardmarket : ${eur(c.p)} (${d>0?'+':''}${d.toFixed(0)} % par rapport à votre moyenne)</p>${Math.abs(d)>20?'<p class="dn"><i class=i-alerte></i> Écart de plus de 20 % avec vos ventes : vérifiez avant d’acheter ou de vendre.</p>':''}</div>`:'<p>Notez les ventes conclues que vous voyez : même carte, même langue, même état, non gradée.</p>')
+    +(l.length?`<table>${l.map(x=>`<tr><td>${x.d.split('-').reverse().join('/')}</td><td>${eur(x.p)}</td><td><button class="fav" data-obsdel="${x.id}" aria-label="Supprimer"><i class=i-fermer></i></button></td></tr>`).join('')}</table>`:'')
     +`<label>Prix vendu (€)<input id="op" type="text" inputmode="decimal" autocomplete="off"></label><label>Date de la vente<input id="od" type="date" value="${aujourdhui()}" max="${aujourdhui()}"></label><button class="fav" data-obs="${esc(k)}">Noter cette vente</button><p id="om" class="dn" role="status"></p>`;
 }
 for(const v of ventes) if(v.grade&&!v.k.endsWith('#g')) v.k+='#g';
@@ -1271,14 +1330,14 @@ const atteint=c=>{const t=cibles[cle(c)];return !!t&&(t.sens==='achat'?c.p<=t.pr
 // Cartes possédées non gradées, avec un prix d’achat : prix à partir duquel prévenir
 const seuilsGain=()=>!premium()||!seuil?[]:Object.entries(miennes).filter(([k,m])=>!k.endsWith('#g')&&!m.grade&&m.achat>0).map(([k,m])=>[k,Math.round(m.achat*(1+seuil/100)*100)/100]);
 const texteAlertes=()=>!premium()?'':[...Object.entries(cibles).map(([k,t])=>`${k}:${t.prix}:${t.sens==='achat'?'a':'v'}`),...seuilsGain().filter(([k])=>cibles[k]?.sens!=='vente').map(([k,p])=>`${k}:${p}:v`),...(plus()?favoris.filter(k=>!k.endsWith('#g')).map(k=>`${k}:0:s`):[])].join(',');
-const boutonAlertes=()=>texteAlertes()?`<details class="avance"><summary>⚙️ Envoyer mes alertes (propriétaire)</summary><button class="fav" data-alertes>Copier mes alertes (${texteAlertes().split(',').length})</button><p>Pour la notification de 8h, collez-les sur GitHub dans un secret nommé ALERTES. Refaites-le après chaque changement.</p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions">Ouvrir les secrets GitHub</a><textarea id="al" rows="2" aria-label="Mes alertes" readonly hidden></textarea><p id="am" role="status"></p></details>`:'';
+const boutonAlertes=()=>texteAlertes()?`<details class="avance"><summary><i class=i-reglage></i> Envoyer mes alertes (propriétaire)</summary><button class="fav" data-alertes>Copier mes alertes (${texteAlertes().split(',').length})</button><p>Pour la notification de 8h, collez-les sur GitHub dans un secret nommé ALERTES. Refaites-le après chaque changement.</p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions">Ouvrir les secrets GitHub</a><textarea id="al" rows="2" aria-label="Mes alertes" readonly hidden></textarea><p id="am" role="status"></p></details>`:'';
 function cible(c){
-  if(!premium()) return `<h2>🔔 Prix cible</h2><div class="total offre">${couronne}<b>🔒 Alertes de prix</b><p>Soyez prévenu quand une carte atteint votre prix.</p><span class="gros">1,99 € / mois</span></div>`;
+  if(!premium()) return `<h2><i class=i-cloche></i> Prix cible</h2><div class="total offre">${couronne}<b><i class=i-cadenas></i> Alertes de prix</b><p>Soyez prévenu quand une carte atteint votre prix.</p><span class="gros">1,99 € / mois</span></div>`;
   const k=esc(cle(c)), t=cibles[cle(c)];
-  const etat=t?`<div class="avis"><span>${t.sens==='achat'?'Acheter à':'Vendre à'}</span><span class="up">${eur(t.prix)}</span></div><p class="${atteint(c)?'up':'mu'}">${atteint(c)?'🔔 Prix atteint : '+eur(c.p)+'.':'En attente : prix actuel '+eur(c.p)+'.'}</p>`:`<p>Prix actuel : ${eur(c.p)}. Touchez un prix à suivre.</p>`;
+  const etat=t?`<div class="avis"><span>${t.sens==='achat'?'Acheter à':'Vendre à'}</span><span class="up">${eur(t.prix)}</span></div><p class="${atteint(c)?'up':'mu'}">${atteint(c)?'<i class=i-cloche></i> Prix atteint : '+eur(c.p)+'.':'En attente : prix actuel '+eur(c.p)+'.'}</p>`:`<p>Prix actuel : ${eur(c.p)}. Touchez un prix à suivre.</p>`;
   // Des prix tout prêts : un seul toucher, sans clavier
   const choix=(titre,l)=>`<p>${titre}</p><div class="duo">${l.map(d=>{const x=Math.round(c.p*(1+d/100)*100)/100;return `<button class="fav" data-cible="${k}" data-prix="${x}">${d>0?'+':''}${d} % · ${eur(x)}</button>`}).join('')}</div>`;
-  return `<h2>🔔 Prix cible</h2>${etat}${choix('Pour acheter, s’il descend à :',[-10,-20])}${choix('Pour vendre, s’il monte à :',[10,20])}<label>Ou un autre prix (€)<input id="cb" type="text" inputmode="decimal" autocomplete="off"></label><button class="fav" data-cible="${k}">Suivre ce prix</button><p id="cm" class="dn" role="status"></p>${t?`<button class="fav" data-nocible="${k}">Retirer le prix cible</button>`:''}${boutonAlertes()}`;
+  return `<h2><i class=i-cloche></i> Prix cible</h2>${etat}${choix('Pour acheter, s’il descend à :',[-10,-20])}${choix('Pour vendre, s’il monte à :',[10,20])}<label>Ou un autre prix (€)<input id="cb" type="text" inputmode="decimal" autocomplete="off"></label><button class="fav" data-cible="${k}">Suivre ce prix</button><p id="cm" class="dn" role="status"></p>${t?`<button class="fav" data-nocible="${k}">Retirer le prix cible</button>`:''}${boutonAlertes()}`;
 }
 // Anciens mouvements saisis à la main : plus affichés, mais gardés dans la sauvegarde
 let porte=lire('porte',[]);
@@ -1296,7 +1355,7 @@ function evolution(){
   const barres=vus.map((x,i)=>{const h=Math.abs(x.g)/max*52;return `<rect class="${x.g<0?'dn':'up'}" fill="currentColor" x="${i*pas}" y="${x.g<0?55:55-h}" width="${pas*.75}" height="${h}"/>`}).join('');
   const jour=ecarts.at(-1).g;
   const ton=g=>g<0?'dn':g>0?'up':'mu';
-  return `<h2>📊 Gains et pertes par jour</h2><div class="total"><small>Dernier jour relevé (${ecarts.at(-1).jour})</small><span class="gros ${ton(jour)}">${signe(jour)}</span></div>`
+  return `<h2><i class=i-barres></i> Gains et pertes par jour</h2><div class="total"><small>Dernier jour relevé (${ecarts.at(-1).jour})</small><span class="gros ${ton(jour)}">${signe(jour)}</span></div>`
     +`<svg class="g" viewBox="0 0 300 110" preserveAspectRatio="none" role="img" aria-label="Gains et pertes par jour"><line x1="0" x2="300" y1="55" y2="55" stroke="currentColor" opacity=".35" vector-effect="non-scaling-stroke"/>${barres}</svg><div class="leg"><span>${vus[0].jour}</span><span>${vus.at(-1).jour}</span></div>`
     +ecarts.slice(-7).reverse().map(x=>`<div class="mvt"><div>${x.jour}</div><b class="${ton(x.g)}">${signe(x.g)}</b></div>`).join('')
     +'<p>Variation du prix de vos cartes actuelles. Ce n’est pas de l’argent encaissé.</p>';
@@ -1312,11 +1371,11 @@ function resultatsRapides(){
   }
   if(!mots[0]) return '<p>Tapez le nom ou le numéro de la carte.</p>';
   const l=D.cartes.filter(c=>correspond(c,mots)).sort((a,b)=>b.p-a.p);
-  return l.slice(0,12).map(c=>bouton(cle(c),titre(c),[c.o==='j'?'🇯🇵':'🇫🇷',nomExt(c),c.num&&'n° '+c.num,eur(c.p)].filter(Boolean).join(' · '))).join('')
+  return l.slice(0,12).map(c=>bouton(cle(c),titre(c),[c.o==='j'?'JP':'FR',nomExt(c),c.num&&'n° '+c.num,eur(c.p)].filter(Boolean).join(' · '))).join('')
     +(l.length>12?'<p>Ajoutez le numéro pour préciser.</p>':l.length?'':`<p>${etat||'Aucune carte trouvée.'}</p>`);
 }
 function ajoutRapide(){
-  const tete=`<div class="duo">${[['achat','🛒 J’ai acheté'],['vente','💰 J’ai vendu']].map(([v,n])=>`<button class="fav${rapide.mode===v?' on':''}" data-rmode="${v}">${n}</button>`).join('')}</div>`
+  const tete=`<div class="duo">${[['achat','<i class=i-panier></i> J’ai acheté'],['vente','<i class=i-pieces></i> J’ai vendu']].map(([v,n])=>`<button class="fav${rapide.mode===v?' on':''}" data-rmode="${v}">${n}</button>`).join('')}</div>`
     +(rapide.msg?`<p class="up" role="status">${esc(rapide.msg)}</p>`:'');
   if(!rapide.mode) return tete;
   if(!rapide.k) return tete+`<input id="rq" type="search" placeholder="Nom ou numéro de la carte" aria-label="Carte" autocomplete="off" value="${esc(rapide.q)}"><div id="rr">${resultatsRapides()}</div>`;
@@ -1349,9 +1408,9 @@ function monnaie(){
   l.forEach(chercherCourbe);
   const t=portefeuille(l), x=comptes();
   const ton=g=>g<0?'dn':g>0?'up':'mu';
-  if(!t) return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Ajoutez une carte pour voir sa valeur ici.</small>${ventes.length?totalComptes(x):''}</div>${ventes.length?tableComptes(x):''}`;
+  if(!t) return `<h2><i class=i-porte></i> Porte-monnaie</h2><div class="total"><small>Ajoutez une carte pour voir sa valeur ici.</small>${ventes.length?totalComptes(x):''}</div>${ventes.length?tableComptes(x):''}`;
   const i0=debutPeriode(vue.per), diff=Math.round((t.valeur-t.h[i0])*100)/100;
-  return `<h2>👛 Porte-monnaie</h2><div class="total"><small>Valeur actuelle de vos cartes</small><span class="gros">${eur(t.valeur)}</span></div><div class="total">${totalComptes(x)}</div>${tableComptes(x)}`
+  return `<h2><i class=i-porte></i> Porte-monnaie</h2><div class="total"><small>Valeur actuelle de vos cartes</small><span class="gros">${eur(t.valeur)}</span></div><div class="total">${totalComptes(x)}</div>${tableComptes(x)}`
     +`${periodes()}<div class="total"><small>Évolution des prix sur la période (depuis le ${D.jours[i0]})</small><span class="gros ${ton(diff)}">${signe(diff)}</span>${graphe(t.h,traitAchat(t))}</div>`
     +(t.sans?`<p>${t.sans} carte${t.sans>1?'s':''} sans prix d’achat : ajoutez-le pour connaître votre gain.</p>`:'')
     +evolution();
@@ -1367,13 +1426,13 @@ const totalComptes=x=>`<small>Bénéfice ou perte au total, frais déduits</smal
 function vendre(c){
   const m=miennes[cle(c)];
   if(!m) return '';
-  if(!m.achat) return '<h2>💰 Je l’ai vendue</h2><p>Enregistrez d’abord votre prix d’achat pour noter la vente.</p>';
-  return `<h2>💰 Je l’ai vendue</h2><div class="duo"><label>Prix de vente, par carte (€)<input id="vp" inputmode="decimal" placeholder="${val(c).toFixed(2)}"></label><label>Quantité vendue<input id="vq" inputmode="numeric" value="1"></label><label>Commission (%)<input id="vc" inputmode="decimal" value="${frais.com}"></label><label>Envoi à ma charge (€)<input id="ve" inputmode="decimal" value="${frais.envoi}"></label></div><button class="fav" data-vendre="${esc(cle(c))}">Noter la vente</button><p id="vm" role="status"></p>`;
+  if(!m.achat) return '<h2><i class=i-pieces></i> Je l’ai vendue</h2><p>Enregistrez d’abord votre prix d’achat pour noter la vente.</p>';
+  return `<h2><i class=i-pieces></i> Je l’ai vendue</h2><div class="duo"><label>Prix de vente, par carte (€)<input id="vp" inputmode="decimal" placeholder="${val(c).toFixed(2)}"></label><label>Quantité vendue<input id="vq" inputmode="numeric" value="1"></label><label>Commission (%)<input id="vc" inputmode="decimal" value="${frais.com}"></label><label>Envoi à ma charge (€)<input id="ve" inputmode="decimal" value="${frais.envoi}"></label></div><button class="fav" data-vendre="${esc(cle(c))}">Noter la vente</button><p id="vm" role="status"></p>`;
 }
 function journal(){
   if(!ventes.length) return '';
   const total=ventes.reduce((t,v)=>t+benefice(v),0);
-  return `<h2>💰 Mes ventes</h2><div class="total"><small>Bénéfice réalisé, frais déduits</small><span class="gros ${total<0?'dn':'up'}">${signe(total)}</span></div>`
+  return `<h2><i class=i-pieces></i> Mes ventes</h2><div class="total"><small>Bénéfice réalisé, frais déduits</small><span class="gros ${total<0?'dn':'up'}">${signe(total)}</span></div>`
     +[...ventes].reverse().map(v=>`<div class="mc"><b>${esc(v.nom)}${v.grade?' · '+esc(texteGrade(v.grade)):''}</b><p>${esc(v.date)} · ${v.qte} × vendue ${recette(v.prix)}, achetée ${depense(v.achat)}</p><p class="${benefice(v)<0?'dn':'up'}">${signe(benefice(v))}</p><button class="fav" data-annule="${v.id}">Annuler cette vente</button></div>`).join('');
 }
 function detail(c){
@@ -1402,7 +1461,7 @@ function rail(titre,l){
 const TRANCHES=[['Tous les prix',0,Infinity],['30 à 70 €',30,70],['70 à 100 €',70,100],['100 à 500 €',100,500],['500 € et +',500,Infinity]];
 const dansTranche=c=>{const [,min,max]=TRANCHES[vue.px||0];return c.p>=min&&c.p<max};
 // Menu à trois traits : cartes ou produits scellés
-const menuUnivers=()=>`<details class="filtre"><summary aria-label="Cartes ou produits scellés">${icone('M4 6h16M4 12h16M4 18h16')}</summary><div class="tranches">${[['cartes','🃏 Cartes'],['s','📦 Produits scellés']].map(([v,n])=>{const on=(vue.lg==='s')===(v==='s');return `<button data-univers="${v}" class="${on?'on':''}" aria-pressed="${on}">${n}</button>`}).join('')}</div></details>`;
+const menuUnivers=()=>`<details class="filtre"><summary aria-label="Cartes ou produits scellés">${icone('M4 6h16M4 12h16M4 18h16')}</summary><div class="tranches">${[['cartes','<i class=i-cartes></i> Cartes'],['s','<i class=i-boite></i> Produits scellés']].map(([v,n])=>{const on=(vue.lg==='s')===(v==='s');return `<button data-univers="${v}" class="${on?'on':''}" aria-pressed="${on}">${n}</button>`}).join('')}</div></details>`;
 const tranches=()=>`<details class="filtre"><summary aria-label="Filtrer par prix">${icone('M3 5h18l-7 8v6l-4-2v-4z')}${vue.px?TRANCHES[vue.px][0]:''}</summary><div class="tranches">${TRANCHES.map(([n],i)=>`<button data-px="${i}" class="${(vue.px||0)===i?'on':''}" aria-pressed="${(vue.px||0)===i}">${n}</button>`).join('')}</div></details>`;
 // Évolution sur les 7 derniers jours, même début que la période « 7 jours » des courbes
 function deSemaine(c){
@@ -1412,18 +1471,18 @@ function deSemaine(c){
 }
 function classement(l){
   l=l.filter(c=>fiabilite(c)!=='douteux');
-  if(vue.top!=='sem') return rail('🚀 Plus fortes hausses',l.filter(c=>c.ok&&c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
-    +rail('📉 Plus fortes baisses',l.filter(c=>c.ok&&c.c<0).sort((a,b)=>a.c-b.c).slice(0,20));
+  if(vue.top!=='sem') return rail('<i class=i-hausse></i> Plus fortes hausses',l.filter(c=>c.ok&&c.c>0).sort((a,b)=>b.c-a.c).slice(0,20))
+    +rail('<i class=i-baisse></i> Plus fortes baisses',l.filter(c=>c.ok&&c.c<0).sort((a,b)=>a.c-b.c).slice(0,20));
   const h=l.map(c=>[c,deSemaine(c)]);
   const bande=(titre,x)=>`<h2>${titre}</h2>`+(x.length?`<div class="rail">${x.slice(0,20).map(([c,d])=>`<div class="m" data-c="${D.cartes.indexOf(c)}">${photo(c)}${Math.round(c.p)} €<br><span class="${d<0?'dn':'up'}">${d>0?'+':''}${d.toFixed(1).replace('.',',')} %</span></div>`).join('')}</div>`:'<p>Aucune sur 7 jours.</p>');
-  return bande('🚀 Hausses sur 7 jours',h.filter(x=>x[1]>=.05).sort((a,b)=>b[1]-a[1]))
-    +bande('📉 Baisses sur 7 jours',h.filter(x=>x[1]<=-.05).sort((a,b)=>a[1]-b[1]));
+  return bande('<i class=i-hausse></i> Hausses sur 7 jours',h.filter(x=>x[1]>=.05).sort((a,b)=>b[1]-a[1]))
+    +bande('<i class=i-baisse></i> Baisses sur 7 jours',h.filter(x=>x[1]<=-.05).sort((a,b)=>a[1]-b[1]));
 }
 // Âge de la carte d’après la date de sortie de son extension (récente = depuis 2020)
 const dansAge=c=>{if(!vue.age||c.o==='s') return true;const d=(D.extensions[c.x]||{}).d;return !!d&&(d>='2020')===(vue.age==='rec')};
-const onglesAge=()=>vue.lg==='s'?'<p><b>📦 Produits scellés</b><br><small>Prix Cardmarket, toutes langues confondues.</small></p>':`<div class="duo trio">${[['','Tout'],['rec','Récentes'],['anc','Anciennes']].map(([v,n])=>`<button class="fav${v===(vue.age||'')?' on':''}" data-age="${v}" aria-pressed="${v===(vue.age||'')}">${n}</button>`).join('')}</div>`;
+const onglesAge=()=>vue.lg==='s'?'<p><b><i class=i-boite></i> Produits scellés</b><br><small>Prix Cardmarket, toutes langues confondues.</small></p>':`<div class="duo trio">${[['','Tout'],['rec','Récentes'],['anc','Anciennes']].map(([v,n])=>`<button class="fav${v===(vue.age||'')?' on':''}" data-age="${v}" aria-pressed="${v===(vue.age||'')}">${n}</button>`).join('')}</div>`;
 function accueil(){
-  const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok&&assezChere(c)&&dansTranche(c)&&dansAge(c));
+  const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok&&assezChere(c)&&dansTranche(c)&&dansAge(c)&&dansExt(c));
   const nb={};
   for(const c of D.cartes) if(c.o===vue.lg&&c.x&&!c.hors) nb[c.x]=(nb[c.x]||0)+1;
   const ext=Object.keys(D.extensions).filter(k=>k.startsWith(vue.lg+':')).sort((a,b)=>(D.extensions[b].d||'').localeCompare(D.extensions[a].d||''));
@@ -1431,18 +1490,18 @@ function accueil(){
   const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
   const mes=possedees();
   const prets=premium()?D.cartes.filter(atteint):[];
-  const bons=plus()?D.cartes.filter(c=>c.o===vue.lg&&dansTranche(c)&&dansAge(c)&&favoris.includes(cle(c))&&enBaisse(c)).sort((a,b)=>a.p/a.m[3]-b.p/b.m[3]).slice(0,20):[];
-  const suite=plus()?uneFois(D.cartes.filter(c=>c.o===vue.lg&&dansTranche(c)&&dansAge(c)&&enHausseContinue(c)).sort((a,b)=>b.c-a.c)).slice(0,20):[];
-  return onglesAge()
-    +(prets.length?rail('🔔 Prix cible atteint',prets):'')
-    +(plus()?(suite.length?rail('🔥 Hausse continue',suite):'<h2>🔥 Hausse continue</h2><p>Aucune carte aujourd’hui.</p>')+'<p><small>En hausse sur 1 mois et 7 jours. Ce n’est pas une garantie : elles peuvent rebaisser.</small></p>':`<button class="fav" data-onglet-diam>${couronneP} 🔒 Hausse continue · Diamant</button>`)
-    +(bons.length?rail('📉 Favoris en baisse de 10 %',bons):'')
-    +`<button id="opp">🎯 Opportunités (${l.filter(opportunite).length})</button>`
-    +(favs.length?rail('♥ Mes favoris',favs):'')
+  const bons=plus()?D.cartes.filter(c=>c.o===vue.lg&&dansTranche(c)&&dansAge(c)&&dansExt(c)&&favoris.includes(cle(c))&&enBaisse(c)).sort((a,b)=>a.p/a.m[3]-b.p/b.m[3]).slice(0,20):[];
+  const suite=plus()?uneFois(D.cartes.filter(c=>c.o===vue.lg&&dansTranche(c)&&dansAge(c)&&dansExt(c)&&enHausseContinue(c)).sort((a,b)=>b.c-a.c)).slice(0,20):[];
+  return onglesAge()+boutonVolet()
+    +(prets.length?rail('<i class=i-cloche></i> Prix cible atteint',prets):'')
+    +(plus()?(suite.length?rail('<i class=i-hausse></i> Hausse continue',suite):'<h2><i class=i-hausse></i> Hausse continue</h2><p>Aucune carte aujourd’hui.</p>')+'<p><small>En hausse sur 1 mois et 7 jours. Ce n’est pas une garantie : elles peuvent rebaisser.</small></p>':`<button class="fav" data-onglet-diam>${couronneP} <i class=i-cadenas></i> Hausse continue · Diamant</button>`)
+    +(bons.length?rail('<i class=i-baisse></i> Favoris en baisse de 10 %',bons):'')
+    +`<button id="opp"><i class=i-cible></i> Opportunités (${l.filter(opportunite).length})</button>`
+    +(favs.length?rail('<i class=i-coeur></i> Mes favoris',favs):'')
     +`<div class="duo">${[['mois','Sur 1 mois'],['sem','7 derniers jours']].map(([v,n])=>`<button class="fav${v===(vue.top||'mois')?' on':''}" data-top="${v}">${n}</button>`).join('')}</div>`
-    +classement(D.cartes.filter(c=>c.o===vue.lg&&assezChere(c)&&dansTranche(c)&&dansAge(c)))
-    +(premium()?`<div class="perso">${resume()}${mes.length?rail('💼 Mes cartes',mes):''}</div>`:`<div class="perso"><button id="coll">${couronne} Porte-monnaie · Gold</button></div>`)
-    +(vue.lg==='s'?'<h2>Catégories</h2><input id="qx" type="search" placeholder="Chercher une catégorie" aria-label="Chercher une catégorie"><p id="qx0" hidden>Aucune catégorie trouvée.</p>':'<h2>Extensions</h2><input id="qx" type="search" placeholder="Chercher une extension" aria-label="Chercher une extension"><p id="qx0" hidden>Aucune extension trouvée.</p>')+groupes(ext,nb)
+    +classement(D.cartes.filter(c=>c.o===vue.lg&&assezChere(c)&&dansTranche(c)&&dansAge(c)&&dansExt(c)))
+    +(premium()?`<div class="perso">${resume()}${mes.length?rail('<i class=i-sac></i> Mes cartes',mes):''}</div>`:`<div class="perso"><button id="coll">${couronne} Porte-monnaie · Gold</button></div>`)
+    +(vue.lg==='s'?'<h2>Catégories</h2><input id="qx" type="search" placeholder="Chercher une catégorie" aria-label="Chercher une catégorie"><p id="qx0" hidden>Aucune catégorie trouvée.</p>':'<h2>Extensions</h2><input id="qx" type="search" placeholder="Chercher une extension" aria-label="Chercher une extension"><p id="qx0" hidden>Aucune extension trouvée.</p>')+groupes(choisies().length?choisies():ext,nb)
     +(autres?`<div class="grille"><div class="e" data-x="?">Extension inconnue<p>${autres} carte${autres>1?'s':''}</p></div></div>`:'')
     +`<p class="releve">Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}</p>`;
 }
@@ -1462,7 +1521,7 @@ const SERIES_JA={'Noir & Blanc':'ブラック&ホワイト','Soleil et Lune':'�
 const nomJa=k=>LANGUE==='fr'&&k.startsWith('j:')&&D.extensions[k]?.ja;
 const nomExt=c=>nomJa(c.x||'')||D.extensions[c.x]?.n||c.s;
 // Extensions rangées par série, la plus récente en premier
-function groupes(ext,nb){
+function parSerie(ext){
   const g=new Map();
   for(const k of ext){
     const e=D.extensions[k], mcdo=/mc ?donald|mcdo/i.test(e.n+' '+(e.g||''));
@@ -1473,9 +1532,53 @@ function groupes(ext,nb){
   }
   // Collections à part tout en bas, les decks et coffrets en dernier
   const mc=([nom])=>({'McDonald’s':1,'Promos':2,'Decks, boxes and kits':3})[nom]||0;
-  return [...g].sort((a,b)=>mc(a)-mc(b)).map(([nom,l])=>`<h3>${esc(nom)}</h3><div class="grille">`
+  return [...g].sort((a,b)=>mc(a)-mc(b));
+}
+function groupes(ext,nb){
+  return parSerie(ext).map(([nom,l])=>`<h3>${esc(nom)}</h3><div class="grille">`
     +l.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}" data-n="${esc(simple(e.n+' '+(e.ja||'')+' '+nom+' '+k.slice(2)))}">${logoExt(e.logo,k)}${esc(nomJa(k)||e.n)}<p>${nb[k]||0} suivie${nb[k]>1?'s':''}</p></div>`}).join('')+'</div>').join('');
 }
+// Volet : extensions à afficher sur l’accueil. Rien de coché = tout est affiché.
+let extsel=[];
+try{extsel=JSON.parse(localStorage.getItem('extsel'))||[]}catch(e){}
+const extsLangue=()=>Object.keys(D.extensions).filter(k=>k.startsWith(vue.lg+':')).sort((a,b)=>(D.extensions[b].d||'').localeCompare(D.extensions[a].d||''));
+const choisies=()=>extsel.filter(k=>k.startsWith(vue.lg+':')&&D.extensions[k]);
+const dansExt=c=>{const s=choisies();return !s.length||s.includes(c.x)};
+const boutonVolet=()=>`<button id="ouvre"><span><i class=i-cartes></i>Choisir les extensions</span><span class="mu">${choisies().length||'Toutes'} ›</span></button>`;
+function ouvrirVolet(){
+  let v=$('voile');
+  if(!v){v=document.createElement('div');v.id='voile';document.body.appendChild(v);brancherVolet(v)}
+  const nb={};for(const c of D.cartes) if(c.x&&!c.hors) nb[c.x]=(nb[c.x]||0)+1;
+  const date=d=>d?new Date(d).toLocaleDateString(LOCALE,{month:'short',year:'numeric'}):'';
+  v.innerHTML=`<div id="volet" role="dialog" aria-label="Choisir les extensions"><h2>Extensions affichées</h2><input id="vq" type="search" placeholder="Chercher une extension"><div class="duo"><button class="fav" id="vtout">Tout sélectionner</button><button class="fav" id="vzero">Réinitialiser</button></div><p>Aucune case cochée : tout est affiché.</p><div id="vliste">`
+    +parSerie(extsLangue()).map(([nom,l])=>`<section><h3>${esc(nom)}</h3>`+l.map(k=>{const e=D.extensions[k];return `<label data-n="${esc(simple(e.n+' '+(e.ja||'')+' '+nom+' '+k.slice(2)))}"><input type="checkbox" value="${esc(k)}"${extsel.includes(k)?' checked':''}><span>${esc(nomJa(k)||e.n)}<small>${[date(e.d),`${nb[k]||0} suivie${nb[k]>1?'s':''}`].filter(Boolean).join(' · ')}</small></span></label>`}).join('')+'</section>').join('')
+    +`</div><button id="vferme">Voir les cartes</button></div>`;
+  v.offsetWidth;v.classList.add('vu');
+}
+function brancherVolet(v){
+  const appliquer=()=>{try{localStorage.setItem('extsel',JSON.stringify(extsel))}catch(e){}const y=scrollY;voir();scrollTo(0,y)};
+  const fermer=()=>v.classList.remove('vu');
+  v.addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox') return;extsel=extsel.filter(k=>k!==c.value);if(c.checked) extsel.push(c.value);appliquer()});
+  v.addEventListener('input',e=>{if(e.target.id!=='vq') return;const q=simple(e.target.value);
+    v.querySelectorAll('section').forEach(s=>{let n=0;s.querySelectorAll('label').forEach(l=>{l.style.display=l.dataset.n.includes(q)?'':'none';if(l.dataset.n.includes(q)) n++});s.hidden=!n})});
+  v.addEventListener('click',e=>{
+    if(e.target===v||e.target.closest('#vferme')) return fermer();
+    const tout=e.target.closest('#vtout'), zero=e.target.closest('#vzero');
+    if(!tout&&!zero) return;
+    const autres=extsel.filter(k=>!k.startsWith(vue.lg+':'));
+    const cases=[...v.querySelectorAll('input[type=checkbox]')];
+    cases.forEach(c=>c.checked=!!tout);
+    extsel=tout?autres.concat(cases.map(c=>c.value)):autres;appliquer()});
+  // Glisser vers la gauche pour fermer
+  let x=null;
+  v.addEventListener('touchstart',e=>x=e.touches[0].clientX,{passive:true});
+  v.addEventListener('touchend',e=>{if(x!=null&&x-e.changedTouches[0].clientX>70) fermer();x=null},{passive:true});
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#ouvre')) return ouvrirVolet();
+  const t=e.target.closest('[data-theme-c]');
+  if(t){const v=t.dataset.themeC;document.documentElement.dataset.theme=v;try{localStorage.setItem('theme',v)}catch(x){}const y=scrollY;voir();scrollTo(0,y)}
+});
 // Sans pourcentage fiable : classée après les autres
 const hausse=c=>c.ok?c.c:-1e9;
 function liste(){
@@ -1483,8 +1586,8 @@ function liste(){
   let l=D.cartes.filter(c=>(q?c.o===vue.lg||!c.o:vue.set==='!'?c.o===vue.lg&&opportunite(c):vue.set==='?'?!c.x:c.x===vue.set)&&(!q||correspond(c,mots)))
     .sort((a,b)=>vue.tri==='haut'?b.p-a.p:vue.tri==='bas'?a.p-b.p:vue.tri==='num'?String(a.num||'').localeCompare(String(b.num||''),'fr',{numeric:true})||holo(a)-holo(b):hausse(b)-hausse(a)||b.p-a.p);
   l=uneFois(l.filter(c=>dansTranche(c)&&(q||vue.set!=='!'||dansAge(c))));
-  const entete=q?'Résultats':vue.set==='!'?'🎯 Opportunités':vue.set==='?'?'Extension inconnue':nomJa(vue.set)||D.extensions[vue.set].n;
-  const options=[['var','📈 Hausse'],['bas','Moins chères'],['haut','Plus chères'],['num','Par numéro']]
+  const entete=q?'Résultats':vue.set==='!'?'Opportunités':vue.set==='?'?'Extension inconnue':nomJa(vue.set)||D.extensions[vue.set].n;
+  const options=[['var','<i class=i-hausse></i> Hausse'],['bas','Moins chères'],['haut','Plus chères'],['num','Par numéro']]
     .map(([v,n])=>`<button data-tri="${v}" class="${v===vue.tri?'on':''}">${n}</button>`).join('');
   const cases=x=>`<div class="grille">${x.map(tuile).join('')}</div>`;
   const vues=l.slice(0,400);
@@ -1498,7 +1601,7 @@ function voir(){
   // l’icône de filtre n’a de sens que sur l’accueil et les listes
   $('zf').innerHTML=vue.carte==null&&($('q').value||vue.set!=='$'&&vue.set!=='%')?menuUnivers()+tranches():'';
   if(!D)return;
-  $('lg').textContent=vue.lg==='i'?'🇫🇷 FR':'🇯🇵 JP';
+  $('lg').textContent=vue.lg==='i'?'FR':'JP';
   $('q').placeholder=vue.lg==='s'?'Chercher un produit':'Chercher une carte';
   $('lg').hidden=vue.lg==='s'||vue.carte!=null||vue.set==='$'||vue.set==='%';
   const retour=`<a id="retour" href="#">${icone(I.retour)}Retour</a>`;
