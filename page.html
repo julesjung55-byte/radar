@@ -201,6 +201,12 @@ i.i-dot{width:.7em;height:.7em;border-radius:50%;background:var(--up)}i.i-dot.ve
 #vliste input{width:20px;height:20px;flex:none;accent-color:var(--ac)}#vliste small{display:block;color:var(--mu);font-size:12px}
 button,input,select,textarea{font-family:inherit}
 #vferme{flex:none;display:block;width:100%;margin:0 0 10px;padding:13px;border-radius:8px;background:var(--ac);color:var(--on)}
+.vedette{margin:0;padding:18px 14px;text-align:center;border-radius:18px;border:5px solid var(--acc);background:var(--su);cursor:pointer;perspective:800px}
+.vedette .img{width:190px;margin:0 auto 12px;border-radius:10px;transition:transform .15s}.vedette b{display:block;font-size:18px}
+.classeur{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;border-radius:12px;background:var(--li)}
+.classeur .m{background:var(--su);padding:10px 6px}.classeur .m .img{width:100%;margin:0 0 4px}
+.classeur span:empty{display:block;background:var(--su);min-height:120px}.classeur .m span{display:inline;min-height:0;background:none}
+.jauge{display:block;height:5px;border-radius:3px;background:var(--li);overflow:hidden;margin-top:6px}.jauge span{display:block;height:100%;background:var(--acc)}.e small{color:var(--mu);font-size:11px}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">FR</button><div id="zf"></div></div>
@@ -214,6 +220,9 @@ const LOCALE={fr:'fr-FR',en:'en-GB',ja:'ja-JP'}[LANGUE];
 document.documentElement.lang=LANGUE;
 // Chaque ligne : français | anglais | japonais. {} remplace un nombre ou une date.
 const TEXTES=`
+Carte en vedette|Featured card|注目のカード
+Plus forte hausse sur 1 mois. Elle peut rebaisser.|Biggest rise over 1 month. It can fall again.|1か月で最も値上がりしたカード。下がることもあります。
+Mon classeur|My binder|マイバインダー
 Apparence|Appearance|外観
 Sombre|Dark|ダーク
 Clair|Light|ライト
@@ -1481,6 +1490,13 @@ function classement(l){
 // Âge de la carte d’après la date de sortie de son extension (récente = depuis 2020)
 const dansAge=c=>{if(!vue.age||c.o==='s') return true;const d=(D.extensions[c.x]||{}).d;return !!d&&(d>='2020')===(vue.age==='rec')};
 const onglesAge=()=>vue.lg==='s'?'<p><b><i class=i-boite></i> Produits scellés</b><br><small>Prix Cardmarket, toutes langues confondues.</small></p>':`<div class="duo trio">${[['','Tout'],['rec','Récentes'],['anc','Anciennes']].map(([v,n])=>`<button class="fav${v===(vue.age||'')?' on':''}" data-age="${v}" aria-pressed="${v===(vue.age||'')}">${n}</button>`).join('')}</div>`;
+// Carte en vedette : la plus forte hausse fiable du mois parmi les cartes affichées
+function vedette(l){
+  const c=l.filter(c=>c.ok&&c.c>0&&c.o!=='s'&&fiabilite(c)!=='douteux').sort((a,b)=>b.c-a.c)[0];
+  return c?`<h2><i class=i-etoile></i> Carte en vedette</h2><div class="vedette" data-c="${D.cartes.indexOf(c)}">${photo(c)}<b>${esc(titre(c))}</b><p>${esc(nomExt(c)||'')}</p><div class="v">${eur(c.p)} ${badge(c)}</div><p>Plus forte hausse sur 1 mois. Elle peut rebaisser.</p></div>`:'';
+}
+// Mes cartes rangées dans des pochettes, comme dans un classeur
+const classeur=l=>`<h2><i class=i-sac></i> Mon classeur</h2><div class="classeur">${l.slice(0,9).map(mini).join('')}${'<span></span>'.repeat(Math.max(0,9-l.length))}</div>`;
 function accueil(){
   const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok&&assezChere(c)&&dansTranche(c)&&dansAge(c)&&dansExt(c));
   const nb={};
@@ -1493,6 +1509,7 @@ function accueil(){
   const bons=plus()?D.cartes.filter(c=>c.o===vue.lg&&dansTranche(c)&&dansAge(c)&&dansExt(c)&&favoris.includes(cle(c))&&enBaisse(c)).sort((a,b)=>a.p/a.m[3]-b.p/b.m[3]).slice(0,20):[];
   const suite=plus()?uneFois(D.cartes.filter(c=>c.o===vue.lg&&dansTranche(c)&&dansAge(c)&&dansExt(c)&&enHausseContinue(c)).sort((a,b)=>b.c-a.c)).slice(0,20):[];
   return onglesAge()+boutonVolet()
+    +vedette(l)
     +(prets.length?rail('<i class=i-cloche></i> Prix cible atteint',prets):'')
     +(plus()?(suite.length?rail('<i class=i-hausse></i> Hausse continue',suite):'<h2><i class=i-hausse></i> Hausse continue</h2><p>Aucune carte aujourd’hui.</p>')+'<p><small>En hausse sur 1 mois et 7 jours. Ce n’est pas une garantie : elles peuvent rebaisser.</small></p>':`<button class="fav" data-onglet-diam>${couronneP} <i class=i-cadenas></i> Hausse continue · Diamant</button>`)
     +(bons.length?rail('<i class=i-baisse></i> Favoris en baisse de 10 %',bons):'')
@@ -1500,7 +1517,7 @@ function accueil(){
     +(favs.length?rail('<i class=i-coeur></i> Mes favoris',favs):'')
     +`<div class="duo">${[['mois','Sur 1 mois'],['sem','7 derniers jours']].map(([v,n])=>`<button class="fav${v===(vue.top||'mois')?' on':''}" data-top="${v}">${n}</button>`).join('')}</div>`
     +classement(D.cartes.filter(c=>c.o===vue.lg&&assezChere(c)&&dansTranche(c)&&dansAge(c)&&dansExt(c)))
-    +(premium()?`<div class="perso">${resume()}${mes.length?rail('<i class=i-sac></i> Mes cartes',mes):''}</div>`:`<div class="perso"><button id="coll">${couronne} Porte-monnaie · Gold</button></div>`)
+    +(premium()?`<div class="perso">${resume()}${mes.length?classeur(mes):''}</div>`:`<div class="perso"><button id="coll">${couronne} Porte-monnaie · Gold</button></div>`)
     +(vue.lg==='s'?'<h2>Catégories</h2><input id="qx" type="search" placeholder="Chercher une catégorie" aria-label="Chercher une catégorie"><p id="qx0" hidden>Aucune catégorie trouvée.</p>':'<h2>Extensions</h2><input id="qx" type="search" placeholder="Chercher une extension" aria-label="Chercher une extension"><p id="qx0" hidden>Aucune extension trouvée.</p>')+groupes(choisies().length?choisies():ext,nb)
     +(autres?`<div class="grille"><div class="e" data-x="?">Extension inconnue<p>${autres} carte${autres>1?'s':''}</p></div></div>`:'')
     +`<p class="releve">Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}</p>`;
@@ -1534,9 +1551,14 @@ function parSerie(ext){
   const mc=([nom])=>({'McDonald’s':1,'Promos':2,'Decks, boxes and kits':3})[nom]||0;
   return [...g].sort((a,b)=>mc(a)-mc(b));
 }
+function progres(k,total){
+  if(!premium()||!total) return '';
+  const n=Math.min(total,new Set(D.cartes.filter(c=>c.x===k&&!c.hors&&(miennes[cle(c)]||miennes[cle(c)+'#g'])).map(cle)).size);
+  return n?`<span class="jauge" title="${n}/${total}"><span style="width:${n/total*100}%"></span></span><small>${n}/${total}</small>`:'';
+}
 function groupes(ext,nb){
   return parSerie(ext).map(([nom,l])=>`<h3>${esc(nom)}</h3><div class="grille">`
-    +l.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}" data-n="${esc(simple(e.n+' '+(e.ja||'')+' '+nom+' '+k.slice(2)))}">${logoExt(e.logo,k)}${esc(nomJa(k)||e.n)}<p>${nb[k]||0} suivie${nb[k]>1?'s':''}</p></div>`}).join('')+'</div>').join('');
+    +l.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}" data-n="${esc(simple(e.n+' '+(e.ja||'')+' '+nom+' '+k.slice(2)))}">${logoExt(e.logo,k)}${esc(nomJa(k)||e.n)}<p>${nb[k]||0} suivie${nb[k]>1?'s':''}</p>${progres(k,nb[k]||0)}</div>`}).join('')+'</div>').join('');
 }
 // Volet : extensions à afficher sur l’accueil. Rien de coché = tout est affiché.
 let extsel=[];
@@ -1574,6 +1596,14 @@ function brancherVolet(v){
   v.addEventListener('touchstart',e=>x=e.touches[0].clientX,{passive:true});
   v.addEventListener('touchend',e=>{if(x!=null&&x-e.changedTouches[0].clientX>70) fermer();x=null},{passive:true});
 }
+const incline=e=>{
+  const v=e.target.closest?.('.vedette');if(!v||matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const i=v.querySelector('.img'), r=i.getBoundingClientRect();
+  const x=Math.max(-1,Math.min(1,(e.clientX-r.left)/r.width*2-1)), y=Math.max(-1,Math.min(1,(e.clientY-r.top)/r.height*2-1));
+  i.style.transform=`rotateY(${x*10}deg) rotateX(${-y*10}deg)`;
+};
+const droit=()=>document.querySelectorAll('.vedette .img').forEach(i=>i.style.transform='');
+document.addEventListener('pointermove',incline);document.addEventListener('pointerup',droit);document.addEventListener('pointercancel',droit);
 document.addEventListener('click',e=>{
   if(e.target.closest('#ouvre')) return ouvrirVolet();
   const t=e.target.closest('[data-theme-c]');
