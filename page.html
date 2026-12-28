@@ -151,8 +151,8 @@ nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .img .sc.ph{font-size:10px}.img .sc.ph img{max-height:100px;margin-bottom:3px}.m .img .sc.ph{font-size:8px}.m .img .sc.ph img{max-height:68px}
 .mc svg.gains{display:block;width:100%;height:auto}.mc svg .axe{fill:var(--mu)}
 details.repli>summary{font-size:17px;font-weight:700;color:var(--fg);padding:14px 0}
-#flot{position:fixed;z-index:50;top:calc(env(safe-area-inset-top,0px) + 8px);left:max(10px,env(safe-area-inset-left,0px));width:46px;height:46px;padding:0;border:0;background:none;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.65);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
-#flot.vu{opacity:1;visibility:visible}#flot img{display:block;width:100%;height:100%;border-radius:12px}
+#bandeau{position:fixed;z-index:50;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 6px) max(14px,env(safe-area-inset-right,0px)) 6px max(14px,env(safe-area-inset-left,0px));background:var(--bg);border-bottom:1px solid rgba(185,140,255,.18);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#bandeau.vu{opacity:1;visibility:visible}#flot{display:block;width:40px;height:40px;padding:0;border:0;background:none;border-radius:10px}#flot img{display:block;width:100%;height:100%;border-radius:10px}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
@@ -1516,8 +1516,11 @@ for(const e of document.querySelectorAll('header .logo, header h1')){e.style.cur
 // En descendant, le logo reste en haut à gauche
 const flot=document.createElement('button');
 flot.id='flot';flot.setAttribute('aria-label','Accueil');flot.innerHTML='<img src="icone.png?v=3" alt="">';
-flot.onclick=allerAccueil;document.body.appendChild(flot);
-const montrerFlot=()=>flot.classList.toggle('vu',scrollY>70);
+flot.onclick=allerAccueil;
+// Un bandeau discret le porte : le texte passe dessous sans être à moitié caché
+const bandeau=document.createElement('div');
+bandeau.id='bandeau';bandeau.appendChild(flot);document.body.appendChild(bandeau);
+const montrerFlot=()=>bandeau.classList.toggle('vu',scrollY>70);
 addEventListener('scroll',montrerFlot,{passive:true});
 $('reg').onclick=()=>{if(!D)return;avis='';collOuverte=null;ongletReg='regl';ouvert=false;erreurVerrou='';vue.set='%';vue.carte=null;$('q').value='';chargerTout();voir();scrollTo(0,0)};
 $('vue').addEventListener('click',e=>{
