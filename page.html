@@ -250,6 +250,9 @@ const LOCALE={fr:'fr-FR',en:'en-GB',ja:'ja-JP'}[LANGUE];
 document.documentElement.lang=LANGUE;
 // Chaque ligne : français | anglais | japonais. {} remplace un nombre ou une date.
 const TEXTES=`
+Enregistrer mes infos|Save my details|情報を保存
+✓ Infos enregistrées.|✓ Details saved.|✓ 保存しました。
+Enregistrement impossible sur cet appareil.|Could not save on this device.|この端末では保存できません。
 Les photos montrent souvent la version anglaise.|Photos often show the English version.|写真は英語版のことがあります。
 Mode Noël|Christmas mode|クリスマスモード
 La star du moment|Star of the moment|今の注目カード
@@ -993,11 +996,14 @@ async function deverrouiller(recreer){
 let coord={};
 try{coord=JSON.parse(localStorage.getItem('coordonnees'))||{}}catch(e){}
 const CHAMPS=[['prenom','Prénom','given-name'],['nom','Nom','family-name'],['adresse','Adresse','street-address'],['cp','Code postal','postal-code'],['ville','Ville','address-level2'],['pays','Pays de résidence','country-name'],['email','E-mail','email','email'],['tel','Téléphone','tel','tel']];
+const monCompte=()=>'<h2><i class=i-profil></i> Mon compte</h2>'
+    +`<div class="couronnee">${plus()?couronneP:premium()?couronne:''}<div class="av grand">${tete()}</div></div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
+    +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Votre profil reste sur cet iPhone. Pas de compte, pas de mot de passe.</p>`;
 const formulaire=()=>'<h2><i class=i-fiche></i> Mes coordonnées</h2>'+CHAMPS.map(([k,n,a,t])=>`<label>${n}<input data-coord="${k}" type="${t||'text'}" autocomplete="${a}" maxlength="120" value="${esc(coord[k]||'')}"></label>`).join('')+'<p>Enregistrées à mesure que vous écrivez, sur cet appareil seulement. Elles ne sont pas envoyées en ligne et ne sont pas dans la sauvegarde.</p>';
 function infos(){
   if(!ouvert) return `<div class="avis"><i class=i-cadenas></i> Informations protégées</div><button class="fav" data-ouvrir="">Déverrouiller</button><p>Face ID ou code de l’iPhone. La première fois, acceptez la clé d’accès « CardRise ».</p><p class="dn" role="status">${erreurVerrou}</p>${erreurVerrou?'<button class="fav" data-ouvrir="neuf">Recréer le verrou</button>':''}`;
   const ligneInfo=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`, table=(titre,l)=>`<h2>${titre}</h2>`+(l.length?`<table>${l.join('')}</table>`:'<p>Rien pour l’instant.</p>');
-  return formulaire()+table('<i class=i-profil></i> Profil',[ligneInfo('Pseudo',esc(profil.pseudo||'—')),ligneInfo('Image',profil.photo?'Photo personnelle':esc(profil.avatar))])
+  return monCompte()+formulaire()+'<button class="fav" data-garder-infos>Enregistrer mes infos</button><p id="mi" role="status"></p>'
     +(!premium()?'':table('<i class=i-sac></i> Mes cartes',Object.values(miennes).map(m=>ligneInfo(esc(m.nom)+(m.grade?' · '+esc(texteGrade(m.grade)):''),`${m.qte} × ${m.achat?eur(m.achat):'prix non saisi'}`)))
     +table('<i class=i-cloche></i> Prix cibles',Object.entries(cibles).map(([k,t])=>{const c=D.cartes.find(x=>cle(x)===k.replace('#g',''));return ligneInfo(c?esc(titre(c)):esc(k),(t.sens==='achat'?'Acheter à ':'Vendre à ')+eur(t.prix))}))
     +table('<i class=i-pieces></i> Mes ventes',ventes.map(v=>ligneInfo(esc(v.nom)+' · '+esc(v.date),`${v.qte} × ${eur(v.prix)}`)))
@@ -1153,9 +1159,6 @@ function reglages(){
   if(ongletReg==='recent') return onglets+recents();
   const choix=(attr,l,actif)=>`<div class="duo">${l.map(([v,n])=>`<button class="fav${v===actif?' on':''}" ${attr}="${v}">${n}</button>`).join('')}</div>`;
   return onglets+'<h2><i class=i-monde></i> Langue</h2><div class="duo trio">'+[['fr','Français'],['en','English'],['ja','日本語']].map(([v,n])=>`<button class="fav${v===LANGUE?' on':''}" data-langue="${v}">${n}</button>`).join('')+'</div>'
-    +'<h2><i class=i-profil></i> Mon compte</h2>'
-    +`<div class="couronnee">${plus()?couronneP:premium()?couronne:''}<div class="av grand">${tete()}</div></div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
-    +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Votre profil reste sur cet iPhone. Pas de compte, pas de mot de passe.</p>`
     +'<h2>Mode Noël</h2><div class="duo">'+[[1,'Activé'],[0,'Désactivé']].map(([v,n])=>`<button class="fav${v===(enNoel()?1:0)?' on':''}" data-noel-c="${v}">${n}</button>`).join('')+'</div>'
     +'<h2>Apparence</h2><div class="duo trio">'+[['sombre','Sombre'],['clair','Clair'],['auto','Auto']].map(([v,n])=>`<button class="fav${v===(document.documentElement.dataset.theme||'sombre')?' on':''}" data-theme-c="${v}">${n}</button>`).join('')+'</div>'
     +'<h2><i class=i-eclat></i> Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
@@ -1784,7 +1787,19 @@ $('vue').addEventListener('click',e=>{
   if(o){collOuverte=null;ongletReg=o.dataset.ongletReg;ouvert=false;erreurVerrou='';voir()}
   else if(v) deverrouiller(v.dataset.ouvrir==='neuf');
   else if(e.target.closest('[data-fermer]')){ouvert=false;voir()}
+  else if(e.target.closest('[data-garder-infos]')&&ouvert){
+    // enregistre ce qui est affiché, puis vérifie que l’appareil l’a bien gardé
+    document.querySelectorAll('[data-coord]').forEach(i=>coord[i.dataset.coord]=i.value);
+    if($('pseudo')) profil.pseudo=$('pseudo').value.trim();
+    garderProfil();
+    try{localStorage.setItem('coordonnees',JSON.stringify(coord));localStorage.setItem('profil',JSON.stringify(profil));$('mi').textContent='✓ Infos enregistrées.'}
+    catch(x){$('mi').textContent='Enregistrement impossible sur cet appareil.'}
+  }
 });
+// Choisir une photo peut masquer l’application un instant : l’onglet ne doit pas se verrouiller à ce moment-là
+let choixPhoto=false;
+addEventListener('click',e=>{choixPhoto=!!e.target.closest?.('label.photo,#photo')},true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) setTimeout(()=>choixPhoto=false,500)});
 $('vue').addEventListener('input',e=>{
   const k=e.target.dataset.coord;
   if(!k||!ouvert) return;
@@ -1830,7 +1845,7 @@ $('vue').addEventListener('click',e=>{
   if(v){vueRecent=v.dataset.vueRecent;const y=scrollY;voir();scrollTo(0,y)}
 });
 // on reverrouille dès que l’application passe en arrière-plan
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&ouvert){ouvert=false;if(vue.set==='%')voir()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ouvert&&!choixPhoto){ouvert=false;if(vue.set==='%')voir()}});
 appliquerProfil();
 $('vue').oninput=e=>{
   const id=e.target.id;
