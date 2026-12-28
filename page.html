@@ -157,6 +157,523 @@ details.repli>summary{font-size:17px;font-weight:700;color:var(--fg);padding:14p
 <main id="vue"></main>
 <p id="credit" style="text-align:center;font-size:11px;color:var(--mut,#8a86b8);margin:18px 0">Photos des produits scellés et ventes réelles · Data: ValoTCG</p>
 <script>
+// Langue de l’application (fr par défaut). Les textes sont écrits en français et traduits à l’affichage.
+let LANGUE='fr';
+try{const l=localStorage.getItem('langue');if(l==='en'||l==='ja') LANGUE=l}catch(e){}
+const LOCALE={fr:'fr-FR',en:'en-GB',ja:'ja-JP'}[LANGUE];
+document.documentElement.lang=LANGUE;
+// Chaque ligne : français | anglais | japonais. {} remplace un nombre ou une date.
+const TEXTES=`
+Chargement…|Loading…|読み込み中…
+Réglages|Settings|設定
+Chercher une carte|Search for a card|カードを検索
+Chercher un produit|Search for a product|商品を検索
+Changer la langue des cartes|Change card language|カードの言語を変更
+Photos des produits scellés et ventes réelles · Data: ValoTCG|Sealed product photos and real sales · Data: ValoTCG|未開封商品の写真と実売データ · Data: ValoTCG
+Données indisponibles pour le moment. Réessayez dans quelques minutes.|Data unavailable for now. Try again in a few minutes.|現在データを利用できません。数分後にもう一度お試しください。
+Hier|Yesterday|昨日
+{} jours|{0} days|{0}日
+{} mois|{0} months|{0}ヶ月
+Tout|All|すべて
+Courbe du prix|Price chart|価格グラフ
+prix payé {} €|price paid {0} €|購入価格 {0} €
+Si vous vendez, après frais :|If you sell, after fees:|売却した場合（手数料差引後）：
+Image indisponible|No image|画像なし
+Prix instable|Unstable price|価格不安定
+non fiable|unreliable|信頼性低
+Hausse fragile|Fragile rise|不安定な上昇
+Gradation|Grading|鑑定
+Autre|Other|その他
+Note|Grade|グレード
+Valeur actuelle, par carte (€)|Current value, per card (€)|現在の価値（1枚あたり・€）
+Pour une carte gradée, notez sa valeur d’après les ventes réelles : elle ne bouge pas toute seule.|For a graded card, enter its value from real sales: it does not update by itself.|鑑定済みカードは実際の売買価格を入力してください。自動では更新されません。
+{} × achetée {} € : {} €|{0} × bought at {1} €: {2} €|{0} × {1} €で購入：{2} €
+Mon produit|My product|マイ商品
+Ma carte|My card|マイカード
+Rentable à partir de {} €.|Profitable from {0} €.|{0} €以上で利益が出ます。
+Prix d’achat (€)|Purchase price (€)|購入価格（€）
+Quantité|Quantity|数量
+Enregistrer les changements|Save changes|変更を保存
+Je la possède|I own it|持っている
+Retirer de mes cartes|Remove from my cards|マイカードから削除
+Ajouter le prix payé|Add the price paid|購入価格を追加
+Mes cartes|My cards|マイカード
+: prix introuvable pour le moment.|: price not found for now.|：現在価格が見つかりません。
+Retirer|Remove|削除
+Ajouter une carte|Add a card|カードを追加
+Cherchez son nom, touchez-la, puis « Je la possède ».|Search its name, tap it, then “I own it”.|名前を検索してタップし、「持っている」を押してください。
+Frais de revente et sauvegarde : dans les réglages, avec le bouton en haut à droite.|Resale fees and backup: in Settings, via the top-right button.|販売手数料とバックアップは右上の設定ボタンから。
+CardRise Diamant|CardRise Diamond|CardRise ダイヤモンド
+Diamant|Diamond|ダイヤモンド
+Tout le Gold, plus l’aide à l’achat : repérage des baisses et notification pour vos favoris.|Everything in Gold, plus buying help: price drops spotted and notifications for your favourites.|ゴールドの全機能に加え、購入サポート：値下がりの検出とお気に入りの通知。
+{} € / mois|{0} € / month|月額 {0} €
+Bientôt disponible : aucun paiement n’est possible pour le moment.|Coming soon: no payment is possible for now.|近日公開：現在お支払いはできません。
+Porte-monnaie, collection, alertes de prix, achats et ventes et bilan.|Wallet, collection, price alerts, purchases, sales and reports.|ウォレット、コレクション、価格アラート、売買記録と収支。
+Bientôt disponible : aucun paiement n’est possible pour le moment. Vos cartes enregistrées sont conservées.|Coming soon: no payment is possible for now. Your saved cards are kept.|近日公開：現在お支払いはできません。登録したカードは保存されます。
+Carte Exemple|Sample card|サンプルカード
+Autre carte|Another card|別のカード
+Troisième carte|Third card|3枚目のカード
+Achat récent|Recent purchase|最近の購入
+Bénéfice du mois|Monthly profit|今月の利益
+Dernière vente|Last sale|直近の販売
+Déverrouillage annulé ou impossible sur cet appareil.|Unlock cancelled or not possible on this device.|ロック解除がキャンセルされたか、この端末では利用できません。
+Mes coordonnées|My details|連絡先情報
+Prénom|First name|名
+Nom|Last name|姓
+Adresse|Address|住所
+Code postal|Postcode|郵便番号
+Ville|City|市区町村
+Pays de résidence|Country|居住国
+E-mail|E-mail|メール
+Téléphone|Phone|電話番号
+Enregistrées à mesure que vous écrivez, sur cet appareil seulement. Elles ne sont pas envoyées en ligne et ne sont pas dans la sauvegarde.|Saved as you type, on this device only. They are not sent online and are not included in the backup.|入力と同時にこの端末にのみ保存されます。オンラインには送信されず、バックアップにも含まれません。
+Informations protégées|Protected information|保護された情報
+Déverrouiller|Unlock|ロック解除
+Face ID ou le code de votre iPhone. La première fois, l’iPhone propose de créer une clé d’accès « CardRise » : acceptez.|Face ID or your iPhone passcode. The first time, your iPhone offers to create a “CardRise” passkey: accept.|Face IDまたはiPhoneのパスコードを使います。初回は「CardRise」のパスキー作成を許可してください。
+Recréer le verrou|Reset the lock|ロックを作り直す
+Rien pour l’instant.|Nothing yet.|まだありません。
+Profil|Profile|プロフィール
+Pseudo|Nickname|ニックネーム
+Image|Picture|画像
+Photo personnelle|Personal photo|自分の写真
+prix non saisi|no price entered|価格未入力
+Prix cibles|Target prices|目標価格
+Acheter à|Buy at|購入目標
+Vendre à|Sell at|売却目標
+Acheter à {} €|Buy at {0} €|{0} €で購入
+Vendre à {} €|Sell at {0} €|{0} €で売却
+Mes ventes|My sales|販売履歴
+Mes frais|My fees|手数料
+Commission|Commission|手数料率
+Envoi par carte|Shipping per card|1枚あたりの送料
+Verrouiller|Lock|ロックする
+Ce verrou cache cet onglet seulement. Le porte-monnaie et les fiches des cartes restent visibles sans code.|This lock only hides this tab. The wallet and card pages remain visible without a code.|このロックはこのタブのみを隠します。ウォレットとカードページはコードなしで表示されます。
+Autorisation refusée. Vous pouvez la changer dans les Réglages de l’iPhone, à Notifications.|Permission denied. You can change it in iPhone Settings, under Notifications.|許可されませんでした。iPhoneの設定の「通知」で変更できます。
+Activation impossible sur cet appareil.|Cannot be enabled on this device.|この端末では有効にできません。
+Notifications|Notifications|通知
+Indisponibles ici. Il faut iOS {} ou plus récent et CardRise ouverte depuis l’écran d’accueil. Si c’est le cas, copiez votre sauvegarde puis réinstallez l’icône.|Not available here. You need iOS {0} or later and CardRise opened from the Home Screen. If so, copy your backup then reinstall the icon.|ここでは利用できません。iOS {0}以降で、ホーム画面からCardRiseを開く必要があります。その場合はバックアップを取ってからアイコンを再追加してください。
+Refaire un code|Create a new code|コードを作り直す
+Activer les notifications|Turn on notifications|通知をオンにする
+Terminer l’activation (propriétaire)|Finish setup (owner)|設定を完了する（所有者）
+{}. Copiez ce code.|{0}. Copy this code.|{0}. このコードをコピー。
+{}. Sur GitHub, créez un secret nommé PUSH et collez-le.|{0}. On GitHub, create a secret named PUSH and paste it.|{0}. GitHubで「PUSH」というシークレットを作成して貼り付け。
+Ne le partagez avec personne.|Do not share it with anyone.|誰にも共有しないでください。
+Copier le code|Copy the code|コードをコピー
+Code de notification|Notification code|通知コード
+Créer le secret sur GitHub|Create the secret on GitHub|GitHubでシークレットを作成
+Copiez le texte ci-dessous.|Copy the text below.|下のテキストをコピーしてください。
+Code copié.|Code copied.|コードをコピーしました。
+Par collection|By set|セット別
+Par prix|By price|価格順
+En hausse|Rising|値上がり
+En baisse|Falling|値下がり
+Carte en cours de chargement ou introuvable · acheter à {} €|Card loading or not found · buy at {0} €|読み込み中または見つかりません · {0} €で購入
+Carte en cours de chargement ou introuvable · vendre à {} €|Card loading or not found · sell at {0} €|読み込み中または見つかりません · {0} €で売却
+Prix atteint|Price reached|目標価格に到達
+en attente|waiting|待機中
+Supprimer l’alerte|Delete alert|アラートを削除
+À acheter ({})|To buy ({0})|購入予定（{0}）
+À vendre ({})|To sell ({0})|売却予定（{0}）
+Aucune. Ouvrez une carte, onglet « Prix », puis choisissez un prix plus bas.|None. Open a card, “Price” tab, then pick a lower price.|ありません。カードの「価格」タブで低い価格を選んでください。
+Aucune.|None.|ありません。
+S’ajoutent {} alerte {} % sur vos cartes possédées.|Plus {0} alert at {1} % on your owned cards.|さらに所有カードの{1} %アラート{0}件。
+S’ajoutent {} alertes {} % sur vos cartes possédées.|Plus {0} alerts at {1} % on your owned cards.|さらに所有カードの{1} %アラート{0}件。
+Recevoir la notification|Get the notification|通知を受け取る
+Aucune carte pour le moment. Cherchez une carte, ouvrez-la, puis onglet « Collection ».|No cards yet. Search for a card, open it, then the “Collection” tab.|まだカードがありません。カードを検索して開き、「コレクション」タブへ。
+{} exemplaire|{0} copy|{0}枚
+{} exemplaires|{0} copies|{0}枚
+gradée|graded|鑑定済み
+{} carte|{0} card|{0}枚
+{} cartes|{0} cards|{0}枚
+Mes collections|My collections|マイコレクション
+Extension inconnue|Unknown set|不明なセット
+Variation sur {} jours.|Change over {0} days.|{0}日間の変動。
+Aucune de vos cartes n’est en hausse.|None of your cards is rising.|値上がり中のカードはありません。
+Aucune de vos cartes n’est en baisse.|None of your cards is falling.|値下がり中のカードはありません。
+Bilan général|Overall report|総合収支
+Depuis le {}|Since {0}|{0}から
+Achats ({})|Purchases ({0})|購入（{0}）
+Ventes ({})|Sales ({0})|販売（{0}）
+Bénéfice sur les ventes|Profit on sales|販売利益
+Cartes encore gardées|Cards still kept|保有中のカード
+Historique|History|履歴
+Bénéfices et bilan|Profit and reports|利益と収支
+Mes bénéfices par mois|My profit by month|月別の利益
+Bénéfices des six derniers mois|Profit over the last six months|過去6ヶ月の利益
+{} carte(s) sans prix d’achat, non comptée(s).|{0} card(s) without purchase price, not counted.|購入価格のない{0}枚は集計対象外です。
+Bilan du mois|This month|今月の収支
+Mois précédents|Previous months|過去の月
+Les cartes ajoutées sans date ne figurent pas dans les achats du mois.|Cards added without a date are not listed in monthly purchases.|日付のないカードは月の購入に含まれません。
+Cartes gardées, une par une|Kept cards, one by one|保有カード一覧
+Ajoutée le {}|Added on {0}|{0}に追加
+Date non enregistrée|No date recorded|日付なし
+Vendue le {}|Sold on {0}|{0}に販売
+{} × vendue|{0} × sold at|{0} × 販売価格
+, achetée|, bought at|、購入価格
+Perte : {} €|Loss: {0} €|損失：{0} €
+Bénéfice : {} €|Profit: {0} €|利益：{0} €
+Achats récents|Recent purchases|最近の購入
+Aucun achat enregistré.|No purchases recorded.|購入記録はありません。
+Seules les cartes que vous possédez encore apparaissent ici.|Only cards you still own appear here.|現在所有しているカードのみ表示されます。
+Ventes récentes|Recent sales|最近の販売
+Aucune vente enregistrée.|No sales recorded.|販売記録はありません。
+Mes alertes|My alerts|アラート
+Ma collection|My collection|コレクション
+Achats et ventes|Purchases and sales|売買
+Mes infos|My info|個人情報
+Gold et Diamant|Gold and Diamond|ゴールドとダイヤ
+Gold · Diamant|Gold · Diamond|ゴールド · ダイヤ
+Activé : aperçu gratuit. Porte-monnaie, collection, alertes de prix, achats et ventes et bilan sont ouverts.|Active: free preview. Wallet, collection, price alerts, purchases, sales and reports are unlocked.|有効：無料プレビュー中。ウォレット、コレクション、アラート、売買、収支を利用できます。
+Mode aperçu|Preview mode|プレビューモード
+Gratuite|Free|無料版
+Bouton d’essai, pour comparer les deux versions. Aucun paiement n’est possible pour le moment.|Test buttons to compare versions. No payment is possible for now.|バージョン比較用の試用ボタンです。現在お支払いはできません。
+Mon compte|My account|アカウント
+Choisir une photo|Choose a photo|写真を選ぶ
+Mon pseudo|My nickname|ニックネーム
+Ce profil reste sur cet iPhone : il n’y a pas de compte en ligne ni de mot de passe.|This profile stays on this iPhone: there is no online account or password.|プロフィールはこのiPhoneにのみ保存されます。オンラインアカウントやパスワードはありません。
+Reflet sur les cartes|Card shine effect|カードの光沢
+Activé|On|オン
+Désactivé|Off|オフ
+Alerte sur mes cartes|Alert on my cards|所有カードのアラート
+Prévenir quand une carte possédée dépasse son prix d’achat de :|Notify me when an owned card exceeds its purchase price by:|所有カードが購入価格を次の割合上回ったら通知：
+Non|No|なし
+Cartes non gradées avec un prix d’achat, avant frais. Après chaque changement de vos cartes, recopiez vos alertes avec le bouton ci-dessous.|Ungraded cards with a purchase price, before fees. After each change to your cards, copy your alerts again with the button below.|購入価格のある未鑑定カードが対象（手数料前）。カードを変更するたびに下のボタンでアラートをコピーし直してください。
+Frais de revente|Resale fees|販売手数料
+Commission (%)|Commission (%)|手数料（%）
+Envoi à votre charge, par carte (€)|Shipping you pay, per card (€)|自己負担の送料（1枚・€）
+Sauvegarde|Backup|バックアップ
+Enregistrer dans Fichiers (iCloud)|Save to Files (iCloud)|「ファイル」に保存（iCloud）
+Restaurer depuis un fichier|Restore from a file|ファイルから復元
+Dernière copie le {}.|Last copy on {0}.|最終バックアップ：{0}
+Aucune copie faite pour le moment.|No copy made yet.|まだバックアップがありません。
+Copier ma sauvegarde|Copy my backup|バックアップをコピー
+Texte de sauvegarde|Backup text|バックアップのテキスト
+Pour restaurer, collez ici votre sauvegarde|To restore, paste your backup here|復元するにはここに貼り付け
+Restaurer|Restore|復元
+ℹ️ L’application|ℹ️ The app|ℹ️ アプリについて
+L’application|The app|アプリについて
+CardRise · version|CardRise · version|CardRise · バージョン
+Prix relevés le {}|Prices updated on {0}|価格取得日：{0}
+Prix : Cardmarket, tendance toutes langues et tous états.|Prices: Cardmarket trend, all languages and conditions.|価格：Cardmarketのトレンド（全言語・全状態）。
+Application non officielle, sans lien avec Nintendo ni The Pokémon Company.|Unofficial app, not affiliated with Nintendo or The Pokémon Company.|非公式アプリです。任天堂および株式会社ポケモンとは関係ありません。
+Copiée. Collez-la maintenant dans Notes.|Copied. Now paste it into Notes.|コピーしました。「メモ」に貼り付けてください。
+Porte-monnaie · {} carte|Wallet · {0} card|ウォレット · {0}枚
+Porte-monnaie · {} cartes|Wallet · {0} cards|ウォレット · {0}枚
+Porte-monnaie ({} carte)|Wallet ({0} card)|ウォレット（{0}枚）
+Porte-monnaie ({} cartes)|Wallet ({0} cards)|ウォレット（{0}枚）
+Porte-monnaie|Wallet|ウォレット
+Porte-monnaie · Gold|Wallet · Gold|ウォレット · Gold
+Ajoutez le prix payé pour voir vos gains.|Add the price paid to see your gains.|利益を見るには購入価格を入力してください。
+Ajoutez vos cartes pour suivre leur valeur.|Add your cards to track their value.|カードを追加して価値を追跡しましょう。
+Prix solide|Solid price|信頼できる価格
+Il a évolué récemment et reste proche de la moyenne {} jours.|It moved recently and stays close to the {0}-day average.|最近も変動があり、{0}日平均に近い価格です。
+Prix à vérifier|Price to check|要確認の価格
+Comparez avec des ventes conclues avant d’acheter.|Compare with completed sales before buying.|購入前に実際の取引価格と比較してください。
+Prix douteux|Doubtful price|疑わしい価格
+Instable ou loin de la moyenne {} jours.|Unstable or far from the {0}-day average.|不安定か、{0}日平均から離れています。
+Indice, pas une garantie.|An indication, not a guarantee.|目安であり、保証ではありません。
+Aide à l’achat|Buying help|購入サポート
+Alerte baisse|Drop alert|値下がりアラート
+Moyenne {} jours|{0}-day average|{0}日平均
+Prix actuel|Current price|現在価格
+Favoris suivis|Tracked favourites|追跡中のお気に入り
+Dernière alerte|Last alert|直近のアラート
+hier|yesterday|昨日
+L’aide à l’achat : soyez prévenu quand un de vos favoris baisse de {} %.|Buying help: be notified when a favourite drops {0} %.|購入サポート：お気に入りが{0} %下がると通知します。
+Pas assez de données pour cette carte.|Not enough data for this card.|このカードはデータが不足しています。
+Carte en baisse de {} %|Card down {0} %|{0} %値下がり中
+sous sa moyenne {} jours ({} €).|below its {0}-day average ({1} €).|{0}日平均（{1} €）を下回っています。
+Pas de baisse de {} % sous la moyenne {} jours ({} €).|No {0} % drop below the {1}-day average ({2} €).|{1}日平均（{2} €）から{0} %の下落はありません。
+Information sur les prix Cardmarket, pas un conseil d’achat : une carte peut continuer de baisser. Mettez-la en ♥ pour être prévenu.|Cardmarket price information, not buying advice: a card can keep falling. Tap ♥ to be notified.|Cardmarketの価格情報であり、購入の推奨ではありません。さらに下がる可能性があります。♥を付けると通知されます。
+Hausse à confirmer : peu de ventes.|Rise to be confirmed: few sales.|販売数が少ないため、上昇は要確認です。
+Hausse appuyée par {} ventes.|Rise backed by {0} sales.|{0}件の販売に裏付けられた上昇です。
+Ventes réelles en France|Real sales in France|フランスでの実売
+{} vente eBay en {} jours|{0} eBay sale in {1} days|{1}日間のeBay販売{0}件
+{} ventes eBay en {} jours|{0} eBay sales in {1} days|{1}日間のeBay販売{0}件
+· prix médian {} €|· median price {0} €|· 中央値 {0} €
+Data: ValoTCG · relevé le {}|Data: ValoTCG · checked on {0}|Data: ValoTCG · {0}取得
+Confirmée par la moyenne {} jours|Confirmed by the {0}-day average|{0}日平均で確認済み
+Non confirmée par la moyenne {} jours|Not confirmed by the {0}-day average|{0}日平均では未確認
+Ventes récentes (moyennes)|Recent sales (averages)|最近の取引（平均）
+En vente : prix le plus bas|Listed: lowest price|出品中の最安値
+Moyenne {} jour|{0}-day average|{0}日平均
+Cardmarket, toutes langues et tous états confondus.|Cardmarket, all languages and conditions combined.|Cardmarket（全言語・全状態）。
+Ventes et annonces|Sales and listings|販売と出品
+Vendus sur eBay (France)|Sold on eBay (France)|eBayの落札済み（フランス）
+En vente sur eBay|For sale on eBay|eBayで出品中
+Chercher sur Vinted|Search on Vinted|Vintedで検索
+Les noms sont en anglais : vérifiez la langue du produit avant d’acheter.|Names are in English: check the product language before buying.|商品名は英語です。購入前に言語を確認してください。
+Cartes gradées|Graded cards|鑑定済みカード
+Vendues|Sold|落札済み
+En vente|For sale|出品中
+Recherches eBay limitées aux cartes situées en France : vérifiez la société et la note sur la photo.|eBay searches limited to cards located in France: check the grading company and grade on the photo.|eBay検索はフランス国内のカードのみ。写真で鑑定会社とグレードを確認してください。
+Ventes conclues en France|Completed sales in France|フランスでの取引実績
+Vendues sur eBay|Sold on eBay|eBayの落札済み
+Cote MapTCG (ventes eBay France)|MapTCG prices (eBay France sales)|MapTCG相場（eBayフランス）
+Cote Upcards (ventes eBay France)|Upcards prices (eBay France sales)|Upcards相場（eBayフランス）
+Sur MapTCG et Upcards, tapez le nom et le numéro :|On MapTCG and Upcards, type the name and number:|MapTCGとUpcardsでは名前と番号を入力：
+En vente actuellement|Currently for sale|現在の出品
+État minimum|Minimum condition|最低コンディション
+Ce choix filtre les annonces, pas le prix affiché par CardRise.|This filters listings, not the price shown by CardRise.|出品の絞り込みのみで、CardRiseの表示価格は変わりません。
+Toutes les annonces|All listings|すべての出品
+Dans ma collection|In my collection|コレクション済み
+Dans ma collection × {}|In my collection × {0}|コレクション済み × {0}
+Je l’ai|I have it|持っている
+Favori|Favourite|お気に入り
+stable|unchanged|変動なし
+depuis la veille|since the previous day|前日比
+depuis le {}|since {0}|{0}以降
+Jour par jour|Day by day|日ごとの推移
+Voir {} jours de plus|Show {0} more days|さらに{0}日分を表示
+Pas de prix sur cette période.|No price for this period.|この期間の価格はありません。
+Par rapport à hier|Compared with yesterday|前日比
+Sur la période|Over the period|期間中
+Par rapport à hier :|Compared with yesterday:|前日比：
+Sur la période :|Over the period:|期間中：
+Touchez la courbe pour voir un jour précis|Tap the chart to see a given day|グラフをタップすると日ごとの価格を表示
+Min {} €, max {} €|Min {0} €, max {1} €|最安 {0} €、最高 {1} €
+Payez au maximum|Pay at most|上限価格
+Hors port, pour gagner {} € en revendant au prix tendance.|Excluding shipping, to make {0} € reselling at trend price.|送料別。相場で転売して{0} €の利益を出す場合。
+Au prix actuel, impossible de gagner {} € sur cette carte.|At the current price, you cannot make {0} € on this card.|現在の価格では{0} €の利益は出せません。
+Pour gagner au moins {} %, payez au plus|To earn at least {0} %, pay at most|{0} %以上の利益には、上限
+, hors port.|, excluding shipping.|（送料別）
+Pas intéressant|Not worth it|おすすめしません
+Marge faible|Low margin|利益が少ない
+Bonne affaire possible|Possible good deal|お買い得の可能性
+Prix très bas : risque de contrefaçon ou de mauvais état.|Very low price: risk of counterfeit or poor condition.|非常に安価：偽物や状態不良の恐れがあります。
+Vous payez {} €, la revente vous laisserait environ {} €.|You pay {0} €, reselling would leave you about {1} €.|支払額 {0} €、転売の手取りは約{1} €。
+Comparer une annonce|Compare a listing|出品を比較
+Bénéfice voulu (€)|Target profit (€)|目標利益（€）
+Prix vu (€)|Price seen (€)|見つけた価格（€）
+Port à payer (€)|Shipping to pay (€)|送料（€）
+Mes prix observés|Prices I noted|記録した価格
+Moyenne de {} vente ({} jours)|Average of {0} sale ({1} days)|{0}件の平均（{1}日間）
+Moyenne de {} ventes ({} jours)|Average of {0} sales ({1} days)|{0}件の平均（{1}日間）
+Cardmarket : {} € ({} % par rapport à votre moyenne)|Cardmarket: {0} € ({1} % vs your average)|Cardmarket：{0} €（平均比 {1} %）
+Écart de plus de {} % avec vos ventes : vérifiez avant d’acheter ou de vendre.|More than {0} % gap with your sales: check before buying or selling.|記録と{0} %以上の差があります。売買前に確認してください。
+Notez les ventes conclues que vous voyez : même carte, même langue, même état, non gradée.|Note completed sales you see: same card, language, condition, ungraded.|確認した取引を記録：同じカード・言語・状態・未鑑定。
+Supprimer|Delete|削除
+Prix vendu (€)|Sold price (€)|落札価格（€）
+Date de la vente|Sale date|販売日
+Noter cette vente|Record this sale|この取引を記録
+Envoyer mes alertes (propriétaire)|Send my alerts (owner)|アラートを送信（所有者）
+Copier mes alertes ({})|Copy my alerts ({0})|アラートをコピー（{0}）
+Pour la notification de {}h, collez-les sur GitHub dans un secret nommé ALERTES. Refaites-le après chaque changement.|For the {0}:00 notification, paste them on GitHub into a secret named ALERTES. Redo it after each change.|{0}時の通知を受けるには、GitHubの「ALERTES」シークレットに貼り付けてください。変更のたびに更新が必要です。
+Ouvrir les secrets GitHub|Open GitHub secrets|GitHubのシークレットを開く
+Mes alertes|My alerts|アラート
+Prix cible|Target price|目標価格
+Alertes de prix|Price alerts|価格アラート
+Soyez prévenu quand une carte atteint votre prix.|Be notified when a card reaches your price.|カードが目標価格に達すると通知します。
+Prix atteint : {} €.|Price reached: {0} €.|目標価格に到達：{0} €。
+En attente : prix actuel {} €.|Waiting: current price {0} €.|待機中：現在価格 {0} €。
+Prix actuel : {} €. Touchez un prix à suivre.|Current price: {0} €. Tap a price to watch.|現在価格：{0} €。追跡する価格をタップ。
+Pour acheter, s’il descend à :|To buy, if it falls to:|購入：次の価格まで下がったら
+Pour vendre, s’il monte à :|To sell, if it rises to:|売却：次の価格まで上がったら
+Ou un autre prix (€)|Or another price (€)|または別の価格（€）
+Suivre ce prix|Watch this price|この価格を追跡
+Retirer le prix cible|Remove target price|目標価格を削除
+Gains et pertes par jour|Daily gains and losses|日ごとの損益
+Dernier jour relevé ({})|Last recorded day ({0})|最新データ（{0}）
+Variation du prix de vos cartes actuelles. Ce n’est pas de l’argent encaissé.|Price change of your current cards. This is not cash received.|現在のカードの価格変動です。実現した利益ではありません。
+{} possédée · payée {} €|{0} owned · paid {1} €|{0}枚所有 · 購入 {1} €
+{} possédées · payée {} €|{0} owned · paid {1} €|{0}枚所有 · 購入 {1} €
+{} possédée · payée ?|{0} owned · paid ?|{0}枚所有 · 購入 ?
+{} possédées · payée ?|{0} owned · paid ?|{0}枚所有 · 購入 ?
+Aucune de vos cartes ne correspond.|None of your cards matches.|一致するカードがありません。
+Tapez le nom ou le numéro de la carte.|Type the card name or number.|カード名か番号を入力してください。
+Ajoutez le numéro pour préciser.|Add the number to narrow down.|番号を追加して絞り込んでください。
+Aucune carte trouvée.|No cards found.|カードが見つかりません。
+J’ai acheté|I bought|購入した
+J’ai vendu|I sold|販売した
+Nom ou numéro de la carte|Card name or number|カード名または番号
+Carte|Card|カード
+Prix de vente|Sale price|販売価格
+Prix payé, tout compris|Price paid, all included|支払総額
+, par carte (€)|, per card (€)|（1枚・€）
+Envoi à ma charge (€)|Shipping I pay (€)|自己負担の送料（€）
+Enregistrer la vente|Save the sale|販売を保存
+Enregistrer l’achat|Save the purchase|購入を保存
+Changer de carte|Change card|カードを変更
+Indiquez un prix et une quantité de {} à {}.|Enter a price and a quantity from {0} to {1}.|価格と数量（{0}〜{1}）を入力してください。
+Indiquez un prix et une quantité.|Enter a price and a quantity.|価格と数量を入力してください。
+Ajoutez une carte pour voir sa valeur ici.|Add a card to see its value here.|カードを追加すると価値が表示されます。
+Valeur actuelle de vos cartes|Current value of your cards|カードの現在価値
+Évolution des prix sur la période (depuis le {})|Price change over the period (since {0})|期間中の価格変動（{0}から）
+{} carte sans prix d’achat : ajoutez-le pour connaître votre gain.|{0} card without purchase price: add it to see your gain.|{0}枚に購入価格がありません。追加すると利益が分かります。
+{} cartes sans prix d’achat : ajoutez-le pour connaître votre gain.|{0} cards without purchase price: add it to see your gain.|{0}枚に購入価格がありません。追加すると利益が分かります。
+Achats|Purchases|購入
+Ventes|Sales|販売
+Déjà encaissé (cartes vendues)|Already cashed in (cards sold)|確定利益（販売済み）
+En cours (cartes gardées, si vendues aujourd’hui)|Pending (cards kept, if sold today)|含み損益（今日売った場合）
+Bénéfice ou perte au total, frais déduits|Total profit or loss, after fees|合計損益（手数料差引後）
+Je l’ai vendue|I sold it|販売した
+Enregistrez d’abord votre prix d’achat pour noter la vente.|Save your purchase price first to record the sale.|販売を記録するには先に購入価格を保存してください。
+Prix de vente, par carte (€)|Sale price, per card (€)|販売価格（1枚・€）
+Quantité vendue|Quantity sold|販売数
+Noter la vente|Record the sale|販売を記録
+Bénéfice réalisé, frais déduits|Realised profit, after fees|確定利益（手数料差引後）
+Annuler cette vente|Undo this sale|この販売を取り消す
+Précédente|Previous|前へ
+Suivante|Next|次へ
+Collection|Collection|コレクション
+Prix|Price|価格
+Favoris|Favourites|お気に入り
+Non gradée|Ungraded|未鑑定
+Gradée|Graded|鑑定済み
+Cette carte est dans vos favoris. Elle apparaît en haut de l’accueil.|This card is in your favourites. It appears at the top of the home screen.|お気に入りに登録済みです。ホーム上部に表示されます。
+Cette carte n’est pas dans vos favoris.|This card is not in your favourites.|このカードはお気に入りにありません。
+Retirer de mes favoris|Remove from favourites|お気に入りから削除
+Ajouter à mes favoris|Add to favourites|お気に入りに追加
+Courbe en cours de chargement ou indisponible.|Chart loading or unavailable.|グラフは読み込み中か利用できません。
+Holo / reverse|Holo / reverse|ホロ / リバース
+Normale|Normal|通常
+Aucune pour le moment.|None for now.|現在ありません。
+Tous les prix|All prices|すべての価格
+{} à {} €|{0} to {1} €|{0}〜{1} €
+{} € et +|{0} € and up|{0} €以上
+Cartes ou produits scellés|Cards or sealed products|カードか未開封商品
+Cartes|Cards|カード
+Produits scellés|Sealed products|未開封商品
+Filtrer par prix|Filter by price|価格で絞り込み
+Plus fortes hausses|Biggest rises|値上がりランキング
+Plus fortes baisses|Biggest drops|値下がりランキング
+Aucune sur {} jours.|None over {0} days.|{0}日間はありません。
+Hausses sur {} jours|Rises over {0} days|{0}日間の値上がり
+Baisses sur {} jours|Drops over {0} days|{0}日間の値下がり
+Prix Cardmarket, toutes langues confondues.|Cardmarket prices, all languages combined.|Cardmarket価格（全言語）。
+Récentes|Recent|新しい
+Anciennes|Older|古い
+Prix cible atteint|Target price reached|目標価格に到達
+Hausse continue|Steady rise|連続上昇
+Aucune carte aujourd’hui.|No cards today.|本日はありません。
+En hausse sur {} mois et {} jours. Ce n’est pas une garantie : elles peuvent rebaisser.|Rising over {0} month and {1} days. Not a guarantee: they can fall again.|{0}ヶ月と{1}日間で上昇中。保証ではなく、下がることもあります。
+Hausse continue · Diamant|Steady rise · Diamond|連続上昇 · ダイヤ
+Favoris en baisse de {} %|Favourites down {0} %|{0} %値下がりしたお気に入り
+Opportunités ({})|Opportunities ({0})|お買い得（{0}）
+Opportunités|Opportunities|お買い得
+Mes favoris|My favourites|お気に入り
+Sur {} mois|Over {0} month|{0}ヶ月
+{} derniers jours|Last {0} days|直近{0}日
+Catégories|Categories|カテゴリー
+Chercher une catégorie|Search a category|カテゴリーを検索
+Aucune catégorie trouvée.|No category found.|カテゴリーが見つかりません。
+Extensions|Sets|拡張パック
+Chercher une extension|Search a set|拡張パックを検索
+Aucune extension trouvée.|No set found.|拡張パックが見つかりません。
+{} suivie|{0} tracked|{0}件
+{} suivies|{0} tracked|{0}件
+Résultats|Results|検索結果
+Hausse|Rise|値上がり
+Moins chères|Cheapest|安い順
+Plus chères|Most expensive|高い順
+Par numéro|By number|番号順
+Hausses au-dessus de vos seuils, confirmées par la moyenne {} jours et non fragiles. Ce n’est pas une garantie de gain.|Rises above your thresholds, confirmed by the {0}-day average and not fragile. No guarantee of profit.|基準を超え、{0}日平均で確認された安定した値上がり。利益の保証ではありません。
+{} cartes affichées sur {}. Précisez la recherche.|{0} cards shown out of {1}. Refine your search.|{1}枚中{0}枚を表示。検索を絞ってください。
+Retour|Back|戻る
+Chargement de toutes les cartes…|Loading all cards…|全カードを読み込み中…
+Liste complète non chargée. Vérifiez la connexion et réessayez.|Full list not loaded. Check your connection and try again.|全リストを読み込めませんでした。接続を確認してください。
+Sauvegarde partagée. Vérifiez qu’elle est bien dans Fichiers.|Backup shared. Check it is in Files.|バックアップを共有しました。「ファイル」で確認してください。
+Fichier téléchargé.|File downloaded.|ファイルをダウンロードしました。
+Impossible ici : utilisez « Copier ma sauvegarde ».|Not possible here: use “Copy my backup”.|ここではできません。「バックアップをコピー」を使ってください。
+Ce fichier n’est pas une sauvegarde CardRise.|This file is not a CardRise backup.|CardRiseのバックアップではありません。
+{} carte restaurée.|{0} card restored.|{0}枚を復元しました。
+{} cartes restaurées.|{0} cards restored.|{0}枚を復元しました。
+Sauvegarde non reconnue : collez le texte en entier.|Backup not recognised: paste the whole text.|認識できません。全文を貼り付けてください。
+Écrivez le prix et la date de la vente.|Enter the sale price and date.|販売価格と日付を入力してください。
+Écrivez d’abord un prix, ou touchez un des boutons.|Enter a price first, or tap a button.|価格を入力するか、ボタンをタップしてください。
+Copie automatique impossible : copiez le texte ci-dessus.|Automatic copy failed: copy the text above.|自動コピーできません。上のテキストをコピーしてください。
+Copiées.|Copied.|コピーしました。
+Indiquez un prix de vente et une quantité de {} à {}.|Enter a sale price and a quantity from {0} to {1}.|販売価格と数量（{0}〜{1}）を入力してください。
+Indiquez la valeur actuelle de la carte gradée.|Enter the current value of the graded card.|鑑定済みカードの現在価値を入力してください。
+japonaises|Japanese|日本語版
+françaises|French|フランス語版
+Langue|Language|言語
+Kits du dresseur|Trainer kits|トレーナーキット
+Diamant & Perle|Diamond & Pearl|ダイヤモンド&パール
+Platine|Platinum|プラチナ
+L’appel des Légendes|Call of Legends|コール・オブ・レジェンド
+L'appel des Légendes|Call of Legends|コール・オブ・レジェンド
+Noir & Blanc|Black & White|ブラック&ホワイト
+Soleil et Lune|Sun & Moon|サン&ムーン
+Épée et Bouclier|Sword & Shield|ソード&シールド
+Écarlate et Violet|Scarlet & Violet|スカーレット&バイオレット
+Méga-Évolution|Mega Evolution|メガシンカ
+Collection McDonald's|McDonald's Collection|マクドナルド
+Coffrets dresseur d’élite|Elite Trainer Boxes|エリートトレーナーボックス
+Displays|Booster boxes|BOX
+Blisters|Blisters|ブリスター
+Boosters|Boosters|パック
+Pokébox|Tins|缶ケース
+Decks|Decks|デッキ
+Coffrets|Boxes|ボックスセット
+Autres produits|Other products|その他の商品
+Autres|Others|その他
+`;
+const DICO=new Map(TEXTES.trim().split('\n').map(l=>{const [f,en,ja]=l.split('|');return [f,LANGUE==='ja'?ja:en]}));
+const NOMBRE=/\d{4}\/\d{1,2}\/\d{1,2}|\d{4}-\d\d-\d\d|\d\d\/\d\d(?:\/\d{4})?|[+\-−]?\d+(?:[.,]\d+)?/g;
+// Texte traduit, ou null s’il n’est pas dans la liste
+function chercherTexte(s){
+  if(DICO.has(s)) return DICO.get(s);
+  const n=[], cle=s.replace(NOMBRE,x=>(n.push(x),'{}'));
+  const t=DICO.get(cle);
+  return t==null?null:t.replace(/\{(\d)\}/g,(_,i)=>n[i]);
+}
+function tr(s){
+  if(LANGUE==='fr') return s;
+  const net=s.replace(/\s+/g,' ').trim();
+  if(!net) return s;
+  let r=chercherTexte(net);
+  if(r==null){
+    // symboles autour du texte (emoji, flèche, coche), puis parties séparées par « · » et messages avec un nom
+    const m=net.match(/^([^\p{L}\d({,·]*)(.*?)(\s*[›✔︎]*)$/u);
+    if(m&&(m[1]||m[3])&&m[2]){const t=chercherTexte(m[2]);if(t!=null) r=m[1]+t+m[3]}
+  }
+  if(r==null){
+    const v=net.match(/^✓ (Vente notée|Achat noté) : (.*)$/);
+    if(v) r='✓ '+(v[1]==='Vente notée'?{en:'Sale recorded: ',ja:'販売を記録：'}:{en:'Purchase recorded: ',ja:'購入を記録：'})[LANGUE]+v[2];
+  }
+  if(r==null){
+    // explication du prix suivie de la même mise en garde
+    const fin=' Indice, pas une garantie.';
+    if(net.endsWith(fin)){const t=chercherTexte(net.slice(0,-fin.length));if(t!=null) r=t+' '+chercherTexte(fin.trim())}
+    const a=net.match(/^Annonces (japonaises|françaises), (.+?)( ou mieux)?, vendeurs français$/);
+    if(a) r=LANGUE==='en'?`${a[1]==='japonaises'?'Japanese':'French'} listings, ${a[2]}${a[3]?' or better':''}, French sellers`
+      :`${a[1]==='japonaises'?'日本語版':'フランス語版'}の出品（${a[2]}${a[3]?'以上':''}・フランスの出品者）`;
+  }
+  if(r==null&&net.includes(' · ')){
+    const p=net.split(' · '), t=p.map(x=>{const y=tr(x);return y});
+    if(t.some((x,i)=>x!==p[i])) r=t.join(' · ');
+  }
+  return r==null?s:s.match(/^\s*/)[0]+r+s.match(/\s*$/)[0];
+}
+function traduire(n){
+  if(n.nodeType===3){
+    if(n.parentNode?.closest?.('textarea,script,style,#nom')) return;
+    const t=tr(n.nodeValue);if(t!==n.nodeValue) n.nodeValue=t;return;
+  }
+  if(n.nodeType!==1||n.matches('script,style')) return;
+  for(const a of ['placeholder','aria-label']) if(n.hasAttribute(a)){const v=n.getAttribute(a), t=tr(v);if(t!==v) n.setAttribute(a,t)}
+  if(n.id!=='nom') for(const x of n.childNodes) traduire(x);
+}
+if(LANGUE!=='fr'){
+  new MutationObserver(l=>{for(const m of l){if(m.type==='childList') m.addedNodes.forEach(traduire);else traduire(m.target)}})
+    .observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label']});
+  traduire(document.body);
+}
+// Noms des extensions et des cartes dans la langue choisie
+function nommerCarte(c){
+  if(c.o==='s') return;
+  c.nfr=c.nfr??c.nf;
+  const en=c.en||c.n.replace(/ \[.*?\]| \(holo\/reverse\)/g,'');
+  if(LANGUE==='en') c.nf=en;
+  else if(LANGUE==='ja') c.nf=c.nj||en;
+}
+function localiser(d){
+  for(const e of Object.values(d.extensions||{}))
+    e.n=LANGUE==='en'?e.en||e.n:LANGUE==='ja'?e.ja||e.en||e.n:e.n;
+  d.cartes.forEach(nommerCarte);
+  return d;
+}
 let D, vue={lg:'i',set:null,carte:null,tri:'var',note:'10',per:30};
 const $=i=>document.getElementById(i), eur=n=>n.toFixed(2).replace('.',',')+' €';
 const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -223,7 +740,7 @@ function photo(c){
   let u=c.img||'', secours='';
   if(u && !u.startsWith('http')){
     u='https://assets.tcgdex.net/'+u;
-    if(c.o==='i'){secours=u+'/high.webp';u=u.replace('/en/','/fr/')}
+    if(c.o==='i'&&LANGUE==='fr'){secours=u+'/high.webp';u=u.replace('/en/','/fr/')}
     u+='/high.webp';
   }
   const tag=u?`<img loading="lazy" alt="" src="${esc(u)}" data-s="${esc(secours)}" onerror="if(this.dataset.s){this.src=this.dataset.s;this.dataset.s=''}else this.remove()">`:'';
@@ -270,7 +787,7 @@ function choixGrade(c){
   const soc=['PSA','PCA','CCC','CGC','BGS','Autre'].map(x=>`<option${g?.soc===x?' selected':''}>${x}</option>`).join('');
   const url=q=>'https://www.ebay.fr/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent(q);
   return `<label>Gradation<select id="gs">${soc}</select></label><div class="duo"><label>Note<input id="gn" inputmode="decimal" value="${esc(g?.note||'')}"></label><label>Valeur actuelle, par carte (€)<input id="gv" inputmode="decimal" value="${g?.valeur||''}"></label></div><p>Pour une carte gradée, notez sa valeur d’après les ventes réelles : elle ne bouge pas toute seule.</p>`
-    +(g?`<p><a href="${url(`pokemon ${titre(c)} ${c.num||''} ${texteGrade(g)}`)}">Voir les ventes eBay en ${esc(texteGrade(g))}</a></p>`:'')+'<p id="gm" class="dn" role="status"></p>';
+    +(g?`<p><a href="${url(`pokemon ${c.nfr||titre(c)} ${c.num||''} ${texteGrade(g)}`)}">Voir les ventes eBay en ${esc(texteGrade(g))}</a></p>`:'')+'<p id="gm" class="dn" role="status"></p>';
 }
 function gain(c){
   if(!premium()) return '';
@@ -422,7 +939,7 @@ function maCollection(){
     // seules les extensions dont on possède au moins une carte, la plus récente en premier
     const groupes={};
     for(const c of l) (groupes[c.x||'?']=groupes[c.x||'?']||[]).push(c);
-    const nom=k=>(k.startsWith('j:')&&D.extensions[k]?.ja)||D.extensions[k]?.n||groupes[k][0].s||'Extension inconnue';
+    const nom=k=>nomJa(k)||D.extensions[k]?.n||groupes[k][0].s||'Extension inconnue';
     const compte=x=>`${x.length} carte${x.length>1?'s':''} · ${eur(x.reduce((t,c)=>t+val(c)*miennes[cle(c)].qte,0))}`;
     if(groupes[collOuverte])
       return `<button class="fav" data-coll="">‹ Mes collections</button><h2>${esc(nom(collOuverte))}</h2><p>${compte(groupes[collOuverte])}</p>${grille(groupes[collOuverte].sort(prix))}`;
@@ -445,7 +962,7 @@ function bilanGeneral(){
   const tout=[...Object.values(miennes),...ventes], tr=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
   const depuis=Math.min(debutCompte,...Object.values(miennes).map(m=>m.le||Infinity),...ventes.map(v=>Math.min(v.le||Infinity,v.id)));
   const nb=l=>l.reduce((t,x)=>t+x.qte,0), somme=(l,k)=>l.reduce((t,x)=>t+x[k]*x.qte,0);
-  return `<h2>📊 Bilan général</h2><div class="mc"><b>Depuis le ${new Date(depuis).toLocaleDateString('fr-FR')}</b><table>${tr(`Achats (${nb(tout)})`,depense(somme(tout,'achat')))}${tr(`Ventes (${nb(ventes)})`,recette(somme(ventes,'prix')))}${tr('Bénéfice sur les ventes',couleur(ventes.reduce((t,v)=>t+benefice(v),0)))}${tr('Cartes encore gardées',nb(Object.values(miennes)))}</table></div>`;
+  return `<h2>📊 Bilan général</h2><div class="mc"><b>Depuis le ${new Date(depuis).toLocaleDateString(LOCALE)}</b><table>${tr(`Achats (${nb(tout)})`,depense(somme(tout,'achat')))}${tr(`Ventes (${nb(ventes)})`,recette(somme(ventes,'prix')))}${tr('Bénéfice sur les ventes',couleur(ventes.reduce((t,v)=>t+benefice(v),0)))}${tr('Cartes encore gardées',nb(Object.values(miennes)))}</table></div>`;
 }
 const sousOnglets=()=>`<nav>${[['hist','Historique'],['bilan','Bénéfices et bilan']].map(([v,n])=>`<button data-vue-recent="${v}" class="${v===vueRecent?'on':''}">${n}</button>`).join('')}</nav>`;
 const couleur=x=>`<span class="${x<0?'dn':'up'}">${signe(x)}</span>`;
@@ -455,7 +972,7 @@ function graphiqueGains(mois){
   const l=[5,4,3,2,1,0].map(i=>({k:fin-i,g:mois[fin-i]?mois[fin-i].gain:0}));
   const max=Math.max(1,...l.map(x=>Math.abs(x.g))), neg=l.some(x=>x.g<0), h=neg?70:120, zero=h+20, haut=zero+(neg?h+20:0)+22;
   const barres=l.map((x,i)=>{const t=Math.abs(x.g)/max*h, X=i*60+12, y=x.g<0?zero:zero-t;
-    return `<g class="${x.g<0?'dn':'up'}"><rect x="${X}" y="${y}" width="36" height="${x.g?Math.max(t,2):0}" rx="5" fill="currentColor"/>${x.g?`<text x="${X+18}" y="${x.g<0?zero+t+14:y-5}" text-anchor="middle" font-size="12" fill="currentColor">${x.g>0?'+':'−'}${Math.round(Math.abs(x.g))} €</text>`:''}</g><text x="${X+18}" y="${haut-6}" text-anchor="middle" font-size="12" class="axe">${new Date(Math.floor(x.k/12),x.k%12,1).toLocaleDateString('fr-FR',{month:'short'})}</text>`}).join('');
+    return `<g class="${x.g<0?'dn':'up'}"><rect x="${X}" y="${y}" width="36" height="${x.g?Math.max(t,2):0}" rx="5" fill="currentColor"/>${x.g?`<text x="${X+18}" y="${x.g<0?zero+t+14:y-5}" text-anchor="middle" font-size="12" fill="currentColor">${x.g>0?'+':'−'}${Math.round(Math.abs(x.g))} €</text>`:''}</g><text x="${X+18}" y="${haut-6}" text-anchor="middle" font-size="12" class="axe">${new Date(Math.floor(x.k/12),x.k%12,1).toLocaleDateString(LOCALE,{month:'short'})}</text>`}).join('');
   return `<h2>📈 Mes bénéfices par mois</h2><div class="mc"><svg viewBox="0 0 360 ${haut}" class="gains" role="img" aria-label="Bénéfices des six derniers mois"><line x1="0" x2="360" y1="${zero}" y2="${zero}" stroke="currentColor" opacity=".25"/>${barres}</svg></div>`;
 }
 function bilanGlobal(){
@@ -470,7 +987,7 @@ function bilanGlobal(){
   ligne(Date.now());
   for(const m of [...Object.values(miennes),...ventes]) if(m.le){const x=ligne(m.le);x.achats+=m.achat*m.qte;x.nbA+=m.qte}
   for(const v of ventes){const x=ligne(v.id);x.ventes+=v.prix*v.qte;x.gain+=benefice(v);x.nbV+=v.qte}
-  const nomMois=k=>new Date(Math.floor(k/12),k%12,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  const nomMois=k=>new Date(Math.floor(k/12),k%12,1).toLocaleDateString(LOCALE,{month:'long',year:'numeric'});
   const tr=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
   return `<div class="total">${totalComptes(x)}</div>`+tableComptes(x)
     +(l.length>payees.length?`<p>${l.length-payees.length} carte(s) sans prix d’achat, non comptée(s).</p>`:'')
@@ -484,7 +1001,7 @@ function bilanGlobal(){
 function recents(){
   if(!premium()) return offre();
   if(vueRecent==='bilan') return sousOnglets()+bilanGlobal();
-  const jour=t=>new Date(t).toLocaleDateString('fr-FR');
+  const jour=t=>new Date(t).toLocaleDateString(LOCALE);
   const achats=Object.values(miennes).sort((a,b)=>(b.le||0)-(a.le||0)).slice(0,20)
     .map(m=>`<div class="mc"><b>${esc(m.nom)}${m.grade?' · '+esc(texteGrade(m.grade)):''}</b><p>${m.le?'Ajoutée le '+jour(m.le):'Date non enregistrée'} · ${m.qte} × ${m.achat?depense(m.achat):'prix non saisi'}</p></div>`).join('');
   const vendues=[...ventes].sort((a,b)=>b.id-a.id).slice(0,20)
@@ -505,14 +1022,15 @@ function reglages(){
   if(ongletReg==='coll') return onglets+maCollection();
   if(ongletReg==='recent') return onglets+recents();
   const choix=(attr,l,actif)=>`<div class="duo">${l.map(([v,n])=>`<button class="fav${v===actif?' on':''}" ${attr}="${v}">${n}</button>`).join('')}</div>`;
-  return onglets+'<h2>👤 Mon compte</h2>'
+  return onglets+'<h2>🌐 Langue</h2><div class="duo trio">'+[['fr','🇫🇷 Français'],['en','🇬🇧 English'],['ja','🇯🇵 日本語']].map(([v,n])=>`<button class="fav${v===LANGUE?' on':''}" data-langue="${v}">${n}</button>`).join('')+'</div>'
+    +'<h2>👤 Mon compte</h2>'
     +`<div class="couronnee">${plus()?couronneP:premium()?couronne:''}<div class="av grand">${tete()}</div></div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
     +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Ce profil reste sur cet iPhone : il n’y a pas de compte en ligne ni de mot de passe.</p>`
     +'<h2>✨ Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
     +(premium()?'<h2>📈 Alerte sur mes cartes</h2><p>Prévenir quand une carte possédée dépasse son prix d’achat de :</p>'+choix('data-seuil',[['0','Non'],['10','+10 %'],['20','+20 %'],['30','+30 %'],['50','+50 %']],String(seuil))+'<p>Cartes non gradées avec un prix d’achat, avant frais. Après chaque changement de vos cartes, recopiez vos alertes avec le bouton ci-dessous.</p>'+boutonAlertes():'')
     +notifications()
     +`<details class="repli"><summary>💶 Frais de revente</summary><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label></details>`
-    +`<h2>💾 Sauvegarde</h2><button class="fav" id="fichier">Enregistrer dans Fichiers (iCloud)</button><label class="fav photo">Restaurer depuis un fichier<input id="depuis" type="file" accept=".txt,text/plain" hidden></label><p><small>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString('fr-FR'):'Aucune copie faite pour le moment'}.</small></p><div id="manuel" hidden><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button></div><p id="msg" role="status">${avis}</p>`
+    +`<h2>💾 Sauvegarde</h2><button class="fav" id="fichier">Enregistrer dans Fichiers (iCloud)</button><label class="fav photo">Restaurer depuis un fichier<input id="depuis" type="file" accept=".txt,text/plain" hidden></label><p><small>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString(LOCALE):'Aucune copie faite pour le moment'}.</small></p><div id="manuel" hidden><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button></div><p id="msg" role="status">${avis}</p>`
     +`<h2>ℹ️ L’application</h2><p>CardRise · version ${esc(VERSION.slice(0,6))}<br>Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}<br>Prix : Cardmarket, tendance toutes langues et tous états.<br>Application non officielle, sans lien avec Nintendo ni The Pokémon Company.</p>`;
 }
 let avis='';
@@ -632,7 +1150,7 @@ function ebay(c){
   const notes=['10','9.5','9','8'].map(n=>`<option${n===vue.note?' selected':''}>${n}</option>`).join('');
   const societes=['PSA','PCA','CCC','CGC'].filter(s=>!(s==='PSA'&&vue.note==='9.5'));
   const sites=`<a href="https://www.vinted.fr/catalog?search_text=${encodeURIComponent(base)}">Chercher sur Vinted</a><a href="${url(base)}">En vente sur eBay</a>`;
-  const ventes=`<h2>Ventes conclues en France</h2><a href="${url(base)}${vendues}" target="_blank" rel="noopener">Vendues sur eBay</a><a href="https://maptcg.com/prix" target="_blank" rel="noopener">Cote MapTCG (ventes eBay France)</a><a href="https://www.upcards.fr/cartes" target="_blank" rel="noopener">Cote Upcards (ventes eBay France)</a><p>Sur MapTCG et Upcards, tapez le nom et le numéro : <b>${esc([c.nf||c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim(),c.num].filter(Boolean).join(' '))}</b></p>`;
+  const ventes=`<h2>Ventes conclues en France</h2><a href="${url(base)}${vendues}" target="_blank" rel="noopener">Vendues sur eBay</a><a href="https://maptcg.com/prix" target="_blank" rel="noopener">Cote MapTCG (ventes eBay France)</a><a href="https://www.upcards.fr/cartes" target="_blank" rel="noopener">Cote Upcards (ventes eBay France)</a><p>Sur MapTCG et Upcards, tapez le nom et le numéro : <b>${esc([c.nfr||c.nf||c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim(),c.num].filter(Boolean).join(' '))}</b></p>`;
   // Les cartes gradées d’abord, puis les annonces Cardmarket et les autres sites
   return `<h2>Cartes gradées</h2><select id="note" aria-label="Note">${notes}</select><table>`
     +societes.map(s=>{const u=url(base+' '+s+' '+vue.note);return `<tr><td>${s} ${vue.note}</td><td><a href="${u}${vendues}">Vendues</a></td><td><a href="${u}">En vente</a></td></tr>`}).join('')
@@ -652,7 +1170,7 @@ function uneFois(l){
 // Courbe de la période choisie, avec son évolution, son minimum et son maximum
 // Prix jour par jour : les jours sans relevé sont sautés
 const releves=h=>h.map((p,i)=>p==null?null:{i,p,j:D.jours[i]}).filter(Boolean);
-const jourCourt=j=>new Date(j+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+const jourCourt=j=>new Date(j+'T12:00').toLocaleDateString(LOCALE,{weekday:'short',day:'numeric',month:'short'});
 function ecart(a,b){
   if(!b) return '<span class="mu">–</span>';
   const d=Math.round((a.p-b.p)*100)/100;
@@ -921,7 +1439,8 @@ function logoExt(u,k){
 }
 // Partie japonaise : noms des extensions et des séries en japonais
 const SERIES_JA={'Noir & Blanc':'ブラック&ホワイト','Soleil et Lune':'サン&ムーン','Écarlate et Violet':'スカーレット&バイオレット'};
-const nomExt=c=>(c.o==='j'&&D.extensions[c.x]?.ja)||c.s;
+const nomJa=k=>LANGUE==='fr'&&k.startsWith('j:')&&D.extensions[k]?.ja;
+const nomExt=c=>nomJa(c.x||'')||D.extensions[c.x]?.n||c.s;
 // Extensions rangées par série, la plus récente en premier
 function groupes(ext,nb){
   const g=new Map();
@@ -929,13 +1448,13 @@ function groupes(ext,nb){
     const e=D.extensions[k], mcdo=/mc ?donald|mcdo/i.test(e.n+' '+(e.g||''));
     // Côté français, les collections McDonald’s ne sont pas listées
     if(mcdo&&k.startsWith('i:')) continue;
-    const nom=mcdo?'McDonald’s':(k.startsWith('j:')&&SERIES_JA[e.g])||e.g||'Autres';
+    const nom=mcdo?'McDonald’s':(LANGUE!=='en'&&k.startsWith('j:')&&SERIES_JA[e.g])||e.g||'Autres';
     g.set(nom,[...(g.get(nom)||[]),k]);
   }
   // Collections à part tout en bas, les decks et coffrets en dernier
   const mc=([nom])=>({'McDonald’s':1,'Promos':2,'Decks, boxes and kits':3})[nom]||0;
   return [...g].sort((a,b)=>mc(a)-mc(b)).map(([nom,l])=>`<h3>${esc(nom)}</h3><div class="grille">`
-    +l.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}" data-n="${esc(simple(e.n+' '+(e.ja||'')+' '+nom+' '+k.slice(2)))}">${logoExt(e.logo,k)}${esc((k.startsWith('j:')&&e.ja)||e.n)}<p>${nb[k]||0} suivie${nb[k]>1?'s':''}</p></div>`}).join('')+'</div>').join('');
+    +l.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}" data-n="${esc(simple(e.n+' '+(e.ja||'')+' '+nom+' '+k.slice(2)))}">${logoExt(e.logo,k)}${esc(nomJa(k)||e.n)}<p>${nb[k]||0} suivie${nb[k]>1?'s':''}</p></div>`}).join('')+'</div>').join('');
 }
 // Sans pourcentage fiable : classée après les autres
 const hausse=c=>c.ok?c.c:-1e9;
@@ -944,7 +1463,7 @@ function liste(){
   let l=D.cartes.filter(c=>(q?c.o===vue.lg||!c.o:vue.set==='!'?c.o===vue.lg&&opportunite(c):vue.set==='?'?!c.x:c.x===vue.set)&&(!q||correspond(c,mots)))
     .sort((a,b)=>vue.tri==='haut'?b.p-a.p:vue.tri==='bas'?a.p-b.p:vue.tri==='num'?String(a.num||'').localeCompare(String(b.num||''),'fr',{numeric:true})||holo(a)-holo(b):hausse(b)-hausse(a)||b.p-a.p);
   l=uneFois(l.filter(c=>dansTranche(c)&&(q||vue.set!=='!'||dansAge(c))));
-  const entete=q?'Résultats':vue.set==='!'?'🎯 Opportunités':vue.set==='?'?'Extension inconnue':(vue.set.startsWith('j:')&&D.extensions[vue.set].ja)||D.extensions[vue.set].n;
+  const entete=q?'Résultats':vue.set==='!'?'🎯 Opportunités':vue.set==='?'?'Extension inconnue':nomJa(vue.set)||D.extensions[vue.set].n;
   const options=[['var','📈 Hausse'],['bas','Moins chères'],['haut','Plus chères'],['num','Par numéro']]
     .map(([v,n])=>`<button data-tri="${v}" class="${v===vue.tri?'on':''}">${n}</button>`).join('');
   const cases=x=>`<div class="grille">${x.map(tuile).join('')}</div>`;
@@ -1095,8 +1614,10 @@ function chargerTout(){
   if(tout||!D) return;
   etat='Chargement de toutes les cartes…';
   tout=fetch('tous.json',{cache:'no-store'}).then(r=>r.json()).then(l=>{
-    for(const [id,holo,p,nf,x,num,img,o,s] of l)
-      D.cartes.push({id,n:nf+(holo?' (holo/reverse)':''),nf,p,x,num,img,o,s,r:o==='i'?nf+' '+num:'',h:[],c:0,ok:false,hors:true});
+    for(const [id,holo,p,nf,x,num,img,o,s,en,nj] of l){
+      D.cartes.push({id,n:nf+(holo?' (holo/reverse)':''),nf,p,x,num,img,o,s,r:o==='i'?nf+' '+num:'',h:[],c:0,ok:false,hors:true,en,nj});
+      nommerCarte(D.cartes.at(-1));
+    }
     etat='';voir();
   }).catch(()=>{tout=null;etat='Liste complète non chargée. Vérifiez la connexion et réessayez.';voir()});
 }
@@ -1120,6 +1641,8 @@ $('vue').ontouchend=e=>{
   if(Math.abs(d)>60) glisser(d<0?1:-1);
 };
 $('vue').onclick=e=>{
+  const lang=e.target.closest('[data-langue]');
+  if(lang){try{localStorage.setItem('langue',lang.dataset.langue)}catch(x){}location.reload();return}
   if(e.target.closest('#retour')){
     e.preventDefault();
     if(vue.carte!=null){vue.carte=null;voir();scrollTo(0,hauteur)}
@@ -1297,6 +1820,6 @@ function verifierVersion(){
 }
 verifierVersion();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifierVersion()});
-fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=nettoyer(d);D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes).map(k=>k.replace('#g','')),...Object.keys(cibles)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent='';voir()})
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=localiser(nettoyer(d));D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes).map(k=>k.replace('#g','')),...Object.keys(cibles)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent='';voir()})
   .catch(()=>$('info').textContent='Données indisponibles pour le moment. Réessayez dans quelques minutes.');
 </script></html>

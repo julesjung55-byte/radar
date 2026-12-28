@@ -1,5 +1,5 @@
 import hashlib
-import datetime as dt, gzip, json, os, pathlib, re, time, unicodedata, urllib.error, urllib.parse, urllib.request
+import csv, datetime as dt, gzip, io, json, os, pathlib, re, time, unicodedata, urllib.error, urllib.parse, urllib.request
 from zoneinfo import ZoneInfo
 
 BASE = "https://downloads.s3.cardmarket.com/productCatalog/"
@@ -211,7 +211,7 @@ try:
             nom_set = francais[ident].get("name") or nom_set
             image_set = francais[ident].get("logo") or image_set
         groupe = series_fr.get(str(l[f("serieId")] or "").lower()) or l[f("serieName")] or ""
-        sets[(langue, ident)] = (nom_set, logo(image_set), date or "", groupe, l[f("official")])
+        sets[(langue, ident)] = (nom_set, logo(image_set), date or "", groupe, l[f("official")], l[f("nameEn")] or l[f("name")] or "")
     for langue, origine in [("en", "i"), ("ja", "j")]:
         t = charger(CATALOGUE + f"cards-{langue}.json")
         f = t["fields"].index
@@ -219,7 +219,7 @@ try:
             cle_set = f'{origine}:{l[f("setId")]}'
             infos = sets.get((langue, l[f("setId")]))
             if infos:
-                extensions[cle_set] = {"n": infos[0], "logo": infos[1], "d": infos[2], "g": infos[3], "t": infos[4]}
+                extensions[cle_set] = {"n": infos[0], "logo": infos[1], "d": infos[2], "g": infos[3], "t": infos[4], "en": infos[5]}
             image = l[f("image")] or ""
             recherche, nom_fr, numero = "", "", l[f("localId")]
             if origine == "i" and l[f("id")] in noms_fr:
@@ -328,6 +328,29 @@ for ident, (nom, rayon) in scelles.items():
         moyennes[cle] = m
 print("Produits scellés :", sum(1 for i in scelles if f"{i}|" in prix))
 
+# Noms japonais des Pokémon (PokeAPI), pour l’application en japonais
+especes = []
+try:
+    demande = urllib.request.Request("https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon_species_names.csv",
+                                     headers={"User-Agent": "radar"})
+    with urllib.request.urlopen(demande, timeout=60) as rep:
+        lignes = list(csv.DictReader(io.TextIOWrapper(rep, encoding="utf-8")))
+    par_langue = {}
+    for l in lignes:
+        par_langue.setdefault(l["pokemon_species_id"], {})[l["local_language_id"]] = l["name"]
+    especes = {d["9"]: d.get("11") or d.get("1") for d in par_langue.values() if d.get("9") and (d.get("11") or d.get("1"))}
+    motif_especes = re.compile(r"(?<!\w)(" + "|".join(re.escape(n) for n in sorted(especes, key=len, reverse=True)) + r")(?!\w)")
+    print("Noms japonais de Pokémon :", len(especes))
+except Exception as ex:
+    print("Noms japonais de Pokémon indisponibles :", repr(ex))
+
+def nom_japonais(anglais):
+    """Nom de la carte avec le Pokémon écrit en japonais ; vide s’il n’y en a pas."""
+    if not especes:
+        return ""
+    ja, n = motif_especes.subn(lambda m: especes[m.group(1)], anglais)
+    return ja if n else ""
+
 cartes, hausses, baisses = [], [], []
 for cle, v in prix.items():
     a = releves[ref].get(cle) or v
@@ -339,7 +362,7 @@ for cle, v in prix.items():
     base = noms.get(int(idp), idp).split(" [")[0]
     s, o, img, x, r, nom_fr, numero = (list(series.get(idp, [])) + [""] * 7)[:7]
     cartes.append({"id": idp, "n": nom, "p": v, "c": round(pct, 1), "s": s, "o": o, "img": img, "x": x, "r": r, "m": moyennes[cle],
-                   "nf": nom_fr or traductions.get(base, base), "num": numero,
+                   "nf": nom_fr or traductions.get(base, base), "num": numero, "nj": nom_japonais(base),
                    "h": [r.get(cle) for r in releves]})
     if anciens and not instable(cartes[-1]["h"][ref:]) and abs(pct) >= seuil(max(a, v) if pct < 0 else max(v, 25)):
         (hausses if pct > 0 else baisses).append(
@@ -425,7 +448,7 @@ for cle, v in prix.items():
         continue
     s, o, img, x, r, nom_fr, numero = (list(series[idp]) + [""] * 7)[:7]
     base = noms.get(int(idp), idp).split(" [")[0]
-    autres.append([idp, 1 if variante else 0, v, nom_fr or traductions.get(base, base), x, numero, img, o, s])
+    autres.append([idp, 1 if variante else 0, v, nom_fr or traductions.get(base, base), x, numero, img, o, s, base, nom_japonais(base)])
     cles_autres.add(x)
     paquets.setdefault(int(idp) % 100, {})[cle] = [r.get(cle) for r in releves]
 (site / "h").mkdir(exist_ok=True)
