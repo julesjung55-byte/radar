@@ -973,6 +973,9 @@ $('vue').addEventListener('change',e=>{
   ecrire('etatmin',+e.target.value);const y=scrollY;voir();scrollTo(0,y);
 });
 $('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
+// Toucher le logo ou le nom ramène à l’accueil
+const allerAccueil=()=>{if(!D)return;avis='';collOuverte=null;ouvert=false;erreurVerrou='';vue.set=null;vue.carte=null;$('q').value='';voir();scrollTo(0,0)};
+for(const e of document.querySelectorAll('header .logo, header h1')){e.style.cursor='pointer';e.onclick=allerAccueil}
 $('reg').onclick=()=>{if(!D)return;avis='';collOuverte=null;ongletReg='regl';ouvert=false;erreurVerrou='';vue.set='%';vue.carte=null;$('q').value='';chargerTout();voir();scrollTo(0,0)};
 $('vue').addEventListener('click',e=>{
   const a=e.target.closest('[data-avatar]'), c=e.target.closest('[data-calme]'), pr=e.target.closest('[data-premium]');
