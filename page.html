@@ -149,6 +149,7 @@ nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #zf{display:flex;gap:6px;align-items:stretch}#zf:empty{display:none}#zf .filtre summary{height:100%;box-sizing:border-box}
 .img .sc img{position:static;display:block;margin:0 auto;width:100%;height:auto;max-height:60px;object-fit:contain;box-shadow:none}
 .mc svg.gains{display:block;width:100%;height:auto}.mc svg .axe{fill:var(--mu)}
+details.repli>summary{font-size:17px;font-weight:700;color:var(--fg);padding:14px 0}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
@@ -381,8 +382,9 @@ async function activerPush(){
 function notifications(){
   const titre='<h2>🔔 Notifications</h2>';
   if(!pushPossible) return titre+'<p>Indisponibles ici. Il faut iOS 16.4 ou plus récent et CardRise ouverte depuis l’écran d’accueil. Si c’est le cas, copiez votre sauvegarde puis réinstallez l’icône.</p>';
-  return titre+`<button class="fav" data-push="">${codePush?'Refaire un code':'Activer les notifications'}</button><p class="dn" role="status">${msgPush}</p>`
+  const corps=`<button class="fav" data-push="">${codePush?'Refaire un code':'Activer les notifications'}</button><p class="dn" role="status">${msgPush}</p>`
     +(codePush?'<details><summary>⚙️ Terminer l’activation (propriétaire)</summary><p>1. Copiez ce code.<br>2. Sur GitHub, créez un secret nommé PUSH et collez-le.<br>Ne le partagez avec personne.</p><button class="fav" data-copier-push="">Copier le code</button><p id="mp" role="status"></p><textarea id="codep" rows="3" readonly aria-label="Code de notification">'+esc(codePush)+'</textarea><p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions/new" target="_blank" rel="noopener">Créer le secret sur GitHub</a></p></details>':'');
+  return codePush?`<details class="repli"${msgPush?' open':''}><summary>🔔 Notifications</summary>${corps}</details>`:titre+corps;
 }
 // Ma collection : les cartes possédées, classées au choix
 let triColl='serie', collOuverte=null;
@@ -507,8 +509,8 @@ function reglages(){
     +'<h2>✨ Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
     +(premium()?'<h2>📈 Alerte sur mes cartes</h2><p>Prévenir quand une carte possédée dépasse son prix d’achat de :</p>'+choix('data-seuil',[['0','Non'],['10','+10 %'],['20','+20 %'],['30','+30 %'],['50','+50 %']],String(seuil))+'<p>Cartes non gradées avec un prix d’achat, avant frais. Après chaque changement de vos cartes, recopiez vos alertes avec le bouton ci-dessous.</p>'+boutonAlertes():'')
     +notifications()
-    +`<h2>💶 Frais de revente</h2><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label><p>5 % correspond à un vendeur particulier sur Cardmarket. Mettez la valeur du site où vous vendez.</p>`
-    +`<h2>💾 Sauvegarde</h2><p>Tout s’enregistre automatiquement sur cet appareil. Pour ne rien perdre si vous supprimez l’icône ou changez de téléphone, gardez une copie dans iCloud.</p><button class="fav" id="fichier">Enregistrer dans Fichiers (iCloud)</button><label class="fav photo">Restaurer depuis un fichier<input id="depuis" type="file" accept=".txt,text/plain" hidden></label><p>Ou à la main : copiez la sauvegarde et collez-la dans Notes. Elle contient vos cartes, ventes, favoris, prix cibles et votre profil, mais pas vos coordonnées.</p><p>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString('fr-FR'):'Aucune copie faite pour le moment'}.</p><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button><p id="msg" role="status">${avis}</p>`
+    +`<details class="repli"><summary>💶 Frais de revente</summary><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label></details>`
+    +`<h2>💾 Sauvegarde</h2><button class="fav" id="fichier">Enregistrer dans Fichiers (iCloud)</button><label class="fav photo">Restaurer depuis un fichier<input id="depuis" type="file" accept=".txt,text/plain" hidden></label><p><small>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString('fr-FR'):'Aucune copie faite pour le moment'}.</small></p><div id="manuel" hidden><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button></div><p id="msg" role="status">${avis}</p>`
     +`<h2>ℹ️ L’application</h2><p>CardRise · version ${esc(VERSION.slice(0,6))}<br>Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}<br>Prix : Cardmarket, tendance toutes langues et tous états.<br>Application non officielle, sans lien avec Nintendo ni The Pokémon Company.</p>`;
 }
 let avis='';
@@ -1029,7 +1031,7 @@ $('vue').addEventListener('click',async e=>{
   try{
     if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});fait('✓ Sauvegarde partagée. Vérifiez qu’elle est bien dans Fichiers.')}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);fait('✓ Fichier téléchargé.')}
-  }catch(x){if(x.name!=='AbortError') $('msg').textContent='Impossible ici : utilisez « Copier ma sauvegarde ».'}
+  }catch(x){if(x.name!=='AbortError'){$('manuel').hidden=false;$('msg').textContent='Impossible ici : utilisez « Copier ma sauvegarde ».'}}
 });
 $('vue').addEventListener('change',async e=>{
   if(e.target.id!=='depuis'||!e.target.files[0]) return;
