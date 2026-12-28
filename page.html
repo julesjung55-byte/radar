@@ -1154,10 +1154,10 @@ function ebay(c){
   const societes=['PSA','PCA','CCC','CGC'].filter(s=>!(s==='PSA'&&vue.note==='9.5'));
   const sites=`<a href="https://www.vinted.fr/catalog?search_text=${encodeURIComponent(base)}">Chercher sur Vinted</a><a href="${url(base)}">En vente sur eBay</a>`;
   const ventes=`<h2>Ventes conclues en France</h2><a href="${url(base)}${vendues}" target="_blank" rel="noopener">Vendues sur eBay</a><a href="https://maptcg.com/prix" target="_blank" rel="noopener">Cote MapTCG (ventes eBay France)</a><a href="https://www.upcards.fr/cartes" target="_blank" rel="noopener">Cote Upcards (ventes eBay France)</a><p>Sur MapTCG et Upcards, tapez le nom et le numéro : <b>${esc([c.nfr||c.nf||c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim(),c.num].filter(Boolean).join(' '))}</b></p>`;
-  // L’état minimum et les annonces Cardmarket d’abord, puis eBay et les autres sites
-  return liens(c)+`<h2>Cartes gradées</h2><select id="note" aria-label="Note">${notes}</select><table>`
+  // Les cartes gradées d’abord, puis les annonces Cardmarket, puis les ventes et les autres sites
+  return `<h2>Cartes gradées</h2><select id="note" aria-label="Note">${notes}</select><table>`
     +societes.map(s=>{const u=url(base+' '+s+' '+vue.note);return `<tr><td>${s} ${vue.note}</td><td><a href="${u}${vendues}">Vendues</a></td><td><a href="${u}">En vente</a></td></tr>`}).join('')
-    +'</table><p>Recherches eBay limitées aux cartes situées en France : vérifiez la société et la note sur la photo.</p>'+ventes+sites;
+    +'</table><p>Recherches eBay limitées aux cartes situées en France : vérifiez la société et la note sur la photo.</p>'+liens(c)+ventes+sites;
 }
 const holo=c=>c.n.includes('(holo/reverse)');
 // Petite case d’une carte dans les listes
