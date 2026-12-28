@@ -229,9 +229,13 @@ h2 .i-hausse{color:var(--up)}h2 .i-baisse{color:var(--dn)}h2 .i-etoile,h2 .i-sac
 .vedette.entre>.fleche{animation:none}
 @media (prefers-reduced-motion:reduce){.vedette{animation:none}}
 .grille{grid-template-columns:repeat(2,minmax(0,1fr))}.grille .e{min-width:0;overflow-wrap:anywhere}
-/* Mode Noël : blanc neige avec des touches de rouge, par-dessus le thème choisi */
-:root:root[data-noel]{color-scheme:light;--bg:#FBF6F5;--su:#FFFFFF;--fg:#33161A;--mu:#72545A;--li:#EBD5D7;--ac:#B8152E;--acc:#8A5A00;--up:#0B5C99;--dn:#B3132A;--on:#FFFFFF;--mix:#B8152E}
-:root[data-noel] .vedette{--su:#FFFFFF;--fg:#4A0710;--mu:#7A3A41;--li:#E8C9CC;--ac:#B3132A;--up:#0B5C99;--dn:#B3132A;color:var(--fg);background:linear-gradient(#fff,#fff) padding-box,repeating-linear-gradient(45deg,#fff 0 9px,#e8233a 9px 18px) border-box;animation:none}
+/* Mode Noël, rouge et blanc : version sombre ou claire selon le réglage « Apparence » */
+:root:root[data-noel]{color-scheme:dark;--bg:#1A0B0E;--su:#2B1317;--fg:#FFF2F2;--mu:#CFAEB2;--li:#4C252B;--ac:#FF6B7A;--acc:#F2C35C;--up:#7FC4FF;--dn:#FFA27F;--on:#1A0B0E;--mix:#FF6B7A}
+:root:root[data-noel][data-theme=clair]{color-scheme:light;--bg:#FBF6F5;--su:#FFFFFF;--fg:#33161A;--mu:#72545A;--li:#EBD5D7;--ac:#B8152E;--acc:#8A5A00;--up:#0B5C99;--dn:#B3132A;--on:#FFFFFF;--mix:#B8152E}
+:root:root[data-noel][data-theme=clair] .vedette{--su:#FFFFFF}
+@media (prefers-color-scheme:light){:root:root[data-noel][data-theme=auto]{color-scheme:light;--bg:#FBF6F5;--su:#FFFFFF;--fg:#33161A;--mu:#72545A;--li:#EBD5D7;--ac:#B8152E;--acc:#8A5A00;--up:#0B5C99;--dn:#B3132A;--on:#FFFFFF;--mix:#B8152E}
+:root:root[data-noel][data-theme=auto] .vedette{--su:#FFFFFF}}
+:root[data-noel] .vedette{background:linear-gradient(var(--su),var(--su)) padding-box,repeating-linear-gradient(45deg,#fff 0 9px,#e8233a 9px 18px) border-box;animation:none}
 :root[data-noel] header{border-bottom:6px solid;border-image:repeating-linear-gradient(45deg,#fff 0 8px,#e8233a 8px 16px) 6;margin-bottom:8px;padding-bottom:4px}
 </style>
 <header><img class="logo" src="icone.png?v=4" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
@@ -1686,14 +1690,14 @@ function habiller(){
   const src=(enNoel()?'icone-noel.png':'icone.png')+'?v=4';
   document.querySelectorAll('.logo,#flot img').forEach(i=>i.setAttribute('src',src));
   document.querySelector('link[rel=apple-touch-icon]').setAttribute('href',src);
-  document.querySelector('meta[name=theme-color]').setAttribute('content',enNoel()?'#FBF6F5':'#101113');
+  document.querySelector('meta[name=theme-color]').setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('#ouvre')) return ouvrirVolet();
   const no=e.target.closest('[data-noel-c]');
   if(no){const oui=no.dataset.noelC==='1';if(oui) document.documentElement.dataset.noel=1;else delete document.documentElement.dataset.noel;try{localStorage.setItem('noel',oui?'1':'0')}catch(x){}habiller();const y=scrollY;voir();scrollTo(0,y);return}
   const t=e.target.closest('[data-theme-c]');
-  if(t){const v=t.dataset.themeC;document.documentElement.dataset.theme=v;try{localStorage.setItem('theme',v)}catch(x){}const y=scrollY;voir();scrollTo(0,y)}
+  if(t){const v=t.dataset.themeC;document.documentElement.dataset.theme=v;try{localStorage.setItem('theme',v)}catch(x){}habiller();const y=scrollY;voir();scrollTo(0,y)}
 });
 // Sans pourcentage fiable : classée après les autres
 const hausse=c=>c.ok?c.c:-1e9;
