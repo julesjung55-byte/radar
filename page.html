@@ -127,6 +127,9 @@ header{gap:10px}header h1{flex:1;min-width:0;font-size:24px}.logo{width:44px;hei
 .avatars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.avatars button{font-size:24px;padding:8px 0;border-radius:14px;background:var(--su);border:1.5px solid transparent}.avatars button.on{border-color:var(--ac)}
 a.lienb.tl{margin:6px 0 0;padding:6px;font-size:12px}
 a.lienb{display:block;box-sizing:border-box;width:100%;text-align:center;text-decoration:none;margin:12px 0 0}
+.accord{display:flex;gap:8px;align-items:flex-start;font-size:13px}.accord input{width:auto;margin-top:3px;flex:none}
+.lienc{display:block;width:100%;background:none;border:0;color:var(--mu);text-decoration:underline;padding:12px;font:inherit;font-size:14px}
+#accueil{position:fixed;inset:0;z-index:100;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top) + 20px) 16px 30px}#accueil>div{max-width:420px;margin:0 auto;text-align:center}#accueil img{width:72px;border-radius:18px}
 label.photo{display:block;box-sizing:border-box;width:100%;text-align:center;margin:10px 0}
 .duo .fav.on{border:1.5px solid var(--ac);color:var(--ac);background:var(--su)}#zf:empty{display:none}
 .calme .img::after{display:none}
@@ -252,6 +255,20 @@ const LOCALE={fr:'fr-FR',en:'en-GB',ja:'ja-JP'}[LANGUE];
 document.documentElement.lang=LANGUE;
 // Chaque ligne : français | anglais | japonais. {} remplace un nombre ou une date.
 const TEXTES=`
+Reliées à votre compte|Linked to your account|アカウント
+et sauvegardées en ligne. Elles ne sont pas dans le fichier de sauvegarde.|and saved online. They are not in the backup file.|に紐づけてオンライン保存されます。バックアップファイルには含まれません。
+Enregistrées à mesure que vous écrivez, sur cet appareil. Créez un compte dans Réglages pour les relier à votre e-mail.|Saved as you type, on this device. Create an account in Settings to link them to your e-mail.|入力と同時にこの端末に保存されます。設定でアカウントを作成するとメールに紐づけられます。
+Compte en ligne|Online account|オンラインアカウント
+Facultatif : retrouvez vos cartes sur tous vos appareils.|Optional: find your cards on all your devices.|任意：すべての端末でカードを確認できます。
+Mot de passe (8 caractères minimum)|Password (at least 8 characters)|パスワード（8文字以上）
+Créer mon compte|Create my account|アカウントを作成
+Se connecter|Sign in|ログイン
+Mot de passe oublié ?|Forgot password?|パスワードを忘れた場合
+Bienvenue sur CardRise|Welcome to CardRise|CardRiseへようこそ
+Créez un compte pour retrouver vos cartes sur tous vos appareils.|Create an account to find your cards on all your devices.|アカウントを作成すると、すべての端末でカードを確認できます。
+Continuer sans compte|Continue without an account|アカウントなしで続ける
+Se déconnecter|Sign out|ログアウト
+Supprimer mon compte|Delete my account|アカウントを削除
 Toutes langues|All languages|全言語
 Ventes terminées en français|Sold listings in French|フランス語版の落札一覧
 Ventes terminées en japonais|Sold listings in Japanese|日本語版の落札一覧
@@ -451,7 +468,7 @@ Pour essayer les deux versions. Rien n’est payant pour le moment.|Try both ver
 Mon compte|My account|アカウント
 Choisir une photo|Choose a photo|写真を選ぶ
 Mon pseudo|My nickname|ニックネーム
-Votre profil reste sur cet iPhone. Pas de compte, pas de mot de passe.|Your profile stays on this iPhone. No account, no password.|プロフィールはこのiPhoneにのみ保存されます。オンラインアカウントやパスワードはありません。
+Avec un compte en ligne (dans Réglages), votre pseudo et votre image sont sauvegardés.|With an online account (in Settings), your nickname and picture are saved.|オンラインアカウントを使うと、ニックネームと画像が保存されます。
 Reflet sur les cartes|Card shine effect|カードの光沢
 Activé|On|オン
 Désactivé|Off|オフ
@@ -1004,8 +1021,8 @@ try{coord=JSON.parse(localStorage.getItem('coordonnees'))||{}}catch(e){}
 const CHAMPS=[['prenom','Prénom','given-name'],['nom','Nom','family-name'],['adresse','Adresse','street-address'],['cp','Code postal','postal-code'],['ville','Ville','address-level2'],['pays','Pays de résidence','country-name'],['email','E-mail','email','email'],['tel','Téléphone','tel','tel']];
 const monCompte=()=>'<h2><i class=i-profil></i> Mon compte</h2>'
     +`<div class="couronnee">${plus()?couronneP:premium()?couronne:''}<div class="av grand">${tete()}</div></div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
-    +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Votre profil reste sur cet iPhone. Pas de compte, pas de mot de passe.</p>`;
-const formulaire=()=>'<h2><i class=i-fiche></i> Mes coordonnées</h2>'+CHAMPS.map(([k,n,a,t])=>`<label>${n}<input data-coord="${k}" type="${t||'text'}" autocomplete="${a}" maxlength="120" value="${esc(coord[k]||'')}"></label>`).join('')+'<p>Enregistrées à mesure que vous écrivez, sur cet appareil seulement. Elles ne sont pas envoyées en ligne et ne sont pas dans la sauvegarde.</p>';
+    +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Avec un compte en ligne (dans Réglages), votre pseudo et votre image sont sauvegardés.</p>`;
+const formulaire=()=>'<h2><i class=i-fiche></i> Mes coordonnées</h2>'+CHAMPS.map(([k,n,a,t])=>`<label>${n}<input data-coord="${k}" type="${t||'text'}" autocomplete="${a}" maxlength="120" value="${esc(coord[k]||'')}"></label>`).join('')+(session?`<p>Reliées à votre compte <b>${esc(session.email)}</b> et sauvegardées en ligne. Elles ne sont pas dans le fichier de sauvegarde.</p>`:'<p>Enregistrées à mesure que vous écrivez, sur cet appareil. Créez un compte dans Réglages pour les relier à votre e-mail.</p>');
 function infos(){
   if(!ouvert) return `<div class="avis"><i class=i-cadenas></i> Informations protégées</div><button class="fav" data-ouvrir="">Déverrouiller</button><p>Face ID ou code de l’iPhone. La première fois, acceptez la clé d’accès « CardRise ».</p><p class="dn" role="status">${erreurVerrou}</p>${erreurVerrou?'<button class="fav" data-ouvrir="neuf">Recréer le verrou</button>':''}`;
   const ligneInfo=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`, table=(titre,l)=>`<h2>${titre}</h2>`+(l.length?`<table>${l.join('')}</table>`:'<p>Rien pour l’instant.</p>');
@@ -1164,7 +1181,7 @@ function reglages(){
   if(ongletReg==='coll') return onglets+maCollection();
   if(ongletReg==='recent') return onglets+recents();
   const choix=(attr,l,actif)=>`<div class="duo">${l.map(([v,n])=>`<button class="fav${v===actif?' on':''}" ${attr}="${v}">${n}</button>`).join('')}</div>`;
-  return onglets+'<h2><i class=i-monde></i> Langue</h2><div class="duo trio">'+[['fr','Français'],['en','English'],['ja','日本語']].map(([v,n])=>`<button class="fav${v===LANGUE?' on':''}" data-langue="${v}">${n}</button>`).join('')+'</div>'
+  return onglets+blocCompte()+'<h2><i class=i-monde></i> Langue</h2><div class="duo trio">'+[['fr','Français'],['en','English'],['ja','日本語']].map(([v,n])=>`<button class="fav${v===LANGUE?' on':''}" data-langue="${v}">${n}</button>`).join('')+'</div>'
     +'<h2>Mode Noël</h2><div class="duo">'+[[1,'Activé'],[0,'Désactivé']].map(([v,n])=>`<button class="fav${v===(enNoel()?1:0)?' on':''}" data-noel-c="${v}">${n}</button>`).join('')+'</div>'
     +'<h2>Apparence</h2><div class="duo trio">'+[['sombre','Sombre'],['clair','Clair'],['auto','Auto']].map(([v,n])=>`<button class="fav${v===(document.documentElement.dataset.theme||'sombre')?' on':''}" data-theme-c="${v}">${n}</button>`).join('')+'</div>'
     +'<h2><i class=i-eclat></i> Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
@@ -1820,7 +1837,7 @@ $('vue').addEventListener('click',e=>{
   if(e.target.closest('[data-push]')) activerPush();
   else if(e.target.closest('[data-copier-push]')){
     const echec=()=>{$('codep').select();$('mp').textContent='Copiez le texte ci-dessous.'};
-    if(navigator.clipboard) navigator.clipboard.writeText(codePush).then(()=>$('mp').textContent='✓ Code copié.',echec); else echec();
+    if(navigator.clipboard) navigator.clipboard.writeText(codePush).then(()=>{const m=$('mp');if(m) m.textContent='✓ Code copié.'},echec); else echec();
   }
 });
 $('vue').addEventListener('click',e=>{
@@ -1978,7 +1995,7 @@ $('vue').onclick=e=>{
   }
   if(e.target.closest('[data-alertes]')){
     const t=texteAlertes(), echec=()=>{$('al').hidden=false;$('al').value=t;$('al').select();$('am').textContent='Copie automatique impossible : copiez le texte ci-dessus.'};
-    if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>$('am').textContent='✔︎ Copiées.',echec); else echec();
+    if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>{const m=$('am');if(m) m.textContent='✔︎ Copiées.'},echec); else echec();
     return;
   }
   const nc=e.target.closest('[data-nocible]');
@@ -2103,6 +2120,154 @@ function verifierVersion(){
 habiller();
 verifierVersion();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifierVersion()});
-fetch('data.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=localiser(nettoyer(d));D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes).map(k=>k.replace('#g','')),...Object.keys(cibles)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent='';voir()})
+// ---------- Compte en ligne (Firebase) : facultatif, e-mail et mot de passe ----------
+// La clé ci-dessous est publique par nature : ce sont les règles de la base qui protègent les comptes.
+const FB={cle:'AIzaSyD8SM3HgFJJOVpRHp4WkvLrlptOoSA2wBg',projet:'cardrise-3df39'};
+const texteCompte=()=>JSON.stringify({...JSON.parse(texteSauvegarde()),coord});
+function reprendreCoord(texte){
+  const c=JSON.parse(texte).coord||{};
+  for(const [k] of CHAMPS) if(typeof c[k]==='string'&&c[k]) coord[k]=c[k].slice(0,120);
+  ecrire('coordonnees',coord);
+}
+const urlAuth=a=>`https://identitytoolkit.googleapis.com/v1/accounts:${a}?key=${FB.cle}`;
+const urlDoc=uid=>`https://firestore.googleapis.com/v1/projects/${FB.projet}/databases/(default)/documents/comptes/${encodeURIComponent(uid)}`;
+let session=null, jeton={v:'',fin:0}, enCours=false, etatSync='';
+try{const s=JSON.parse(localStorage.getItem('session'));if(s&&s.uid&&s.rt) session=s}catch(e){}
+const garderSession=()=>{try{session?localStorage.setItem('session',JSON.stringify(session)):localStorage.removeItem('session')}catch(e){}};
+const ERREURS={EMAIL_EXISTS:'Cette adresse a déjà un compte : touchez « Se connecter ».',INVALID_LOGIN_CREDENTIALS:'Adresse ou mot de passe incorrect.',INVALID_PASSWORD:'Adresse ou mot de passe incorrect.',EMAIL_NOT_FOUND:'Adresse ou mot de passe incorrect.',WEAK_PASSWORD:'Le mot de passe doit avoir au moins 8 caractères.',INVALID_EMAIL:'Adresse e-mail non valide.',TOO_MANY_ATTEMPTS_TRY_LATER:'Trop d’essais. Réessayez plus tard.'};
+const messageErreur=e=>ERREURS[String(e.message).split(' ')[0]]||'Impossible pour le moment. Vérifiez votre connexion.';
+async function appel(url,options){
+  const r=await fetch(url,options), d=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(d.error?.message||'ERREUR');e.statut=r.status;throw e}
+  return d;
+}
+const json=corps=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corps)});
+async function jetonValide(){
+  if(Date.now()<jeton.fin) return jeton.v;
+  let d;
+  try{d=await appel(`https://securetoken.googleapis.com/v1/token?key=${FB.cle}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:session.rt})})}
+  catch(e){if(/TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN/.test(e.message)){session=null;garderSession();rafraichirCompte()}throw e}
+  session.rt=d.refresh_token;garderSession();
+  jeton={v:d.id_token,fin:Date.now()+(d.expires_in-60)*1000};
+  return jeton.v;
+}
+const entete=async()=>({Authorization:'Bearer '+await jetonValide()});
+async function lireCompte(){
+  try{
+    const d=await appel(urlDoc(session.uid),{headers:await entete()});
+    return {texte:d.fields?.donnees?.stringValue||'',maj:+d.fields?.maj?.integerValue||0};
+  }catch(e){if(e.statut===404) return null;throw e}
+}
+async function ecrireCompte(){
+  const texte=texteCompte(), maj=Date.now();
+  await appel(urlDoc(session.uid),{method:'PATCH',headers:{...await entete(),'Content-Type':'application/json'},body:JSON.stringify({fields:{donnees:{stringValue:texte},maj:{integerValue:String(maj)}}})});
+  session.maj=maj;session.empreinte=texte;garderSession();
+}
+function viderAppareil(){
+  miennes={};favoris=[];cibles={};ventes=[];porte=[];observes={};
+  profil.pseudo='';profil.photo='';profil.avatar='👤';coord={};ecrire('coordonnees',coord);
+  garder();ecrire('cibles',cibles);ecrire('ventes',ventes);ecrire('porte',porte);ecrire('observes',observes);ecrire('favoris',favoris);garderProfil();
+}
+// Compare l’appareil et le compte, et garde le plus récent sans rien perdre
+async function synchroniser(){
+  if(!session||enCours||!D) return;
+  enCours=true;
+  try{
+    const distant=await lireCompte(), moi=session;
+    if(!moi||session!==moi) return;
+    const modifie=texteCompte()!==moi.empreinte;
+    // sauvegarde disparue : le compte a été supprimé sur un autre appareil, on ne la recrée pas
+    if(!distant&&moi.maj){session=null;garderSession();rafraichirCompte();return}
+    if(!distant) await ecrireCompte();
+    else if(distant.maj!==moi.maj){
+      let lisible;try{lisible=JSON.parse(distant.texte).radar===1}catch(e){}
+      if(!lisible) throw new Error('SAUVEGARDE_ILLISIBLE'); // on n’efface rien
+      // modifié ailleurs : on le reprend ; si l’appareil a aussi changé, on réunit les deux
+      if(!modifie){const p=profil.premium,q=profil.plus;viderAppareil();profil.premium=p;profil.plus=q}
+      restaurer(distant.texte);reprendreCoord(distant.texte);
+      if(modifie) await ecrireCompte(); else {moi.maj=distant.maj;moi.empreinte=texteCompte();garderSession()}
+      chargerTout();redessinerCompte();
+    }else if(modifie) await ecrireCompte();
+    etatSync='✓ Sauvegardé en ligne.';
+  }catch(e){etatSync='Sauvegarde en ligne en attente : vérifiez la connexion.'}
+  finally{enCours=false;const n=$('etatsync');if(n) n.textContent=etatSync}
+}
+const redessinerCompte=()=>{const y=scrollY;voir();scrollTo(0,y)};
+const rafraichirCompte=()=>{if(D&&vue.set==='%'&&vue.carte==null) redessinerCompte()};
+async function ouvrirSession(mode,email,mdp){
+  const d=await appel(urlAuth(mode==='creer'?'signUp':'signInWithPassword'),json({email,password:mdp,returnSecureToken:true}));
+  jeton={v:d.idToken,fin:Date.now()+(d.expiresIn-60)*1000};
+  session={uid:d.localId,email:d.email,rt:d.refreshToken,maj:0,empreinte:''};
+  // première connexion : les cartes déjà sur l’appareil sont ajoutées à celles du compte
+  garderSession();
+  await synchroniser();
+}
+const champs=()=>`<form class="fcompte"><label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Mot de passe (8 caractères minimum)<input name="mdp" type="password" autocomplete="current-password" minlength="8" required></label>
+<label class="accord"><input name="accord" type="checkbox"><span>Pour créer un compte : j’ai lu la <a href="confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a>, et j’ai 15 ans ou plus, ou l’accord d’un parent.</span></label>
+<button class="fav" name="creer" type="submit">Créer mon compte</button><button class="fav" name="entrer" type="submit">Se connecter</button><button class="lienc" name="oubli" type="button">Mot de passe oublié ?</button><p class="mc-msg" role="status"></p></form>`;
+function blocCompte(){
+  const titre_='<h2><i class=i-profil></i> Compte en ligne</h2>';
+  if(!session) return titre_+'<p>Facultatif : retrouvez vos cartes sur tous vos appareils.</p>'+champs();
+  return titre_+`<p>Connecté : <b>${esc(session.email)}</b></p><p id="etatsync" role="status">${etatSync}</p><button class="fav" data-sortir>Se déconnecter</button>
+<details class="repli"><summary>Supprimer mon compte</summary><p>Le compte et sa sauvegarde en ligne sont effacés définitivement. Les cartes restent sur cet appareil.</p><label>Mot de passe<input id="mdpsup" type="password" autocomplete="current-password"></label><button class="fav" data-supprimer>Supprimer définitivement</button><p id="msup" role="status"></p></details>`;
+}
+addEventListener('submit',async e=>{
+  const f=e.target.closest('.fcompte');
+  if(!f) return;
+  e.preventDefault();
+  const creer=e.submitter?.name==='creer', m=f.querySelector('.mc-msg');
+  if(creer&&!f.accord.checked){m.textContent='Cochez la case pour créer un compte.';return}
+  if(enCours) return;
+  m.textContent='Connexion…';
+  try{
+    await ouvrirSession(creer?'creer':'entrer',f.email.value.trim(),f.mdp.value);
+    fermerAccueil();rafraichirCompte();
+  }catch(x){m.textContent=messageErreur(x)}
+});
+addEventListener('click',async e=>{
+  const oubli=e.target.closest('.fcompte [name=oubli]');
+  if(oubli){
+    const f=oubli.form, m=f.querySelector('.mc-msg');
+    if(!f.email.value.trim()||!f.email.checkValidity()){m.textContent='Écrivez d’abord votre e-mail.';return}
+    try{await appel(urlAuth('sendOobCode'),json({requestType:'PASSWORD_RESET',email:f.email.value.trim()}));m.textContent='Si un compte existe, un e-mail vient de partir. Regardez aussi les indésirables.'}
+    catch(x){m.textContent=messageErreur(x)}
+  }
+  if(e.target.closest('[data-sortir]')&&session){
+    if(!confirm('Vos cartes restent dans votre compte et seront retirées de cet appareil. Se déconnecter ?')) return;
+    await synchroniser();
+    if(!session||texteCompte()!==session.empreinte){const n=$('etatsync');if(n) n.textContent='Déconnexion impossible sans sauvegarde : vérifiez la connexion.';return}
+    session=null;garderSession();jeton={v:'',fin:0};etatSync='';
+    const p=profil.premium,q=profil.plus;viderAppareil();profil.premium=p;profil.plus=q;garderProfil();
+    redessinerCompte();
+  }
+  if(e.target.closest('[data-supprimer]')&&session){
+    const m=$('msup'), mdp=$('mdpsup').value;
+    if(!mdp){m.textContent='Entrez votre mot de passe.';return}
+    if(!confirm('Supprimer définitivement ce compte ?')) return;
+    try{
+      const d=await appel(urlAuth('signInWithPassword'),json({email:session.email,password:mdp,returnSecureToken:true}));
+      await appel(urlDoc(session.uid),{method:'DELETE',headers:{Authorization:'Bearer '+d.idToken}});
+      await appel(urlAuth('delete'),json({idToken:d.idToken}));
+      session=null;garderSession();jeton={v:'',fin:0};etatSync='';redessinerCompte();
+    }catch(x){m.textContent=messageErreur(x)}
+  }
+  if(e.target.closest('[data-plus-tard]')) fermerAccueil();
+});
+function fermerAccueil(){
+  try{localStorage.setItem('accueilvu','1')}catch(e){}
+  $('accueil')?.remove();
+}
+// Écran de bienvenue, une seule fois
+function proposerCompte(){
+  try{if(session||localStorage.getItem('accueilvu')) return}catch(e){return}
+  const d=document.createElement('div');d.id='accueil';d.setAttribute('role','dialog');d.setAttribute('aria-label','Compte en ligne');
+  d.innerHTML='<div><img src="'+(enNoel()?'icone-noel.png':'icone.png')+'?v=4" alt=""><h2>Bienvenue sur CardRise</h2><p>Créez un compte pour retrouver vos cartes sur tous vos appareils.</p>'+champs()+'<button class="lienc" data-plus-tard>Continuer sans compte</button></div>';
+  document.body.appendChild(d);
+}
+// envoi des changements : toutes les 5 secondes s’il y en a, et à l’ouverture ou au départ de l’application
+setInterval(()=>{if(session&&D&&!document.hidden&&texteCompte()!==session.empreinte) synchroniser()},5000);
+document.addEventListener('visibilitychange',()=>synchroniser());
+
+fetch('data.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=localiser(nettoyer(d));D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes).map(k=>k.replace('#g','')),...Object.keys(cibles)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent='';voir();proposerCompte();synchroniser()})
   .catch(()=>$('info').textContent='Les prix ne répondent pas. Réessayez dans quelques minutes.');
 </script></html>
