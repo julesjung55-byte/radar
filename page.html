@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icone.png?v=4">
 <meta name="theme-color" content="#101113">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'sombre'}catch(e){}</script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'sombre';if(localStorage.getItem('noel')!=='0') document.documentElement.dataset.noel=1}catch(e){}</script>
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
 @font-face{font-family:Fira;font-weight:400;font-display:swap;src:url(polices/fira-400.woff) format('woff')}
@@ -229,6 +229,10 @@ h2 .i-hausse{color:var(--up)}h2 .i-baisse{color:var(--dn)}h2 .i-etoile,h2 .i-sac
 .vedette.entre>.fleche{animation:none}
 @media (prefers-reduced-motion:reduce){.vedette{animation:none}}
 .grille{grid-template-columns:repeat(2,minmax(0,1fr))}.grille .e{min-width:0;overflow-wrap:anywhere}
+/* Mode Noël : blanc neige avec des touches de rouge, par-dessus le thème choisi */
+:root:root[data-noel]{color-scheme:light;--bg:#FBF6F5;--su:#FFFFFF;--fg:#33161A;--mu:#72545A;--li:#EBD5D7;--ac:#B8152E;--acc:#8A5A00;--up:#0B5C99;--dn:#B3132A;--on:#FFFFFF;--mix:#B8152E}
+:root[data-noel] .vedette{--su:#FFFFFF;--fg:#4A0710;--mu:#7A3A41;--li:#E8C9CC;--ac:#B3132A;--up:#0B5C99;--dn:#B3132A;color:var(--fg);background:linear-gradient(#fff,#fff) padding-box,repeating-linear-gradient(45deg,#fff 0 9px,#e8233a 9px 18px) border-box;animation:none}
+:root[data-noel] header{border-bottom:6px solid;border-image:repeating-linear-gradient(45deg,#fff 0 8px,#e8233a 8px 16px) 6;margin-bottom:8px;padding-bottom:4px}
 </style>
 <header><img class="logo" src="icone.png?v=4" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">FR</button><div id="zf"></div></div>
@@ -242,6 +246,7 @@ const LOCALE={fr:'fr-FR',en:'en-GB',ja:'ja-JP'}[LANGUE];
 document.documentElement.lang=LANGUE;
 // Chaque ligne : français | anglais | japonais. {} remplace un nombre ou une date.
 const TEXTES=`
+Mode Noël|Christmas mode|クリスマスモード
 La star du moment|Star of the moment|今の注目カード
 Ça grimpe fort|Shooting up|急上昇
 Ça dégringole|Tumbling down|急降下
@@ -1146,6 +1151,7 @@ function reglages(){
     +'<h2><i class=i-profil></i> Mon compte</h2>'
     +`<div class="couronnee">${plus()?couronneP:premium()?couronne:''}<div class="av grand">${tete()}</div></div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
     +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Votre profil reste sur cet iPhone. Pas de compte, pas de mot de passe.</p>`
+    +'<h2>Mode Noël</h2><div class="duo">'+[[1,'Activé'],[0,'Désactivé']].map(([v,n])=>`<button class="fav${v===(enNoel()?1:0)?' on':''}" data-noel-c="${v}">${n}</button>`).join('')+'</div>'
     +'<h2>Apparence</h2><div class="duo trio">'+[['sombre','Sombre'],['clair','Clair'],['auto','Auto']].map(([v,n])=>`<button class="fav${v===(document.documentElement.dataset.theme||'sombre')?' on':''}" data-theme-c="${v}">${n}</button>`).join('')+'</div>'
     +'<h2><i class=i-eclat></i> Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
     +(premium()?'<h2><i class=i-hausse></i> Alerte sur mes cartes</h2><p>Prévenir quand une carte possédée dépasse son prix d’achat de :</p>'+choix('data-seuil',[['0','Non'],['10','+10 %'],['20','+20 %'],['30','+30 %'],['50','+50 %']],String(seuil))+'<p>Cartes non gradées avec un prix d’achat, avant frais. Après chaque changement de vos cartes, recopiez vos alertes avec le bouton ci-dessous.</p>'+boutonAlertes():'')
@@ -1674,8 +1680,18 @@ const incline=e=>{
 };
 const droit=()=>document.querySelectorAll('.vedette .img').forEach(i=>i.style.transform='');
 document.addEventListener('pointermove',incline);document.addEventListener('pointerup',droit);document.addEventListener('pointercancel',droit);
+// Mode Noël : couleurs, logo avec bonnet et couleur de la barre du téléphone
+const enNoel=()=>'noel' in document.documentElement.dataset;
+function habiller(){
+  const src=(enNoel()?'icone-noel.png':'icone.png')+'?v=4';
+  document.querySelectorAll('.logo,#flot img').forEach(i=>i.setAttribute('src',src));
+  document.querySelector('link[rel=apple-touch-icon]').setAttribute('href',src);
+  document.querySelector('meta[name=theme-color]').setAttribute('content',enNoel()?'#FBF6F5':'#101113');
+}
 document.addEventListener('click',e=>{
   if(e.target.closest('#ouvre')) return ouvrirVolet();
+  const no=e.target.closest('[data-noel-c]');
+  if(no){const oui=no.dataset.noelC==='1';if(oui) document.documentElement.dataset.noel=1;else delete document.documentElement.dataset.noel;try{localStorage.setItem('noel',oui?'1':'0')}catch(x){}habiller();const y=scrollY;voir();scrollTo(0,y);return}
   const t=e.target.closest('[data-theme-c]');
   if(t){const v=t.dataset.themeC;document.documentElement.dataset.theme=v;try{localStorage.setItem('theme',v)}catch(x){}const y=scrollY;voir();scrollTo(0,y)}
 });
@@ -2050,6 +2066,7 @@ function verifierVersion(){
     if(/^[0-9a-f]{12}$/.test(v)&&v!==VERSION&&!saisie&&!location.search.includes('v='+v)) location.replace(location.pathname+'?v='+v);
   }).catch(()=>{});
 }
+habiller();
 verifierVersion();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifierVersion()});
 fetch('data.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=localiser(nettoyer(d));D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes).map(k=>k.replace('#g','')),...Object.keys(cibles)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent='';voir()})

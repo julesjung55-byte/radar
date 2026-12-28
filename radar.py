@@ -447,7 +447,7 @@ if not deja:
     if bons:
         notifier("CardRise : carte en baisse de 10 %", "\n".join(bons)[:3500])
 # Logo affiché sur l’écran d’accueil
-for nom_fichier in ("icone.png", "sw.js", "manifest.json"):
+for nom_fichier in ("icone.png", "icone-noel.png", "sw.js", "manifest.json"):
     (site / nom_fichier).write_bytes(pathlib.Path(nom_fichier).read_bytes())
 # Police de l’application
 (site / "polices").mkdir(exist_ok=True)
