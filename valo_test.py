@@ -1,4 +1,4 @@
-"""Essai unique de la clé VALO_KEY : note la forme des réponses de Valo.Data (pas les prix)."""
+"""Essai des produits scellés de Valo.Data : la clé y donne-t-elle accès, et y a-t-il des photos ?"""
 import json, os, pathlib, re, urllib.error, urllib.parse, urllib.request
 
 API = "https://api.valotcg.com/data/v1"
@@ -31,14 +31,17 @@ def erreur(corps):
 
 resultat = {"cle_presente": bool(CLE)}
 if CLE:
-    code, trouve = appel("/analysis/identify?" + urllib.parse.urlencode({"q": "dracaufeu ex 199 151 fr", "game": "pokemon"}))
-    resultat["identify"] = {"http": code, "reponse": forme(trouve) if code == 200 else erreur(trouve)}
-    try:
-        ident = int(trouve.get("data", trouve)["candidates"][0]["card"]["card_id"])
-    except (KeyError, IndexError, TypeError, ValueError):
-        ident = None
-    if ident:
-        code, resume = appel(f"/analysis/cards/{ident}/summary")
-        resultat["summary"] = {"http": code, "reponse": forme(resume) if code == 200 else erreur(resume)}
+    code, trouve = appel("/sealed?" + urllib.parse.urlencode({"game": "pokemon", "q": "display", "language": "fr", "page_size": 20}))
+    liste = []
+    if code == 200:
+        liste = next((v for v in [trouve.get(k) for k in ("data", "items", "results", "sealed")] if isinstance(v, list)), [])
+    resultat["recherche"] = {"http": code, "champs": sorted(trouve) if code == 200 else erreur(trouve), "nombre": len(liste),
+                             "champs_produit": sorted(liste[0]) if liste else [],
+                             "avec_photo": sum(1 for p in liste if p.get("image_url"))}
+    if liste:
+        ident = liste[0].get("sealed_id") or liste[0].get("id")
+        code, fiche = appel(f"/sealed/{ident}")
+        f = fiche.get("data", fiche) if code == 200 else {}
+        resultat["fiche"] = {"http": code, "champs": sorted(f) if code == 200 else erreur(fiche), "photo": f.get("image_url")}
 pathlib.Path("valo_test.json").write_text(json.dumps(resultat, ensure_ascii=False, indent=1), encoding="utf-8")
 print("Essai terminé :", {k: v.get("http") for k, v in resultat.items() if isinstance(v, dict)} or "clé absente")
