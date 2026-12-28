@@ -1,0 +1,50 @@
+{
+ "cle_presente": true,
+ "requetes": 38,
+ "produits_pokewallet": 1195,
+ "produits_cardmarket": 5316,
+ "reconnus": 369,
+ "exemples_reconnus": [
+  "Boundaries Crossed Booster Box",
+  "Call of Legends Booster Box",
+  "Legendary Collection Booster Box",
+  "Base Set 2 Booster Box",
+  "Black & White Booster Box",
+  "Dark Explorers Booster Box",
+  "Dragons Exalted Booster Box",
+  "Emerging Powers Booster Box"
+ ],
+ "exemples_non_reconnus": [
+  "CM1C: Mega Sky Streak Mega Lucario Pendant Gift Box",
+  "CM1C: Mega Sky Streak Mega Charizard Pendant Gift Box",
+  "CM1C: Mega Sky Streak Mega Gardevoir Pendant Gift Box",
+  "CMTC: Winning Partners Booster",
+  "CMTC: Winning Partners Collectible Gift Box",
+  "CMTC: Winning Partners Battle Gift Box",
+  "CMTC: Winning Partners N's Zoroark Gift Box",
+  "CMTC: Winning Partners Marnie's Grimmsnarl Gift Box",
+  "CMTC: Winning Partners Steven's Metagross Gift Box",
+  "CMTC: Winning Partners Iono's Bellibolt Gift Box",
+  "CMTC: Winning Partners Team Rocket's Mewtwo Gift Box",
+  "Mega Lucario Z ex Premium Collection"
+ ],
+ "exemples_pokewallet": [
+  "Rising Rivals Booster Box",
+  "Mysterious Treasures Booster Box",
+  "Stormfront Booster Box",
+  "Plasma Blast Booster Box",
+  "Team Rocket Booster Box [1st Edition]",
+  "Team Rocket Booster Box [Unlimited Edition]",
+  "Legendary Collection Booster Box",
+  "EX Dragon Booster Box",
+  "Team Magma vs Team Aqua Booster Box",
+  "Legend Maker Booster Box",
+  "Holon Phantoms Booster Box",
+  "Secret Wonders Booster Box"
+ ],
+ "image": {
+  "http": 200,
+  "type": "image/jpeg",
+  "octets": 26691
+ }
+}
