@@ -148,6 +148,7 @@ nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .img .sc{display:block;padding:3px;overflow:hidden;line-height:1.25;color:var(--fg);text-align:center}.m .img .sc{font-size:9px}
 #zf{display:flex;gap:6px;align-items:stretch}#zf:empty{display:none}#zf .filtre summary{height:100%;box-sizing:border-box}
 .img .sc img{position:static;display:block;margin:0 auto;width:100%;height:auto;max-height:60px;object-fit:contain;box-shadow:none}
+.mc svg.gains{display:block;width:100%;height:auto}.mc svg .axe{fill:var(--mu)}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
@@ -235,7 +236,7 @@ let favoris=[];
 try{favoris=JSON.parse(localStorage.getItem('favoris'))||[]}catch(e){}
 // Hausse au-dessus du seuil selon le prix, confirmée et non fragile
 function opportunite(c){
-  if(fiabilite(c)==='douteux') return false;
+  if(fiabilite(c)==='douteux'||peuVendue(c)) return false;
   const seuil=c.p>=500?10:c.p>=100?12:c.p>=50?15:c.p>=30?20:25;
   return c.ok&&c.c>=seuil&&!c.f&&confirmation(c).includes('✔︎');
 }
@@ -444,6 +445,15 @@ function bilanGeneral(){
 }
 const sousOnglets=()=>`<nav>${[['hist','Historique'],['bilan','Bénéfices et bilan']].map(([v,n])=>`<button data-vue-recent="${v}" class="${v===vueRecent?'on':''}">${n}</button>`).join('')}</nav>`;
 const couleur=x=>`<span class="${x<0?'dn':'up'}">${signe(x)}</span>`;
+// Bénéfice des ventes sur les 6 derniers mois, en barres
+function graphiqueGains(mois){
+  const d=new Date(), fin=d.getFullYear()*12+d.getMonth();
+  const l=[5,4,3,2,1,0].map(i=>({k:fin-i,g:mois[fin-i]?mois[fin-i].gain:0}));
+  const max=Math.max(1,...l.map(x=>Math.abs(x.g))), neg=l.some(x=>x.g<0), h=neg?70:120, zero=h+20, haut=zero+(neg?h+20:0)+22;
+  const barres=l.map((x,i)=>{const t=Math.abs(x.g)/max*h, X=i*60+12, y=x.g<0?zero:zero-t;
+    return `<g class="${x.g<0?'dn':'up'}"><rect x="${X}" y="${y}" width="36" height="${x.g?Math.max(t,2):0}" rx="5" fill="currentColor"/>${x.g?`<text x="${X+18}" y="${x.g<0?zero+t+14:y-5}" text-anchor="middle" font-size="12" fill="currentColor">${x.g>0?'+':'−'}${Math.round(Math.abs(x.g))} €</text>`:''}</g><text x="${X+18}" y="${haut-6}" text-anchor="middle" font-size="12" class="axe">${new Date(Math.floor(x.k/12),x.k%12,1).toLocaleDateString('fr-FR',{month:'short'})}</text>`}).join('');
+  return `<h2>📈 Mes bénéfices par mois</h2><div class="mc"><svg viewBox="0 0 360 ${haut}" class="gains" role="img" aria-label="Bénéfices des six derniers mois"><line x1="0" x2="360" y1="${zero}" y2="${zero}" stroke="currentColor" opacity=".25"/>${barres}</svg></div>`;
+}
 function bilanGlobal(){
   const l=possedees();
   l.forEach(chercherCourbe);
@@ -460,6 +470,7 @@ function bilanGlobal(){
   const tr=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
   return `<div class="total">${totalComptes(x)}</div>`+tableComptes(x)
     +(l.length>payees.length?`<p>${l.length-payees.length} carte(s) sans prix d’achat, non comptée(s).</p>`:'')
+    +graphiqueGains(mois)
     +bilanGeneral()
     +'<h2>📆 Bilan du mois</h2>'+Object.keys(mois).map(Number).sort((a,b)=>b-a).map((k,i)=>{const x=mois[k];
       return `${i===1?'<h2>Mois précédents</h2>':''}<div class="mc"><b>${nomMois(k)}</b><table>${tr(`Achats (${x.nbA})`,depense(x.achats))}${tr(`Ventes (${x.nbV})`,recette(x.ventes))}${tr('Bénéfice sur les ventes',couleur(x.gain))}</table></div>`}).join('')
@@ -576,7 +587,7 @@ function noteFiabilite(c){
 const enBaisse=c=>{const [,,a7,a30]=c.m||[];return assezChere(c)&&!!a30&&c.p<=a30*0.9&&!(a7&&Math.abs(c.p/a7-1)>0.35)};
 // Hausse continue (Diamant) : sur 1 mois, sur 7 jours, et pas de recul depuis la veille. Un constat, pas un conseil.
 function enHausseContinue(c){
-  if(!assezChere(c)||!c.ok||fiabilite(c)==='douteux') return false;
+  if(!assezChere(c)||!c.ok||fiabilite(c)==='douteux'||peuVendue(c)) return false;
   const h=c.h.filter(x=>x!=null), seuil=c.p>=500?10:c.p>=100?12:c.p>=50?15:c.p>=30?20:25;
   return h.length>7&&c.c>=seuil&&c.p>h.at(-8)*1.02&&c.p>=h.at(-2);
 }
@@ -586,6 +597,13 @@ function alerteBaisse(c){
   const a30=c.m&&c.m[3];
   const texte=!a30||!assezChere(c)?'Pas assez de données pour cette carte.':enBaisse(c)?`<b class="dn">📉 Carte en baisse de ${Math.round((1-c.p/a30)*100)} %</b> sous sa moyenne 30 jours (${eur(a30)}).`:`Pas de baisse de 10 % sous la moyenne 30 jours (${eur(a30)}).`;
   return `<h2>${couronneP} Aide à l’achat</h2><p>${texte}</p><p><small>Information sur les prix Cardmarket, pas un conseil d’achat : une carte peut continuer de baisser. Mettez-la en ♥ pour être prévenu.</small></p>`;
+}
+// Ventes réelles (Valo.Data) : une hausse portée par moins de 5 ventes en 30 jours n’est pas retenue
+const peuVendue=c=>!!c.v&&c.v.n<5;
+function ventesReelles(c){
+  if(c.gr||!c.v) return '';
+  const avis=c.c<10?'':peuVendue(c)?'<p class="w">⚠️ Hausse à confirmer : peu de ventes.</p>':`<p class="up">✔︎ Hausse appuyée par ${c.v.n} ventes.</p>`;
+  return `<h2>🧾 Ventes réelles en France</h2><p><b>${c.v.n} vente${c.v.n>1?'s':''} eBay en 30 jours</b> · prix médian ${eur(c.v.p)}</p>${avis}<p><small>Data: ValoTCG · relevé le ${c.v.le.split('-').reverse().join('/')}</small></p>`;
 }
 function confirmation(c){
   const a=c.h[D.jours.indexOf(D.depuis)], m7=c.m&&c.m[2];
@@ -829,7 +847,7 @@ function detail(c){
   const contenu=vue.onglet==='col'?(premium()?(c.o==='s'?'':choix)+fiche(x)+vendre(x):offre())
     :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos favoris. Elle apparaît en haut de l’accueil.':'Cette carte n’est pas dans vos favoris.'}</p><button class="fav${voulu?' on':''}" data-f="${esc(k)}">${icone(I.coeur)}${voulu?'Retirer de mes favoris':'Ajouter à mes favoris'}</button>`
     :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${cible(c)}${observe(c)}${ebay(c)}`
-    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${noteFiabilite(c)}${veille(c)}${confirmation(c)}${fragile(c)}${periodes()}${surPeriode(c)}${alerteBaisse(c)}${cible(c)}${observe(c)}${ebay(c)}`;
+    :`<div class="v">${eur(c.p)} ${badge(c)}</div>${noteFiabilite(c)}${veille(c)}${confirmation(c)}${fragile(c)}${ventesReelles(c)}${periodes()}${surPeriode(c)}${alerteBaisse(c)}${cible(c)}${observe(c)}${ebay(c)}`;
   const autre=D.cartes.findIndex(x=>x!==c&&x.id===c.id);
   const versions=autre<0?'':`<nav>${[c,D.cartes[autre]].sort((a,b)=>holo(a)-holo(b)).map(x=>`<button data-version="${D.cartes.indexOf(x)}" class="${x===c?'on':''}">${holo(x)?'Holo / reverse':'Normale'} · ${eur(x.p)}</button>`).join('')}</nav>`;
   return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur${voulu?' on':''}" data-f="${esc(k)}" aria-label="Favori" aria-pressed="${voulu}">${icone(I.coeur)}</button></div><p>${esc([c.num&&'n° '+c.num,c.s].filter(Boolean).join(' · '))}</p>`

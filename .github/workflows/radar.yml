@@ -25,6 +25,7 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           ALERTES: ${{ secrets.ALERTES }}
+          VALO_KEY: ${{ secrets.VALO_KEY }}
           TEST_NOTIF: ${{ inputs.test }}
       - run: |
           git config user.name radar

@@ -1,5 +1,5 @@
 import hashlib
-import datetime as dt, gzip, json, os, pathlib, re, time, urllib.error, urllib.request
+import datetime as dt, gzip, json, os, pathlib, re, time, unicodedata, urllib.error, urllib.parse, urllib.request
 from zoneinfo import ZoneInfo
 
 BASE = "https://downloads.s3.cardmarket.com/productCatalog/"
@@ -286,6 +286,73 @@ for cle, v in prix.items():
             (abs(v - a), f"{nom} : {a:.2f} € → {v:.2f} € ({pct:+.0f} %)"))
 
 print("Cartes avec série :", sum(1 for c in cartes if c["s"]), "sur", len(cartes))
+
+def ventes_valo(cartes, cle_api, aujourdhui):
+    """Ajoute « v » (ventes eBay France sur 30 jours, Valo.Data) aux cartes suivies dans ALERTES.
+
+    Clé gratuite limitée : au plus 16 requêtes par jour, chaque carte rafraîchie une fois par semaine."""
+    fichier = HIST / "valo.json"
+    memo = json.loads(fichier.read_text(encoding="utf-8")) if fichier.exists() else {}
+    memo.setdefault("cartes", {})
+    if memo.get("jour") != str(aujourdhui):
+        memo["jour"], memo["requetes"] = str(aujourdhui), 0
+    voulues = {m.split(":")[0].strip() for m in os.environ.get("ALERTES", "").split(",") if m.strip()}
+    suivies = [c for c in cartes if c["id"] in voulues and c["o"] == "i" and "(holo/reverse)" not in c["n"]]
+
+    def simple(t):
+        t = unicodedata.normalize("NFD", str(t or "").lower())
+        return "".join(x for x in t if x.isalnum())
+
+    def appel(chemin):
+        memo["requetes"] += 1
+        req = urllib.request.Request("https://api.valotcg.com/data/v1" + chemin,
+                                     headers={"Authorization": "Bearer " + cle_api, "User-Agent": "CardRise/1.0"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            d = json.load(r)
+        return d.get("data", d)
+
+    def age(e):
+        return (aujourdhui - dt.date.fromisoformat(e["le"])).days if e.get("le") else 999
+
+    try:
+        for c in sorted(suivies, key=lambda c: -age(memo["cartes"].get(c["id"], {}))):
+            e = memo["cartes"].get(c["id"], {})
+            if not cle_api or age(e) < (30 if "ref" in e and e["ref"] is None else 7):
+                continue
+            if memo["requetes"] > 14:
+                break
+            if not e.get("ref"):
+                q = f'{c["nf"]} {c["num"]} {c["s"]} fr'
+                trouve = appel("/analysis/identify?" + urllib.parse.urlencode({"q": q, "game": "pokemon"}))
+                e["ref"] = None
+                for x in trouve.get("candidates", []):
+                    k = x.get("card", {})
+                    # nom, numéro et extension doivent tous correspondre : mieux vaut rien qu'une autre carte
+                    if (k.get("language") == "fr" and simple(k.get("name")) == simple(c["nf"])
+                            and str(k.get("number", "")).split("/")[0].lstrip("0") == str(c["num"]).lstrip("0")
+                            and simple((k.get("edition") or {}).get("name")) == simple(c["s"])):
+                        e["ref"] = int(k["card_id"])
+                        break
+            e.pop("v", None)
+            if e["ref"]:
+                prix_valo = appel(f'/analysis/cards/{e["ref"]}/summary').get("valotcg_price") or {}
+                base = prix_valo.get("based_on") or {}
+                if (base.get("source") == "ebay" and base.get("market_language") == "fr"
+                        and isinstance(base.get("sales_count"), int) and prix_valo.get("currency") == "EUR"
+                        and prix_valo.get("amount")):
+                    e["v"] = {"n": base["sales_count"], "p": prix_valo["amount"]}
+            e["le"] = str(aujourdhui)
+            memo["cartes"][c["id"]] = e
+    except Exception as ex:  # quota atteint, panne : les cartes restent, sans les ventes
+        print("Ventes Valo indisponibles :", repr(ex))
+    for c in suivies:
+        e = memo["cartes"].get(c["id"], {})
+        if e.get("v") and age(e) <= 14:
+            c["v"] = dict(e["v"], le=e["le"])
+    fichier.write_text(json.dumps(memo, separators=(",", ":")), encoding="utf-8")
+    print("Ventes Valo :", len(suivies), "cartes suivies,", sum(1 for c in suivies if "v" in c), "avec ventes")
+
+ventes_valo(cartes, os.environ.get("VALO_KEY", "").strip(), dt.datetime.now(ZoneInfo("Europe/Paris")).date())
 
 site = pathlib.Path("site"); site.mkdir(exist_ok=True)
 
