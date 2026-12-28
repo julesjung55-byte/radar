@@ -183,6 +183,8 @@ prix payé {} €|price paid {0} €|購入価格 {0} €
 Si vous vendez, après frais :|If you sell, after fees:|売却した場合（手数料差引後）：
 Image indisponible|No image|画像なし
 Prix instable|Unstable price|価格不安定
+À vérifier|To check|要確認
+Écart de {} % en {} mois : souvent dû à quelques offres isolées. Regardez les ventes conclues avant d’acheter.|{0} % change in {1} month: often caused by a few unusual offers. Check completed sales before buying.|{1}ヶ月で{0} %の変動：一部の極端な出品が原因のことがあります。購入前に取引実績を確認してください。
 non fiable|unreliable|信頼性低
 Hausse fragile|Fragile rise|不安定な上昇
 Gradation|Grading|鑑定
@@ -208,7 +210,7 @@ Cherchez son nom, touchez-la, puis « Je la possède ».|Search its name, tap it
 Frais de revente et sauvegarde : dans les réglages, avec le bouton en haut à droite.|Resale fees and backup: in Settings, via the top-right button.|販売手数料とバックアップは右上の設定ボタンから。
 CardRise Diamant|CardRise Diamond|CardRise ダイヤモンド
 Diamant|Diamond|ダイヤモンド
-Tout le Gold, plus l’aide à l’achat : repérage des baisses et notification pour vos favoris.|Everything in Gold, plus buying help: price drops spotted and notifications for your favourites.|ゴールドの全機能に加え、購入サポート：値下がりの検出とお気に入りの通知。
+Tout le Gold, plus l’indice de fiabilité des prix et l’aide à l’achat : repérage des baisses et notification pour vos favoris.|Everything in Gold, plus the price reliability rating and buying help: price drops spotted and notifications for your favourites.|ゴールドの全機能に加え、価格の信頼度と購入サポート：値下がりの検出とお気に入りの通知。
 {} € / mois|{0} € / month|月額 {0} €
 Bientôt disponible : aucun paiement n’est possible pour le moment.|Coming soon: no payment is possible for now.|近日公開：現在お支払いはできません。
 Porte-monnaie, collection, alertes de prix, achats et ventes et bilan.|Wallet, collection, price alerts, purchases, sales and reports.|ウォレット、コレクション、価格アラート、売買記録と収支。
@@ -368,6 +370,7 @@ Porte-monnaie|Wallet|ウォレット
 Porte-monnaie · Gold|Wallet · Gold|ウォレット · Gold
 Ajoutez le prix payé pour voir vos gains.|Add the price paid to see your gains.|利益を見るには購入価格を入力してください。
 Ajoutez vos cartes pour suivre leur valeur.|Add your cards to track their value.|カードを追加して価値を追跡しましょう。
+Indice de fiabilité|Reliability rating|価格の信頼度
 Prix solide|Solid price|信頼できる価格
 Il a évolué récemment et reste proche de la moyenne {} jours.|It moved recently and stays close to the {0}-day average.|最近も変動があり、{0}日平均に近い価格です。
 Prix à vérifier|Price to check|要確認の価格
@@ -749,7 +752,9 @@ function photo(c){
   const tag=u?`<img loading="lazy" alt="" src="${esc(u)}" data-s="${esc(secours)}" onerror="if(this.dataset.s){this.src=this.dataset.s;this.dataset.s=''}else this.remove()">`:'';
   return `<div class="img">Image indisponible${tag}</div>`;
 }
-const badge=c=>sansCourbe(c)?'':`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'+':'')+String(c.c).replace('.',',')+' %':c.instable?'⚠️ Prix instable':'non fiable'}</span>`;
+// Produit scellé : plus de 50 % d’écart, c’est souvent quelques offres isolées, pas le marché
+const anormal=c=>c.o==='s'&&c.ok&&Math.abs(c.c)>50;
+const badge=c=>sansCourbe(c)?'':anormal(c)&&plus()?`<span class="mu">⚠️ À vérifier</span>`:`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'+':'')+String(c.c).replace('.',',')+' %':c.instable?'⚠️ Prix instable':'non fiable'}</span>`;
 const fragile=c=>c.f?'<small class="w">⚠️ Hausse fragile</small>':'';
 const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}">${photo(c)}${Math.round(c.p)} €<br>${badge(c)}</div>`;
 // Une carte peut être possédée non gradée et gradée : la copie gradée a sa propre clé, terminée par #g
@@ -829,7 +834,7 @@ const premium=()=>profil.premium!==false;
 const plus=()=>premium()&&profil.plus!==false;
 const couronne='<svg class="cour or" viewBox="0 0 64 52" aria-label="Gold"><path fill="#f2c14e" d="M11 39 5 15l15 12 12-19 12 19 15-12-6 24z"/><path fill="#ffdd80" d="M11 39 5 15l12 17z"/><path fill="#c8901f" d="M5 15l15 12-3 5z"/><path fill="#ffdd80" d="M32 8 20 27l5 12z"/><path fill="#c8901f" d="M32 8l12 19-5 12z"/><path fill="#ffdd80" d="M53 39 59 15 44 27z"/><path fill="#c8901f" d="M53 39l6-24-12 17z"/><path fill="#ffe9a8" d="M32 14l-7 16 7 9 7-9z"/><path fill="#f2c14e" d="M32 14v25l7-9z"/><path fill="#c77dff" d="M32 23l6 7-6 8-6-8z"/><path fill="#8b4fd6" d="M32 23l6 7-6 8z"/><path fill="#e3b8ff" d="M32 23l-6 7h6z"/><circle cx="19" cy="33" r="2.6" fill="#ff6fb5"/><circle cx="45" cy="33" r="2.6" fill="#ff6fb5"/><path fill="#c8901f" d="M9 39h46l-2 10H11z"/><path fill="#ffdd80" d="M9 39h46l-.6 3H9.600z"/><path fill="#9a6b12" d="M11 46h42l-.6 3H11.600z"/><path fill="#7b8cff" d="M17 41l3.500 3-3.500 3-3.500-3z"/><path fill="#ff6fb5" d="M32 41l3.500 3-3.500 3-3.500-3z"/><path fill="#7b8cff" d="M47 41l3.500 3-3.500 3-3.500-3z"/><circle cx="24.5" cy="44" r="1.7" fill="#ffe9a8"/><circle cx="39.5" cy="44" r="1.7" fill="#ffe9a8"/><circle cx="5" cy="13" r="4" fill="#f2c14e"/><circle cx="3.8" cy="11.8" r="1.8" fill="#ffe9a8"/><circle cx="20" cy="25" r="2.6" fill="#f2c14e"/><circle cx="19.22" cy="24.22" r="1.1700000000000002" fill="#ffe9a8"/><circle cx="32" cy="7" r="5" fill="#f2c14e"/><circle cx="30.5" cy="5.5" r="2.25" fill="#ffe9a8"/><circle cx="44" cy="25" r="2.6" fill="#f2c14e"/><circle cx="43.22" cy="24.22" r="1.1700000000000002" fill="#ffe9a8"/><circle cx="59" cy="13" r="4" fill="#f2c14e"/><circle cx="57.8" cy="11.8" r="1.8" fill="#ffe9a8"/><path fill="#ffdd80" d="M13 3l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8z"/><path fill="#ffdd80" d="M51 2l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8z"/></svg>';
 const couronneP='<svg class="cour diam" viewBox="0 0 64 52" aria-label="Diamant"><path fill="#5a6bff" d="M11 38 5 15l15 12 12-19 12 19 15-12-6 23z"/><path fill="#8fa2ff" d="M11 38 5 15l11 15z"/><path fill="#3f49c9" d="M5 15l15 12-4 3z"/><path fill="#c9a2ff" d="M53 38 59 15 48 30z"/><path fill="#8b4fd6" d="M59 15 44 27l4 3z"/><path fill="#ff8fc8" d="M32 8 20 27l12 11z"/><path fill="#d9559d" d="M32 8l12 19-12 11z"/><path fill="#9fd4ff" d="M32 8l-4 19 4 11 4-11z"/><path fill="#c77dff" d="M20 27l-9 11h13z"/><path fill="#7b8cff" d="M44 27l9 11H40z"/><path fill="#6fc3ff" d="M16 30l8 8H11z"/><path fill="#ff6fb5" d="M48 30l5 8H40z"/><path fill="#bfe6ff" d="M27 27h10l4 5-9 10-9-10z"/><path fill="#7fc8ff" d="M23 32h18l-9 10z"/><path fill="#4f9fe8" d="M28 32l4 10 4-10z"/><path fill="#d9f0ff" d="M27 27l1 5 4-5 4 5 1-5z"/><path fill="#4a3fc0" d="M9 39h46l-2 10H11z"/><path fill="#8b7bff" d="M9 39h46l-.6 3H9.600z"/><path fill="#c77dff" d="M11 46h42l-.6 3H11.600z"/><path fill="#ff6fb5" d="M17 41l3.500 3-3.500 3-3.500-3z"/><path fill="#9fd4ff" d="M32 41l3.500 3-3.500 3-3.500-3z"/><path fill="#ff6fb5" d="M47 41l3.500 3-3.500 3-3.500-3z"/><circle cx="24.5" cy="44" r="1.700" fill="#bfe6ff"/><circle cx="39.5" cy="44" r="1.700" fill="#bfe6ff"/><path fill="#9fd4ff" d="M5 7l4 4-4 4-4-4z"/><path fill="#5aa8f0" d="M1 11h8l-4 4z"/><path fill="#9fd4ff" d="M20 20l3 3-3 3-3-3z"/><path fill="#5aa8f0" d="M17 23h6l-3 3z"/><path fill="#9fd4ff" d="M32 0.5l5.5 5.5-5.5 5.5-5.5-5.5z"/><path fill="#5aa8f0" d="M26.5 6h11.0l-5.5 5.5z"/><path fill="#9fd4ff" d="M44 20l3 3-3 3-3-3z"/><path fill="#5aa8f0" d="M41 23h6l-3 3z"/><path fill="#9fd4ff" d="M59 7l4 4-4 4-4-4z"/><path fill="#5aa8f0" d="M55 11h8l-4 4z"/><path fill="#ffb3da" d="M12 2l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8z"/><path fill="#ffb3da" d="M52 1l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8z"/><path fill="#ffb3da" d="M61 24l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8z"/></svg>';
-const offrePlus=()=>`<div class="total offre plus">${couronneP}<b>CardRise Diamant</b><p>Tout le Gold, plus l’aide à l’achat : repérage des baisses et notification pour vos favoris.</p><span class="gros">3,99 € / mois</span><p>Bientôt disponible : aucun paiement n’est possible pour le moment.</p></div>`;
+const offrePlus=()=>`<div class="total offre plus">${couronneP}<b>CardRise Diamant</b><p>Tout le Gold, plus l’indice de fiabilité des prix et l’aide à l’achat : repérage des baisses et notification pour vos favoris.</p><span class="gros">3,99 € / mois</span><p>Bientôt disponible : aucun paiement n’est possible pour le moment.</p></div>`;
 const offre=()=>`<div class="total offre">${couronne}<b>CardRise Gold</b><p>Porte-monnaie, collection, alertes de prix, achats et ventes et bilan.</p><span class="gros">1,99 € / mois</span><p>Bientôt disponible : aucun paiement n’est possible pour le moment. Vos cartes enregistrées sont conservées.</p></div>`;
 // Contenu flouté d’exemple : aucune vraie donnée n’est affichée derrière le cadenas
 const floute=()=>`<div class="voile"><div class="flou" aria-hidden="true">${[['Carte Exemple','120,00 €'],['Autre carte','64,50 €'],['Troisième carte','38,00 €'],['Achat récent','15,00 €'],['Bénéfice du mois','+45,00 €'],['Dernière vente','72,00 €']].map(([a,b])=>`<div class="mc"><b>${a}</b><p>${b}</p></div>`).join('')}</div><div class="dessus">${offre()}</div></div>`;
@@ -1097,6 +1102,7 @@ function resume(){
 const changements=c=>{const v=c.h.slice(debutPeriode(30)).filter(x=>x!=null);return v.filter((x,i)=>i&&x!==v[i-1]).length};
 function fiabilite(c){
   if(c.hors||sansCourbe(c)) return '';
+  if(anormal(c)) return 'douteux';
   const a7=c.m&&c.m[2], ecart7=a7?Math.abs(c.p/a7-1):null, n=changements(c);
   if(!c.ok||ecart7>0.35) return 'douteux';
   return ecart7!=null&&ecart7<=0.15&&n>=2?'solide':'verif';
@@ -1104,6 +1110,8 @@ function fiabilite(c){
 function noteFiabilite(c){
   const f=fiabilite(c);
   if(!f) return '';
+  if(!plus()) return `<button class="fav" data-onglet-diam>${couronneP} 🔒 Indice de fiabilité · Diamant</button>`;
+  if(anormal(c)) return `<p><b>⚠️ À vérifier</b><br><small>Écart de ${c.c>0?'+':''}${String(c.c).replace('.',',')} % en 1 mois : souvent dû à quelques offres isolées. Regardez les ventes conclues avant d’acheter.</small></p>`;
   const [icone_,titre_,texte]={solide:['🔵','Prix solide','Il a évolué récemment et reste proche de la moyenne 7 jours.'],verif:['🟣','Prix à vérifier','Comparez avec des ventes conclues avant d’acheter.'],douteux:['🔴','Prix douteux','Instable ou loin de la moyenne 7 jours.']}[f];
   return `<p><b class="${f==='douteux'?'dn':f==='solide'?'up':''}">${icone_} ${titre_}</b><br><small>${texte} Indice, pas une garantie.</small></p>`;
 }
@@ -1132,7 +1140,7 @@ function ventesReelles(c){
 }
 function confirmation(c){
   const a=c.h[D.jours.indexOf(D.depuis)], m7=c.m&&c.m[2];
-  if(!c.ok||Math.abs(c.c)<10||!a||!m7) return '';
+  if(anormal(c)||!c.ok||Math.abs(c.c)<10||!a||!m7) return '';
   const oui=c.c>0?m7>=(a+c.p)/2:m7<=(a+c.p)/2;
   return oui?'<small class="up">✔︎ Confirmée par la moyenne 7 jours</small>':'<small class="w">⚠️ Non confirmée par la moyenne 7 jours</small>';
 }

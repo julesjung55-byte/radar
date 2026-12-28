@@ -321,7 +321,7 @@ for cle, v in prix.items():
     cartes.append({"id": idp, "n": nom, "p": v, "c": round(pct, 1), "s": s, "o": o, "img": img, "x": x, "r": r, "m": moyennes[cle],
                    "nf": nom_fr or traductions.get(base, base), "num": numero, "nj": nom_japonais(base),
                    "h": [r.get(cle) for r in releves]})
-    if anciens and not instable(cartes[-1]["h"][ref:]) and abs(pct) >= seuil(max(a, v) if pct < 0 else max(v, 25)):
+    if anciens and not (o == "s" and abs(pct) > 50) and not instable(cartes[-1]["h"][ref:]) and abs(pct) >= seuil(max(a, v) if pct < 0 else max(v, 25)):
         (hausses if pct > 0 else baisses).append(
             (abs(v - a), f"{nom} : {a:.2f} € → {v:.2f} € ({pct:+.0f} %)"))
 
