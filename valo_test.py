@@ -1,4 +1,4 @@
-"""Essai des produits scellés de Valo.Data : la clé y donne-t-elle accès, et y a-t-il des photos ?"""
+"""Pourquoi aucune photo de produit scellé n’est reliée ? Compare Valo.Data et la liste Cardmarket."""
 import json, os, pathlib, re, urllib.error, urllib.parse, urllib.request
 
 API = "https://api.valotcg.com/data/v1"
@@ -29,19 +29,39 @@ def forme(x, nom=""):
 def erreur(corps):
     return json.dumps(corps, ensure_ascii=False)[:600].replace(CLE or "\0", "***")
 
+def cardmarket():
+    url = "https://downloads.s3.cardmarket.com/productCatalog/productList/products_nonsingles_6.json"
+    with urllib.request.urlopen(url, timeout=60) as r:
+        return {p["idProduct"]: p["name"] for p in json.load(r)["products"]}
+
+def simple(t):
+    return re.sub(r"[^a-z0-9]", "", str(t or "").lower())
+
 resultat = {"cle_presente": bool(CLE)}
 if CLE:
-    code, trouve = appel("/sealed?" + urllib.parse.urlencode({"game": "pokemon", "q": "display", "language": "fr", "page_size": 20}))
-    liste = []
-    if code == 200:
-        liste = next((v for v in [trouve.get(k) for k in ("data", "items", "results", "sealed")] if isinstance(v, list)), [])
-    resultat["recherche"] = {"http": code, "champs": sorted(trouve) if code == 200 else erreur(trouve), "nombre": len(liste),
-                             "champs_produit": sorted(liste[0]) if liste else [],
-                             "avec_photo": sum(1 for p in liste if p.get("image_url"))}
-    if liste:
-        ident = liste[0].get("sealed_id") or liste[0].get("id")
-        code, fiche = appel(f"/sealed/{ident}")
-        f = fiche.get("data", fiche) if code == 200 else {}
-        resultat["fiche"] = {"http": code, "champs": sorted(f) if code == 200 else erreur(fiche), "photo": f.get("image_url")}
+    produits = cardmarket()
+    noms = {simple(n) for n in produits.values()}
+    resultat["cardmarket"] = {"produits": len(produits), "exemples": list(produits.items())[-5:]}
+    for langue in ("fr", "en"):
+        suite = None
+        for page in (1, 2, 3):
+            args = {"game": "pokemon", "language": langue, "page_size": 100}
+            if suite:
+                args["cursor"] = suite
+            code, corps = appel("/sealed?" + urllib.parse.urlencode(args))
+            if code != 200:
+                resultat[f"{langue}{page}"] = {"http": code, "erreur": erreur(corps)}
+                break
+            liste = corps.get("items", [])
+            resultat[f"{langue}{page}"] = {
+                "http": code, "nombre": len(liste),
+                "avec_numero": sum(1 for p in liste if p.get("cardmarket_product_id")),
+                "numero_reconnu": sum(1 for p in liste if p.get("cardmarket_product_id") in produits),
+                "nom_reconnu": sum(1 for p in liste if simple(p.get("name")) in noms),
+                "avec_photo": sum(1 for p in liste if p.get("image_url")),
+                "exemples": [[p.get("name"), p.get("cardmarket_product_id")] for p in liste[:5]]}
+            suite = corps.get("next_cursor")
+            if not suite:
+                break
 pathlib.Path("valo_test.json").write_text(json.dumps(resultat, ensure_ascii=False, indent=1), encoding="utf-8")
-print("Essai terminé :", {k: v.get("http") for k, v in resultat.items() if isinstance(v, dict)} or "clé absente")
+print("Essai terminé")
