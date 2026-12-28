@@ -1,47 +1,96 @@
 {
  "cle_presente": true,
- "recherche": {
-  "http": 200,
-  "champs": [
-   "items",
-   "next_cursor"
-  ],
-  "nombre": 20,
-  "champs_produit": [
-   "cardmarket_product_id",
-   "edition",
-   "game",
-   "image_url",
-   "language",
-   "msrp",
-   "name",
-   "product_type",
-   "release_date",
-   "sealed_id",
-   "slug",
-   "tcgplayer_product_id"
-  ],
-  "avec_photo": 20
+ "cardmarket": {
+  "produits": 5316,
+  "exemples": [
+   [
+    929450,
+    "CMTC: Winning Partners Marnie's Grimmsnarl Gift Box"
+   ],
+   [
+    929451,
+    "CMTC: Winning Partners Steven's Metagross Gift Box"
+   ],
+   [
+    929452,
+    "CMTC: Winning Partners Iono's Bellibolt Gift Box"
+   ],
+   [
+    929454,
+    "CMTC: Winning Partners Team Rocket's Mewtwo Gift Box"
+   ],
+   [
+    929455,
+    "Mega Lucario Z ex Premium Collection"
+   ]
+  ]
  },
- "fiche": {
+ "fr1": {
   "http": 200,
-  "champs": [
-   "boosters",
-   "cardmarket_product_id",
-   "cardmarket_url",
-   "edition",
-   "game",
-   "image_url",
-   "language",
-   "msrp",
-   "name",
-   "product_type",
-   "release_date",
-   "sealed_id",
-   "slug",
-   "tcgplayer_product_id",
-   "tcgplayer_url"
-  ],
-  "photo": "https://cdn.valotcg.com/i/Q8ooPrV9ySFiKq-uS2XPS26qusLJAsGMIojyEB7j6ixp6qya6YQYn8A5rgFmv5XKJWI0F1AHXhNjoAQM6iI4YWFW_rMEFl73LUHTG3Km1pfWf9r5Ug1g8GHR_TfHN-DIpMUT9hhEd33YnZ9kUMM4WJY.webp"
+  "nombre": 100,
+  "avec_numero": 0,
+  "numero_reconnu": 0,
+  "nom_reconnu": 0,
+  "avec_photo": 100,
+  "exemples": [
+   [
+    "Collection Spéciale Givrali-VSTAR",
+    null
+   ],
+   [
+    "Collection Premium Combattants Téracristal",
+    null
+   ],
+   [
+    "Collection Premium Dracaufeu-GX",
+    null
+   ],
+   [
+    "Collection Gardiens des îles GX",
+    null
+   ],
+   [
+    "Collection Galar Ouistempo",
+    null
+   ]
+  ]
+ },
+ "fr2": {
+  "http": 200,
+  "nombre": 100,
+  "avec_numero": 0,
+  "numero_reconnu": 0,
+  "nom_reconnu": 2,
+  "avec_photo": 100,
+  "exemples": [
+   [
+    "Duopack EB06 Phanpy",
+    null
+   ],
+   [
+    "Duopack EB06 Morpeko",
+    null
+   ],
+   [
+    "Tripack EB09 Givrali",
+    null
+   ],
+   [
+    "Duopack EV10 Zarude",
+    null
+   ],
+   [
+    "Duopack EV10 Évoli",
+    null
+   ]
+  ]
+ },
+ "fr3": {
+  "http": 429,
+  "erreur": "{\"error\": {\"code\": \"catalog_limit_reached\", \"message\": \"This plan reads up to 250 distinct cards and sealed products per month: 244 already read, 100 new in this request. The ones already read stay available. Upgrade to Starter to read the whole catalogue: https://valotcg.com/developers/pricing\", \"request_id\": \"req_fcedc906930dfcd6f3f10887\", \"docs_url\": \"https://valotcg.com/developers/docs#error-catalog_limit_reached\", \"catalog_items_included\": 250, \"catalog_items_used\": 244, \"catalog_items_requested\": 100, \"resets_at\": \"2027-01-27T00:00:00+00:00\"}}"
+ },
+ "en1": {
+  "http": 429,
+  "erreur": "{\"error\": {\"code\": \"catalog_limit_reached\", \"message\": \"This plan reads up to 250 distinct cards and sealed products per month: 244 already read, 100 new in this request. The ones already read stay available. Upgrade to Starter to read the whole catalogue: https://valotcg.com/developers/pricing\", \"request_id\": \"req_e63b6971a470521663602833\", \"docs_url\": \"https://valotcg.com/developers/docs#error-catalog_limit_reached\", \"catalog_items_included\": 250, \"catalog_items_used\": 244, \"catalog_items_requested\": 100, \"resets_at\": \"2027-01-27T00:00:00+00:00\"}}"
  }
 }
