@@ -698,6 +698,7 @@ Copiées.|Copied.|コピーしました。
 Indiquez un prix de vente et une quantité de {} à {}.|Enter a sale price and a quantity from {0} to {1}.|販売価格と数量（{0}〜{1}）を入力してください。
 Indiquez la valeur actuelle de la carte gradée.|Enter the current value of the graded card.|鑑定済みカードの現在価値を入力してください。
 japonaises|Japanese|日本語版
+anglaises|English|英語版
 françaises|French|フランス語版
 Langue|Language|言語
 Kits du dresseur|Trainer kits|トレーナーキット
@@ -777,8 +778,7 @@ function nommerCarte(c){
   if(c.o==='s') return;
   c.nfr=c.nfr??c.nf;
   const en=c.en||c.n.replace(/ \[.*?\]| \(holo\/reverse\)/g,'');
-  if(LANGUE==='en') c.nf=en;
-  else if(LANGUE==='ja') c.nf=c.nj||en;
+  c.nf=LANGUE==='en'||enVO(c)?en:LANGUE==='ja'?c.nj||en:c.nfr;
 }
 function localiser(d){
   for(const e of Object.values(d.extensions||{}))
@@ -787,6 +787,9 @@ function localiser(d){
   return d;
 }
 let D, vue={lg:'i',set:null,carte:null,tri:'var',note:'10',per:30};
+// Cartes en anglais : mêmes cartes et mêmes prix Cardmarket que les françaises, avec noms, images et liens anglais
+let cartesEn=relire('cartesen',false);
+const enVO=c=>cartesEn&&c.o==='i';
 const $=i=>document.getElementById(i), eur=n=>n.toFixed(2).replace('.',',')+' €';
 const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 function courbe(h,cl,H){
@@ -862,7 +865,7 @@ function photo(c,q='low'){
   let u=c.img||'', secours='';
   if(u && !u.startsWith('http')){
     u='https://assets.tcgdex.net/'+u;
-    if(c.o==='i'&&LANGUE==='fr'){secours=u+`/${q}.webp`;u=u.replace('/en/','/fr/')}
+    if(c.o==='i'&&LANGUE==='fr'&&!cartesEn){secours=u+`/${q}.webp`;u=u.replace('/en/','/fr/')}
     u+=`/${q}.webp`;
   }
   const tag=u?`<img loading="lazy" alt="" src="${esc(u)}" data-s="${esc(secours)}" onerror="if(this.dataset.s){this.src=this.dataset.s;this.dataset.s=''}else this.remove()">`:'';
@@ -909,9 +912,9 @@ function choixGrade(c){
   if(!c.gr) return '';
   const g=gradee(c);
   const soc=['PSA','PCA','CCC','CGC','BGS','Autre'].map(x=>`<option${g?.soc===x?' selected':''}>${x}</option>`).join('');
-  const url=q=>'https://www.ebay.fr/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent(q);
+  const url=q=>'https://www.ebay.fr/sch/i.html?LH_PrefLoc=1&LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent(q);
   return `<label>Gradation<select id="gs">${soc}</select></label><div class="duo"><label>Note<input id="gn" inputmode="decimal" value="${esc(g?.note||'')}"></label><label>Valeur actuelle, par carte (€)<input id="gv" inputmode="decimal" value="${g?.valeur||''}"></label></div><p>Carte gradée : notez sa valeur d’après les ventes. Elle ne change pas toute seule.</p>`
-    +(g?`<p><a href="${url(`pokemon ${c.nfr||titre(c)} ${c.num||''} ${texteGrade(g)}`)}">Voir les ventes eBay en ${esc(texteGrade(g))}</a></p>`:'')+'<p id="gm" class="dn" role="status"></p>';
+    +(g?`<p><a href="${url(`pokemon ${enVO(c)?c.nf+' '+(c.num||'')+' anglais':(c.nfr||titre(c))+' '+(c.num||'')} ${texteGrade(g)}`)}">Voir les ventes eBay en ${esc(texteGrade(g))}</a></p>`:'')+'<p id="gm" class="dn" role="status"></p>';
 }
 function gain(c){
   if(!premium()) return '';
@@ -1277,14 +1280,15 @@ function ebay(c){
     const n=encodeURIComponent('pokemon '+c.n), u='https://www.ebay.fr/sch/i.html?LH_PrefLoc=1&_nkw='+n;
     return `<h2>Ventes et annonces</h2><a href="${u}&LH_Sold=1&LH_Complete=1" target="_blank" rel="noopener">Vendus sur eBay (France)</a><a href="${u}" target="_blank" rel="noopener">En vente sur eBay</a><a href="https://www.vinted.fr/catalog?search_text=${n}" target="_blank" rel="noopener">Chercher sur Vinted</a><p>Les noms sont en anglais : vérifiez la langue du produit avant d’acheter.</p>`;
   }
-  const nom=c.r||c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim()+(c.s?' '+c.s:'');
-  const base='pokemon '+nom+(c.o==='j'?' japonais':'');
+  const anglais=c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim();
+  const nom=enVO(c)?[c.en||anglais,c.num||c.s].filter(Boolean).join(' '):c.r||anglais+(c.s?' '+c.s:'');
+  const base='pokemon '+nom+(c.o==='j'?' japonais':enVO(c)?' anglais':'');
   const url=q=>'https://www.ebay.fr/sch/i.html?LH_PrefLoc=1&_nkw='+encodeURIComponent(q);
   const vendues='&LH_Sold=1&LH_Complete=1';
   const notes=['10','9.5','9','8'].map(n=>`<option${n===vue.note?' selected':''}>${n}</option>`).join('');
   const societes=['PSA','PCA','CCC','CGC'].filter(s=>!(s==='PSA'&&vue.note==='9.5'));
   const sites=`<a href="https://www.vinted.fr/catalog?search_text=${encodeURIComponent(base)}">Chercher sur Vinted</a><a href="${url(base)}">En vente sur eBay</a>`;
-  const ventes=`<h2>Ventes conclues en France</h2><a href="${url(base)}${vendues}" target="_blank" rel="noopener">Vendues sur eBay</a><a href="https://maptcg.com/prix" target="_blank" rel="noopener">Cote MapTCG (ventes eBay France)</a><a href="https://www.upcards.fr/cartes" target="_blank" rel="noopener">Cote Upcards (ventes eBay France)</a><p>Sur MapTCG et Upcards, tapez le nom et le numéro : <b>${esc([c.nfr||c.nf||c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim(),c.num].filter(Boolean).join(' '))}</b></p>`;
+  const ventes=`<h2>Ventes conclues en France</h2><a href="${url(base)}${vendues}" target="_blank" rel="noopener">Vendues sur eBay</a><a href="https://maptcg.com/prix" target="_blank" rel="noopener">Cote MapTCG (ventes eBay France)</a><a href="https://www.upcards.fr/cartes" target="_blank" rel="noopener">Cote Upcards (ventes eBay France)</a><p>Sur MapTCG et Upcards, tapez le nom et le numéro : <b>${esc([(enVO(c)?c.nf:c.nfr||c.nf)||c.n.replace(/\[.*?\]|\(holo\/reverse\)/g,'').trim(),c.num].filter(Boolean).join(' '))}</b></p>`;
   // Les cartes gradées d’abord, puis les annonces Cardmarket, puis les ventes et les autres sites
   return `<h2>Cartes gradées</h2><select id="note" aria-label="Note">${notes}</select><table>`
     +societes.map(s=>{const u=url(base+' '+s+' '+vue.note);return `<tr><td>${s} ${vue.note}</td><td><a href="${u}${vendues}">Vendues</a></td><td><a href="${u}">En vente</a></td></tr>`}).join('')
@@ -1507,7 +1511,7 @@ function detail(c){
   const autre=D.cartes.findIndex(x=>x!==c&&x.id===c.id);
   const versions=autre<0?'':`<nav>${[c,D.cartes[autre]].sort((a,b)=>holo(a)-holo(b)).map(x=>`<button data-version="${D.cartes.indexOf(x)}" class="${x===c?'on':''}">${holo(x)?'Holo / reverse':'Normale'} · ${eur(x.p)}</button>`).join('')}</nav>`;
   return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur${voulu?' on':''}" data-f="${esc(k)}" aria-label="Favori" aria-pressed="${voulu}">${icone(I.coeur)}</button></div><p>${esc([c.num&&'n° '+c.num,nomExt(c)].filter(Boolean).join(' · '))}</p>`
-    +`<div class="r gd">${photo(c,'high')}${gain(c)}${gain(copie(c))}</div>${fleches}${versions}<nav>${onglets}</nav><div class="big">${contenu}</div>`;
+    +`${enVO(c)?'<p>Prix Cardmarket, toutes langues confondues.</p>':''}<div class="r gd">${photo(c,'high')}${gain(c)}${gain(copie(c))}</div>${fleches}${versions}<nav>${onglets}</nav><div class="big">${contenu}</div>`;
 }
 function rail(titre,l){
   return `<h2>${titre}</h2>`+(l.length?`<div class="rail">${l.map(mini).join('')}</div>`:'<p>Aucune pour le moment.</p>');
@@ -1721,7 +1725,7 @@ function voir(){
   // l’icône de filtre n’a de sens que sur l’accueil et les listes
   $('zf').innerHTML=vue.carte==null&&($('q').value||vue.set!=='$'&&vue.set!=='%')?menuUnivers()+tranches():'';
   if(!D)return;
-  $('lg').textContent=vue.lg==='i'?'FR':'JP';
+  $('lg').textContent=vue.lg==='i'?(cartesEn?'EN':'FR'):'JP';
   $('q').placeholder=vue.lg==='s'?'Chercher un produit':'Chercher une carte';
   $('lg').hidden=vue.lg==='s'||vue.carte!=null||vue.set==='$'||vue.set==='%';
   const retour=`<a id="retour" href="#">${icone(I.retour)}Retour</a>`;
@@ -1741,7 +1745,12 @@ $('vue').addEventListener('change',e=>{
   if(e.target.id!=='etat') return;
   ecrire('etatmin',+e.target.value);const y=scrollY;voir();scrollTo(0,y);
 });
-$('lg').onclick=()=>{vue={...vue,lg:vue.lg==='i'?'j':'i',set:null,carte:null};$('q').value='';voir()};
+// Le bouton passe de FR à EN, puis à JP
+$('lg').onclick=()=>{
+  let lg=vue.lg;
+  if(lg==='i'&&!cartesEn) cartesEn=true; else if(lg==='i') lg='j'; else {lg='i';cartesEn=false}
+  ecrire('cartesen',cartesEn);D?.cartes.forEach(nommerCarte);
+  vue={...vue,lg,set:null,carte:null};$('q').value='';voir()};
 // Toucher le logo ou le nom ramène à l’accueil
 const allerAccueil=()=>{if(!D)return;avis='';collOuverte=null;ouvert=false;erreurVerrou='';vue.set=null;vue.carte=null;$('q').value='';voir();scrollTo(0,0)};
 for(const e of document.querySelectorAll('header .logo, header h1')){e.style.cursor='pointer';e.onclick=allerAccueil}
@@ -2017,8 +2026,8 @@ const etatMin=()=>{const e=+lire('etatmin',2);return ETATS[e-1]?e:2};
 const nomEtat=()=>{const e=etatMin();return ETATS[e-1][1]+(e===1?'':' ou mieux')};
 function liens(c){
   const u='https://www.cardmarket.com/fr/Pokemon/Products?idProduct='+encodeURIComponent(c.id);
-  const l=c.o==='j'?[['japonaises',7]]:c.o?[['françaises',2]]:[['françaises',2],['japonaises',7]];
-  return '<h2>En vente actuellement</h2>'+`<label>État minimum<select id="etat">${ETATS.map(([v,n])=>`<option value="${v}"${v===etatMin()?' selected':''}>${n}</option>`).join('')}</select></label><p>Ce choix filtre les annonces, pas le prix affiché par CardRise.</p>`+l.map(([n,i])=>`<a href="${u}&language=${i}&minCondition=${etatMin()}&sellerCountry=12">Annonces ${n}, ${nomEtat()}, vendeurs français</a>`).join('')+`<a href="${u}">Toutes les annonces</a>`;
+  const l=c.o==='j'?[['japonaises',7]]:enVO(c)?[['anglaises',1]]:c.o?[['françaises',2]]:[['françaises',2],['japonaises',7]];
+  return '<h2>En vente actuellement</h2>'+`<label>État minimum<select id="etat">${ETATS.map(([v,n])=>`<option value="${v}"${v===etatMin()?' selected':''}>${n}</option>`).join('')}</select></label><p>Ce choix filtre les annonces, pas le prix affiché par CardRise.</p>`+l.map(([n,i])=>`<a href="${u}&language=${i}&minCondition=${etatMin()}&sellerCountry=12">Annonces ${n}, ${nomEtat()}, vendeurs français</a>`).join('')+`<a href="${u}&sellerCountry=12">Toutes les annonces</a>`;
 }
 // Écarte les prix aberrants et les variations non fiables
 function evaluer(c,j){
