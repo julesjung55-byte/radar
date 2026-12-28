@@ -77,7 +77,7 @@ input{background:var(--su);border-color:transparent;border-radius:14px}
 input:focus,select:focus{outline:2px solid var(--ac)}
 select{background:var(--su);border-color:transparent}
 nav{border:0;background:var(--su);border-radius:14px;padding:4px}
-nav button{border:0;border-radius:11px;padding:10px 4px;font-size:15px}
+nav button{border:0;border-radius:11px;padding:10px 4px;font-size:15px;min-width:0;overflow-wrap:anywhere}.per button{min-width:0;overflow-wrap:anywhere}
 nav button.on{background:var(--li)}
 #lg{background:var(--su);border-color:transparent}
 .rail{background:var(--su);border-radius:16px;padding:10px}
@@ -116,6 +116,7 @@ svg.g{display:block;height:110px;margin-top:10px}
 .filtre summary{display:inline-flex;align-items:center;gap:8px;list-style:none;cursor:pointer;background:var(--su);border-radius:99px;padding:10px 12px;font-size:14px}
 .filtre summary::-webkit-details-marker{display:none}
 .filtre .tranches{position:absolute;left:0;right:0;top:100%;z-index:20;margin:6px 0 0;padding:10px;background:var(--bg);border:1px solid var(--li);border-radius:18px;box-shadow:0 10px 30px #000c}
+.filtre .tranches button{flex:1 1 auto;white-space:normal;min-width:0;max-width:100%}
 header{gap:10px}header h1{flex:1;min-width:0;font-size:24px}.logo{width:44px;height:44px;flex:none;border-radius:11px}
 .releve{text-align:center;color:var(--mu);font-size:12px;margin:20px 0 8px}
 #reg{flex:none;position:relative;width:34px;height:34px;padding:0;border-radius:50%;background:var(--su);border:1px solid var(--li)}
@@ -227,6 +228,7 @@ h2 .i-hausse{color:var(--up)}h2 .i-baisse{color:var(--dn)}h2 .i-etoile,h2 .i-sac
 .vedette.entre.recul>*:not(.points):not(.fleche){animation-name:recul}@keyframes recul{from{opacity:0;transform:translateX(-24px)}}
 .vedette.entre>.fleche{animation:none}
 @media (prefers-reduced-motion:reduce){.vedette{animation:none}}
+.grille{grid-template-columns:repeat(2,minmax(0,1fr))}.grille .e{min-width:0;overflow-wrap:anywhere}
 </style>
 <header><img class="logo" src="icone.png?v=4" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">FR</button><div id="zf"></div></div>
@@ -810,7 +812,17 @@ function graphe(tous,achat,periode=vue.per){
 const pilule=(g,base)=>`<span class="pill ${g<0?'dn':'up'}">${signe(g)} (${(g>0?'+':'')+(g/base*100).toFixed(1).replace('.',',')} %)</span>`;
 // Frais de revente, réglables dans « Mes cartes »
 let frais={com:5,envoi:0};
-try{frais={...frais,...JSON.parse(localStorage.getItem('frais'))}}catch(e){}
+// Donnée enregistrée : ignorée si elle est abîmée ou n’a pas la forme attendue
+function relire(nom,defaut){
+  try{
+    const v=JSON.parse(localStorage.getItem(nom)), forme=x=>Array.isArray(x)?'liste':x===null?'vide':typeof x;
+    if(forme(v)!==forme(defaut)) return defaut;
+    if(forme(v)==='liste') return v.filter(x=>x!=null);
+    if(forme(v)==='object') return Object.fromEntries(Object.entries(v).filter(([,x])=>x!=null));
+    return v;
+  }catch(e){return defaut}
+}
+frais={...frais,...relire('frais',{})};
 // Gain une fois la commission et l’envoi retirés
 const net=c=>{const m=miennes[cle(c)];return (val(c)*(1-frais.com/100)-frais.envoi-m.achat)*m.qte};
 const rentable=c=>(miennes[cle(c)].achat+frais.envoi)/(1-frais.com/100);
@@ -856,7 +868,7 @@ const mini=c=>`<div class="m" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${
 const cle=c=>c.id+(c.n.includes('(holo/reverse)')?'h':'')+(c.gr?'#g':'');
 const copie=c=>Object.assign(Object.create(c),{gr:true,base:c});
 let favoris=[];
-try{favoris=JSON.parse(localStorage.getItem('favoris'))||[]}catch(e){}
+favoris=relire('favoris',[]).filter(k=>typeof k==='string');
 // Hausse au-dessus du seuil selon le prix, confirmée et non fragile
 function opportunite(c){
   if(fiabilite(c)==='douteux'||peuVendue(c)) return false;
@@ -864,7 +876,7 @@ function opportunite(c){
   return c.ok&&c.c>=seuil&&!c.f&&confirmation(c).includes('✔︎');
 }
 let miennes={};
-try{miennes=JSON.parse(localStorage.getItem('miennes'))||{}}catch(e){}
+miennes=Object.fromEntries(Object.entries(relire('miennes',{})).filter(([,m])=>typeof m==='object'&&m.qte>0));
 // Les cartes gradées enregistrées avant prennent la nouvelle clé
 function migrer(){
   for(const [k,m] of Object.entries(miennes)) if(m.grade&&!k.endsWith('#g')){miennes[k+'#g']=m;delete miennes[k]}
@@ -1113,7 +1125,7 @@ function recents(){
   const achats=Object.values(miennes).sort((a,b)=>(b.le||0)-(a.le||0)).slice(0,20)
     .map(m=>`<div class="mc"><b>${esc(m.nom)}${m.grade?' · '+esc(texteGrade(m.grade)):''}</b><p>${m.le?'Ajoutée le '+jour(m.le):'Date non enregistrée'} · ${m.qte} × ${m.achat?depense(m.achat):'prix non saisi'}</p></div>`).join('');
   const vendues=[...ventes].sort((a,b)=>b.id-a.id).slice(0,20)
-    .map(v=>`<div class="mc"><b>${esc(v.nom)}${v.grade?' · '+esc(texteGrade(v.grade)):''}</b><p>Vendue le ${esc(v.date)} · ${v.qte} × vendue ${recette(v.prix)}, achetée ${depense(v.achat)}</p><p class="${benefice(v)<0?'dn':'up'}">${benefice(v)<0?'Perte':'Bénéfice'} : ${signe(benefice(v))}</p></div>`).join('');
+    .map(v=>`<div class="mc"><b>${esc(v.nom)}${v.grade?' · '+esc(texteGrade(v.grade)):''}</b><p>Vendue le ${esc(v.date)} · ${v.qte} × vendue ${recette(v.prix)}, achetée ${depense(v.achat)}</p><p class="${benefice(v)<0?'dn':'up'}">${benefice(v)<0?'Perte':'Bénéfice'} : ${signe(benefice(v))}</p><button class="fav" data-annule="${v.id}">Annuler cette vente</button></div>`).join('');
   return sousOnglets()+'<h2><i class=i-panier></i> Achats récents</h2>'+(achats||'<p>Aucun achat enregistré.</p>')+'<p>Seules les cartes que vous possédez encore apparaissent ici.</p>'
     +'<h2><i class=i-pieces></i> Ventes récentes</h2>'+(vendues||'<p>Aucune vente enregistrée.</p>');
 }
@@ -1344,9 +1356,9 @@ function comparateur(c){
 // Prix cibles et journal des ventes, gardés sur l’appareil
 const lire=(nom,defaut)=>{try{return JSON.parse(localStorage.getItem(nom))||defaut}catch(e){return defaut}};
 const ecrire=(nom,v)=>{try{localStorage.setItem(nom,JSON.stringify(v))}catch(e){}};
-let cibles=lire('cibles',{}), ventes=lire('ventes',[]);
+let cibles=relire('cibles',{}), ventes=relire('ventes',[]).filter(v=>typeof v==='object');
 // Ventes relevées à la main (eBay, etc.) et seuil d’alerte sur les cartes possédées (0 = désactivé)
-let observes=lire('observes',{}), seuil=+lire('seuil','20');
+let observes=relire('observes',{}), seuil=+lire('seuil','20');
 const aujourdhui=()=>new Date().toLocaleDateString('sv-SE');
 function observe(c){
   const k=cle(c), l=[...(observes[k]||[])].sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id);
@@ -1373,7 +1385,7 @@ function cible(c){
   return `<h2><i class=i-cloche></i> Prix cible</h2>${etat}${choix('Pour acheter, s’il descend à :',[-10,-20])}${choix('Pour vendre, s’il monte à :',[10,20])}<label>Ou un autre prix (€)<input id="cb" type="text" inputmode="decimal" autocomplete="off"></label><button class="fav" data-cible="${k}">Suivre ce prix</button><p id="cm" class="dn" role="status"></p>${t?`<button class="fav" data-nocible="${k}">Retirer le prix cible</button>`:''}${boutonAlertes()}`;
 }
 // Anciens mouvements saisis à la main : plus affichés, mais gardés dans la sauvegarde
-let porte=lire('porte',[]);
+let porte=relire('porte',[]);
 // Gain ou perte de chaque jour sur les cartes possédées aujourd’hui
 function evolution(){
   const l=possedees();
@@ -1620,7 +1632,7 @@ function groupes(ext,nb){
 }
 // Volet : extensions à afficher sur l’accueil. Rien de coché = tout est affiché.
 let extsel=[];
-try{extsel=JSON.parse(localStorage.getItem('extsel'))||[]}catch(e){}
+extsel=relire('extsel',[]).filter(k=>typeof k==='string');
 const extsLangue=()=>Object.keys(D.extensions).filter(k=>k.startsWith(vue.lg+':')).sort((a,b)=>(D.extensions[b].d||'').localeCompare(D.extensions[a].d||''));
 const choisies=()=>extsel.filter(k=>k.startsWith(vue.lg+':')&&D.extensions[k]);
 const dansExt=c=>{const s=choisies();return !s.length||s.includes(c.x)};
@@ -1981,7 +1993,7 @@ $('vue').onclick=e=>{
 };
 // États minimum proposés par Cardmarket (valeur du paramètre minCondition)
 const ETATS=[[1,'Mint'],[2,'Near Mint'],[3,'Excellent'],[4,'Good'],[5,'Light Played'],[6,'Played'],[7,'Poor']];
-const etatMin=()=>+lire('etatmin',2)||2;
+const etatMin=()=>{const e=+lire('etatmin',2);return ETATS[e-1]?e:2};
 const nomEtat=()=>{const e=etatMin();return ETATS[e-1][1]+(e===1?'':' ou mieux')};
 function liens(c){
   const u='https://www.cardmarket.com/fr/Pokemon/Products?idProduct='+encodeURIComponent(c.id);
