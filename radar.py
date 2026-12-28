@@ -139,11 +139,15 @@ anciens = [i for i, d in enumerate(jours) if d <= limite]
 ref = anciens[-1] if anciens else 0
 noms = {c["idProduct"]: c["name"] for c in charger(CARTES)["products"]}
 
-def categorie_scelle(texte):
+def categorie_scelle(texte, nom=""):
     """Rayon français d'un produit scellé d'après sa catégorie Cardmarket, ou None pour l'écarter."""
     t = (texte or "").lower()
     if "coin" in t or "lot" in t.split():
         return None
+    # Cardmarket ne range pas forcément les coffrets dresseur d’élite à part : on les reconnaît à leur nom
+    n = (nom or "").lower()
+    if "elite trainer box" in n and "sleeve" not in n:
+        return "Coffrets dresseur d’élite"
     for mot, rayon in [("elite trainer", "Coffrets dresseur d’élite"), ("display", "Displays"), ("booster box", "Displays"),
                        ("blister", "Blisters"), ("booster", "Boosters"), ("tin", "Pokébox"), ("trainer kit", "Kits du dresseur"),
                        ("deck", "Decks"), ("box", "Coffrets")]:
@@ -155,7 +159,7 @@ def categorie_scelle(texte):
 scelles = {}
 try:
     for p in charger(BASE + "productList/products_nonsingles_6.json")["products"]:
-        rayon = categorie_scelle(p.get("categoryName"))
+        rayon = categorie_scelle(p.get("categoryName"), p.get("name"))
         if rayon:
             scelles[p["idProduct"]] = (p["name"], rayon)
 except Exception as e:
