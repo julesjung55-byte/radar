@@ -1,5 +1,5 @@
 import hashlib
-import datetime as dt, gzip, json, os, pathlib, time, urllib.error, urllib.request
+import datetime as dt, gzip, json, os, pathlib, re, time, urllib.error, urllib.request
 from zoneinfo import ZoneInfo
 
 BASE = "https://downloads.s3.cardmarket.com/productCatalog/"
@@ -195,6 +195,7 @@ try:
 except Exception as e:
     print("Noms français des cartes indisponibles :", repr(e))
 
+logos_en = {}  # nom anglais de l’extension -> logo, pour illustrer les produits scellés
 CATALOGUE = "https://raw.githubusercontent.com/ZyzyThePizi/pokemon-price-data/main/catalog/v2/"
 try:
     t = charger(CATALOGUE + "sets.json")
@@ -204,6 +205,8 @@ try:
         langue, ident = l[f("lang")], l[f("id")]
         nom_set = l[f("nameEn")] or l[f("name")]
         image_set, date = l[f("logo")], l[f("releaseDate")]
+        if langue == "en" and image_set and len(nom_set or "") > 2:
+            logos_en[(l[f("nameEn")] or l[f("name")]).lower()] = logo(image_set)
         if langue == "en" and ident in francais:
             nom_set = francais[ident].get("name") or nom_set
             image_set = francais[ident].get("logo") or image_set
@@ -244,10 +247,15 @@ def instable(historique):
     r = [b / a for a, b in zip(v, v[1:])]
     return any(x >= 1.25 for x in r) and any(x <= 0.8 for x in r)
 
+def logo_scelle(nom):
+    """Logo de l’extension dont le nom (le plus long) figure dans celui du produit."""
+    trouves = [e for e in logos_en if re.search(rf"(?<!\w){re.escape(e)}(?!\w)", nom.lower())]
+    return logos_en[max(trouves, key=len)] if trouves else ""
+
 # Les produits scellés suivent le même chemin que les cartes, avec « s » comme origine
 for ident, (nom, rayon) in scelles.items():
     noms[ident] = nom
-    series[str(ident)] = [rayon, "s", "", "s:" + rayon, "", nom, ""]
+    series[str(ident)] = [rayon, "s", logo_scelle(nom), "s:" + rayon, "", nom, ""]
     extensions["s:" + rayon] = {"n": rayon, "logo": "", "d": "", "g": "Catégories"}
     cle = f"{ident}|"
     if cle in prix:

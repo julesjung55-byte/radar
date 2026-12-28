@@ -147,6 +147,7 @@ nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #reg .cour.or,#reg .cour.diam{width:21px;height:17px;margin-left:-10px;top:-10px}h2 .cour.diam{width:22px;height:18px}.cour.or{width:18px;height:15px}
 .img .sc{display:block;padding:3px;overflow:hidden;line-height:1.25;color:var(--fg);text-align:center}.m .img .sc{font-size:9px}
 #zf{display:flex;gap:6px;align-items:stretch}#zf:empty{display:none}#zf .filtre summary{height:100%;box-sizing:border-box}
+.img .sc img{position:static;display:block;margin:0 auto;width:100%;height:auto;max-height:60px;object-fit:contain;box-shadow:none}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
@@ -213,6 +214,8 @@ const bilan=(t,titre,periode)=>`<small>${titre}</small><span class="gros">${eur(
 const icone=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const I={retour:'M15 5l-7 7 7 7',plus:'M12 5v14M5 12h14',coche:'M5 13l4 4L19 7',coeur:'M12 20s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.1-8 11-8 11z'};
 function photo(c){
+  // Produit scellé : logo de l’extension quand on le connaît, et toujours le nom
+  if(c.o==='s') return `<div class="img"><span class="sc">${c.img?`<img loading="lazy" alt="" src="${esc(c.img)}" onerror="this.replaceWith('📦')">`:'📦'}<br>${esc(c.n)}</span></div>`;
   let u=c.img||'', secours='';
   if(u && !u.startsWith('http')){
     u='https://assets.tcgdex.net/'+u;
@@ -220,7 +223,7 @@ function photo(c){
     u+='/high.webp';
   }
   const tag=u?`<img loading="lazy" alt="" src="${esc(u)}" data-s="${esc(secours)}" onerror="if(this.dataset.s){this.src=this.dataset.s;this.dataset.s=''}else this.remove()">`:'';
-  return `<div class="img">${c.o==='s'?'<span class="sc">📦<br>'+esc(c.n)+'</span>':'Image indisponible'}${tag}</div>`;
+  return `<div class="img">Image indisponible${tag}</div>`;
 }
 const badge=c=>sansCourbe(c)?'':`<span class="${c.c<0?'dn':'up'}">${c.ok?(c.c>0?'+':'')+String(c.c).replace('.',',')+' %':c.instable?'⚠️ Prix instable':'non fiable'}</span>`;
 const fragile=c=>c.f?'<small class="w">⚠️ Hausse fragile</small>':'';
