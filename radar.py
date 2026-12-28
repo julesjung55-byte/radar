@@ -339,7 +339,9 @@ def photos_scelles(voulus, cle_api, maximum=90):
     print("Photos de produits scellés :", len(avec), "- demandes :", demandes)
     return avec
 
-en_vente = sorted((i for i in scelles if f"{i}|" in prix), key=lambda i: -prix[f"{i}|"])
+# Les coffrets dresseur d’élite reçoivent leur photo en premier, puis les produits les plus chers
+en_vente = sorted((i for i in scelles if f"{i}|" in prix),
+                  key=lambda i: (scelles[i][1] != "Coffrets dresseur d’élite", -prix[f"{i}|"]))
 avec_photo = photos_scelles({i: scelles[i][0] for i in en_vente}, os.environ.get("POKEWALLET_KEY", "").strip())
 
 # Les produits scellés suivent le même chemin que les cartes, avec « s » comme origine
