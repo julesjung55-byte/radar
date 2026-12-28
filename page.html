@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-title" content="CardRise">
 <title>CardRise</title>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icone.png?v=3">
+<link rel="apple-touch-icon" href="icone.png?v=4">
 <meta name="theme-color" content="#101113">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'sombre'}catch(e){}</script>
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -228,7 +228,7 @@ h2 .i-hausse{color:var(--up)}h2 .i-baisse{color:var(--dn)}h2 .i-etoile,h2 .i-sac
 .vedette.entre>.fleche{animation:none}
 @media (prefers-reduced-motion:reduce){.vedette{animation:none}}
 </style>
-<header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
+<header><img class="logo" src="icone.png?v=4" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">FR</button><div id="zf"></div></div>
 <main id="vue"></main>
 <p id="credit" style="text-align:center;font-size:11px;color:var(--mut,var(--mu));margin:18px 0">Ventes réelles · Data: ValoTCG</p>
@@ -245,7 +245,7 @@ La star du moment|Star of the moment|今の注目カード
 Ça dégringole|Tumbling down|急降下
 Mes chouchous|My darlings|推しカード
 Carte en vedette|Featured card|注目のカード
-Parmi les plus fortes hausses sur 1 mois. Elle peut rebaisser.|One of the biggest rises over 1 month. It can fall again.|1か月の値上がり上位カード。下がることもあります。
+Une des plus belles montées du mois. Elle peut redescendre.|One of this month's best climbs. It can come back down.|今月の急上昇カードの一枚。下がることもあります。
 Mon classeur|My binder|マイバインダー
 Apparence|Appearance|外観
 Sombre|Dark|ダーク
@@ -255,7 +255,7 @@ Toutes|All|すべて
 Extensions affichées|Sets shown|表示する拡張パック
 Tout sélectionner|Select all|すべて選択
 Réinitialiser|Reset|リセット
-Aucune case cochée : tout est affiché.|Nothing ticked: everything is shown.|未選択の場合はすべて表示します。
+Rien de coché : vous voyez tout.|Nothing ticked: you see everything.|未選択の場合はすべて表示します。
 Voir les cartes|Show cards|カードを見る
 Payer par carte|Pay by card|カードで支払う
 Payer par carte · bientôt|Pay by card · soon|カードで支払う・近日公開
@@ -268,7 +268,7 @@ Chercher une carte|Search for a card|カードを検索
 Chercher un produit|Search for a product|商品を検索
 Changer la langue des cartes|Change card language|カードの言語を変更
 Ventes réelles · Data: ValoTCG|Real sales · Data: ValoTCG|実売データ · Data: ValoTCG
-Données indisponibles pour le moment. Réessayez dans quelques minutes.|Data unavailable for now. Try again in a few minutes.|現在データを利用できません。数分後にもう一度お試しください。
+Les prix ne répondent pas. Réessayez dans quelques minutes.|Prices aren't responding. Try again in a few minutes.|価格を取得できません。数分後にもう一度お試しください。
 Hier|Yesterday|昨日
 {} jours|{0} days|{0}日
 {} mois|{0} months|{0}ヶ月
@@ -279,14 +279,14 @@ Si vous vendez, après frais :|If you sell, after fees:|売却した場合（手
 Image indisponible|No image|画像なし
 Prix instable|Unstable price|価格不安定
 À vérifier|To check|要確認
-Écart de {} % en {} mois : souvent dû à quelques offres isolées. Regardez les ventes conclues avant d’acheter.|{0} % change in {1} month: often caused by a few unusual offers. Check completed sales before buying.|{1}ヶ月で{0} %の変動：一部の極端な出品が原因のことがあります。購入前に取引実績を確認してください。
+Écart de {} % en {} mois : souvent à cause de quelques annonces isolées. Regardez les ventes avant d’acheter.|{0} % change in {1} month: often caused by a few unusual offers. Check completed sales before buying.|{1}ヶ月で{0} %の変動：一部の極端な出品が原因のことがあります。購入前に取引実績を確認してください。
 non fiable|unreliable|信頼性低
 Hausse fragile|Fragile rise|不安定な上昇
 Gradation|Grading|鑑定
 Autre|Other|その他
 Note|Grade|グレード
 Valeur actuelle, par carte (€)|Current value, per card (€)|現在の価値（1枚あたり・€）
-Pour une carte gradée, notez sa valeur d’après les ventes réelles : elle ne bouge pas toute seule.|For a graded card, enter its value from real sales: it does not update by itself.|鑑定済みカードは実際の売買価格を入力してください。自動では更新されません。
+Carte gradée : notez sa valeur d’après les ventes. Elle ne change pas toute seule.|Graded card: enter its value from sales. It won't update by itself.|鑑定済みカードは実際の売買価格を入力してください。自動では更新されません。
 {} × achetée {} € : {} €|{0} × bought at {1} €: {2} €|{0} × {1} €で購入：{2} €
 Mon produit|My product|マイ商品
 Ma carte|My card|マイカード
@@ -301,11 +301,11 @@ Mes cartes|My cards|マイカード
 : prix introuvable pour le moment.|: price not found for now.|：現在価格が見つかりません。
 Retirer|Remove|削除
 Ajouter une carte|Add a card|カードを追加
-Cherchez son nom, touchez-la, puis « Je la possède ».|Search its name, tap it, then “I own it”.|名前を検索してタップし、「持っている」を押してください。
-Frais de revente et sauvegarde : dans les réglages, avec le bouton en haut à droite.|Resale fees and backup: in Settings, via the top-right button.|販売手数料とバックアップは右上の設定ボタンから。
+Tapez son nom, touchez-la, puis « Je la possède ».|Type its name, tap it, then “I own it”.|名前を検索してタップし、「持っている」を押してください。
+Frais de vente et sauvegarde sont dans les réglages, en haut à droite.|Selling fees and backup are in Settings, top right.|販売手数料とバックアップは右上の設定ボタンから。
 CardRise Diamant|CardRise Diamond|CardRise ダイヤモンド
 Diamant|Diamond|ダイヤモンド
-Tout le Gold, plus l’indice de fiabilité des prix et l’aide à l’achat : repérage des baisses et notification pour vos favoris.|Everything in Gold, plus the price reliability rating and buying help: price drops spotted and notifications for your favourites.|ゴールドの全機能に加え、価格の信頼度と購入サポート：値下がりの検出とお気に入りの通知。
+Tout le Gold, plus la fiabilité des prix et l’aide à l’achat : on vous prévient quand un favori baisse.|All of Gold, plus price reliability and buying help: we tell you when a favourite drops.|ゴールドの全機能に加え、価格の信頼度と購入サポート：お気に入りが下がると通知します。
 {} € / mois|{0} € / month|月額 {0} €
 Bientôt disponible : aucun paiement n’est possible pour le moment.|Coming soon: no payment is possible for now.|近日公開：現在お支払いはできません。
 Porte-monnaie, collection, alertes de prix, achats et ventes et bilan.|Wallet, collection, price alerts, purchases, sales and reports.|ウォレット、コレクション、価格アラート、売買記録と収支。
@@ -329,7 +329,7 @@ Téléphone|Phone|電話番号
 Enregistrées à mesure que vous écrivez, sur cet appareil seulement. Elles ne sont pas envoyées en ligne et ne sont pas dans la sauvegarde.|Saved as you type, on this device only. They are not sent online and are not included in the backup.|入力と同時にこの端末にのみ保存されます。オンラインには送信されず、バックアップにも含まれません。
 Informations protégées|Protected information|保護された情報
 Déverrouiller|Unlock|ロック解除
-Face ID ou le code de votre iPhone. La première fois, l’iPhone propose de créer une clé d’accès « CardRise » : acceptez.|Face ID or your iPhone passcode. The first time, your iPhone offers to create a “CardRise” passkey: accept.|Face IDまたはiPhoneのパスコードを使います。初回は「CardRise」のパスキー作成を許可してください。
+Face ID ou code de l’iPhone. La première fois, acceptez la clé d’accès « CardRise ».|Face ID or iPhone passcode. The first time, accept the “CardRise” passkey.|Face IDまたはiPhoneのパスコードを使います。初回は「CardRise」のパスキー作成を許可してください。
 Recréer le verrou|Reset the lock|ロックを作り直す
 Rien pour l’instant.|Nothing yet.|まだありません。
 Profil|Profile|プロフィール
@@ -347,11 +347,11 @@ Mes frais|My fees|手数料
 Commission|Commission|手数料率
 Envoi par carte|Shipping per card|1枚あたりの送料
 Verrouiller|Lock|ロックする
-Ce verrou cache cet onglet seulement. Le porte-monnaie et les fiches des cartes restent visibles sans code.|This lock only hides this tab. The wallet and card pages remain visible without a code.|このロックはこのタブのみを隠します。ウォレットとカードページはコードなしで表示されます。
+Ce code protège cet onglet seulement. Le porte-monnaie et les cartes restent visibles.|This code only protects this tab. The wallet and cards stay visible.|このロックはこのタブのみを隠します。ウォレットとカードページはコードなしで表示されます。
 Autorisation refusée. Vous pouvez la changer dans les Réglages de l’iPhone, à Notifications.|Permission denied. You can change it in iPhone Settings, under Notifications.|許可されませんでした。iPhoneの設定の「通知」で変更できます。
 Activation impossible sur cet appareil.|Cannot be enabled on this device.|この端末では有効にできません。
 Notifications|Notifications|通知
-Indisponibles ici. Il faut iOS {} ou plus récent et CardRise ouverte depuis l’écran d’accueil. Si c’est le cas, copiez votre sauvegarde puis réinstallez l’icône.|Not available here. You need iOS {0} or later and CardRise opened from the Home Screen. If so, copy your backup then reinstall the icon.|ここでは利用できません。iOS {0}以降で、ホーム画面からCardRiseを開く必要があります。その場合はバックアップを取ってからアイコンを再追加してください。
+Impossible ici. Il faut iOS {} ou plus et CardRise ouverte depuis l’écran d’accueil. Si c’est déjà le cas, copiez votre sauvegarde et réinstallez l’icône.|Not available here. You need iOS {0} or later and CardRise opened from the Home Screen. If so, copy your backup then reinstall the icon.|ここでは利用できません。iOS {0}以降で、ホーム画面からCardRiseを開く必要があります。その場合はバックアップを取ってからアイコンを再追加してください。
 Refaire un code|Create a new code|コードを作り直す
 Activer les notifications|Turn on notifications|通知をオンにする
 Terminer l’activation (propriétaire)|Finish setup (owner)|設定を完了する（所有者）
@@ -426,11 +426,11 @@ Gold · Diamant|Gold · Diamond|ゴールド · ダイヤ
 Activé : aperçu gratuit. Porte-monnaie, collection, alertes de prix, achats et ventes et bilan sont ouverts.|Active: free preview. Wallet, collection, price alerts, purchases, sales and reports are unlocked.|有効：無料プレビュー中。ウォレット、コレクション、アラート、売買、収支を利用できます。
 Mode aperçu|Preview mode|プレビューモード
 Gratuite|Free|無料版
-Bouton d’essai, pour comparer les deux versions. Aucun paiement n’est possible pour le moment.|Test buttons to compare versions. No payment is possible for now.|バージョン比較用の試用ボタンです。現在お支払いはできません。
+Pour essayer les deux versions. Rien n’est payant pour le moment.|Try both versions. Nothing is charged for now.|両バージョンをお試しできます。現在は無料です。
 Mon compte|My account|アカウント
 Choisir une photo|Choose a photo|写真を選ぶ
 Mon pseudo|My nickname|ニックネーム
-Ce profil reste sur cet iPhone : il n’y a pas de compte en ligne ni de mot de passe.|This profile stays on this iPhone: there is no online account or password.|プロフィールはこのiPhoneにのみ保存されます。オンラインアカウントやパスワードはありません。
+Votre profil reste sur cet iPhone. Pas de compte, pas de mot de passe.|Your profile stays on this iPhone. No account, no password.|プロフィールはこのiPhoneにのみ保存されます。オンラインアカウントやパスワードはありません。
 Reflet sur les cartes|Card shine effect|カードの光沢
 Activé|On|オン
 Désactivé|Off|オフ
@@ -454,7 +454,7 @@ L’application|The app|アプリについて
 L’application|The app|アプリについて
 CardRise · version|CardRise · version|CardRise · バージョン
 Prix relevés le {}|Prices updated on {0}|価格取得日：{0}
-Prix : Cardmarket, tendance toutes langues et tous états.|Prices: Cardmarket trend, all languages and conditions.|価格：Cardmarketのトレンド（全言語・全状態）。
+Prix Cardmarket, toutes langues et tous états.|Prices: Cardmarket trend, all languages and conditions.|価格：Cardmarketのトレンド（全言語・全状態）。
 Application non officielle, sans lien avec Nintendo ni The Pokémon Company.|Unofficial app, not affiliated with Nintendo or The Pokémon Company.|非公式アプリです。任天堂および株式会社ポケモンとは関係ありません。
 Copiée. Collez-la maintenant dans Notes.|Copied. Now paste it into Notes.|コピーしました。「メモ」に貼り付けてください。
 Porte-monnaie · {} carte|Wallet · {0} card|ウォレット · {0}枚
@@ -463,15 +463,15 @@ Porte-monnaie ({} carte)|Wallet ({0} card)|ウォレット（{0}枚）
 Porte-monnaie ({} cartes)|Wallet ({0} cards)|ウォレット（{0}枚）
 Porte-monnaie|Wallet|ウォレット
 Porte-monnaie · Gold|Wallet · Gold|ウォレット · Gold
-Ajoutez le prix payé pour voir vos gains.|Add the price paid to see your gains.|利益を見るには購入価格を入力してください。
-Ajoutez vos cartes pour suivre leur valeur.|Add your cards to track their value.|カードを追加して価値を追跡しましょう。
+Ajoutez le prix payé pour voir ce que vous gagnez.|Add what you paid to see what you're making.|利益を見るには購入価格を入力してください。
+Ajoutez vos cartes et suivez ce qu’elles valent.|Add your cards and follow what they're worth.|カードを追加して価値を追跡しましょう。
 Indice de fiabilité|Reliability rating|価格の信頼度
 Prix solide|Solid price|信頼できる価格
-Il a évolué récemment et reste proche de la moyenne {} jours.|It moved recently and stays close to the {0}-day average.|最近も変動があり、{0}日平均に近い価格です。
+Il a bougé récemment et reste proche de sa moyenne {} jours.|It moved recently and stays close to the {0}-day average.|最近も変動があり、{0}日平均に近い価格です。
 Prix à vérifier|Price to check|要確認の価格
 Comparez avec des ventes conclues avant d’acheter.|Compare with completed sales before buying.|購入前に実際の取引価格と比較してください。
 Prix douteux|Doubtful price|疑わしい価格
-Instable ou loin de la moyenne {} jours.|Unstable or far from the {0}-day average.|不安定か、{0}日平均から離れています。
+Il fait le yoyo ou s’éloigne de sa moyenne {} jours.|It swings a lot or drifts from its {0}-day average.|不安定か、{0}日平均から離れています。
 Indice, pas une garantie.|An indication, not a guarantee.|目安であり、保証ではありません。
 Aide à l’achat|Buying help|購入サポート
 Alerte baisse|Drop alert|値下がりアラート
@@ -485,7 +485,7 @@ Pas assez de données pour cette carte.|Not enough data for this card.|このカ
 Carte en baisse de {} %|Card down {0} %|{0} %値下がり中
 sous sa moyenne {} jours ({} €).|below its {0}-day average ({1} €).|{0}日平均（{1} €）を下回っています。
 Pas de baisse de {} % sous la moyenne {} jours ({} €).|No {0} % drop below the {1}-day average ({2} €).|{1}日平均（{2} €）から{0} %の下落はありません。
-Information sur les prix Cardmarket, pas un conseil d’achat : une carte peut continuer de baisser. Mettez-la en pour être prévenu.|Cardmarket price information, not buying advice: a card can keep falling. Tap to be notified.|Cardmarketの価格情報であり、購入の推奨ではありません。さらに下がる可能性があります。を付けると通知されます。
+Ce sont les prix Cardmarket, pas un conseil : une carte peut encore baisser. Touchez le cœur pour être prévenu.|These are Cardmarket prices, not advice: a card can fall further. Tap the heart to be notified.|Cardmarketの価格であり、助言ではありません。さらに下がることもあります。ハートを押すと通知します。
 Hausse à confirmer : peu de ventes.|Rise to be confirmed: few sales.|販売数が少ないため、上昇は要確認です。
 Hausse appuyée par {} ventes.|Rise backed by {0} sales.|{0}件の販売に裏付けられた上昇です。
 Ventes réelles en France|Real sales in France|フランスでの実売
@@ -531,7 +531,7 @@ Par rapport à hier|Compared with yesterday|前日比
 Sur la période|Over the period|期間中
 Par rapport à hier :|Compared with yesterday:|前日比：
 Sur la période :|Over the period:|期間中：
-Touchez la courbe pour voir un jour précis|Tap the chart to see a given day|グラフをタップすると日ごとの価格を表示
+Touchez la courbe pour voir un jour|Tap the chart to see a day|グラフをタップすると日ごとの価格を表示
 Min {} €, max {} €|Min {0} €, max {1} €|最安 {0} €、最高 {1} €
 Payez au maximum|Pay at most|上限価格
 Hors port, pour gagner {} € en revendant au prix tendance.|Excluding shipping, to make {0} € reselling at trend price.|送料別。相場で転売して{0} €の利益を出す場合。
@@ -541,7 +541,7 @@ Pour gagner au moins {} %, payez au plus|To earn at least {0} %, pay at most|{0}
 Pas intéressant|Not worth it|おすすめしません
 Marge faible|Low margin|利益が少ない
 Bonne affaire possible|Possible good deal|お買い得の可能性
-Prix très bas : risque de contrefaçon ou de mauvais état.|Very low price: risk of counterfeit or poor condition.|非常に安価：偽物や状態不良の恐れがあります。
+Prix très bas : attention aux fausses cartes et au mauvais état.|Very low price: watch out for fakes and poor condition.|非常に安価：偽物や状態不良の恐れがあります。
 Vous payez {} €, la revente vous laisserait environ {} €.|You pay {0} €, reselling would leave you about {1} €.|支払額 {0} €、転売の手取りは約{1} €。
 Comparer une annonce|Compare a listing|出品を比較
 Bénéfice voulu (€)|Target profit (€)|目標利益（€）
@@ -552,7 +552,7 @@ Moyenne de {} vente ({} jours)|Average of {0} sale ({1} days)|{0}件の平均（
 Moyenne de {} ventes ({} jours)|Average of {0} sales ({1} days)|{0}件の平均（{1}日間）
 Cardmarket : {} € ({} % par rapport à votre moyenne)|Cardmarket: {0} € ({1} % vs your average)|Cardmarket：{0} €（平均比 {1} %）
 Écart de plus de {} % avec vos ventes : vérifiez avant d’acheter ou de vendre.|More than {0} % gap with your sales: check before buying or selling.|記録と{0} %以上の差があります。売買前に確認してください。
-Notez les ventes conclues que vous voyez : même carte, même langue, même état, non gradée.|Note completed sales you see: same card, language, condition, ungraded.|確認した取引を記録：同じカード・言語・状態・未鑑定。
+Notez les ventes que vous voyez : même carte, même langue, même état, non gradée.|Note completed sales you see: same card, language, condition, ungraded.|確認した取引を記録：同じカード・言語・状態・未鑑定。
 Supprimer|Delete|削除
 Prix vendu (€)|Sold price (€)|落札価格（€）
 Date de la vente|Sale date|販売日
@@ -575,7 +575,7 @@ Suivre ce prix|Watch this price|この価格を追跡
 Retirer le prix cible|Remove target price|目標価格を削除
 Gains et pertes par jour|Daily gains and losses|日ごとの損益
 Dernier jour relevé ({})|Last recorded day ({0})|最新データ（{0}）
-Variation du prix de vos cartes actuelles. Ce n’est pas de l’argent encaissé.|Price change of your current cards. This is not cash received.|現在のカードの価格変動です。実現した利益ではありません。
+Ce que vos cartes ont pris ou perdu. Ce n’est pas de l’argent encaissé.|What your cards have gained or lost. This isn't cash in hand.|現在のカードの価格変動です。実現した利益ではありません。
 {} possédée · payée {} €|{0} owned · paid {1} €|{0}枚所有 · 購入 {1} €
 {} possédées · payée {} €|{0} owned · paid {1} €|{0}枚所有 · 購入 {1} €
 {} possédée · payée ?|{0} owned · paid ?|{0}枚所有 · 購入 ?
@@ -621,7 +621,7 @@ Prix|Price|価格
 Favoris|Favourites|お気に入り
 Non gradée|Ungraded|未鑑定
 Gradée|Graded|鑑定済み
-Cette carte est dans vos favoris. Elle apparaît en haut de l’accueil.|This card is in your favourites. It appears at the top of the home screen.|お気に入りに登録済みです。ホーム上部に表示されます。
+Dans vos favoris : vous la verrez en haut de l’accueil.|In your favourites: you'll see it at the top of the home screen.|お気に入りに登録済みです。ホーム上部に表示されます。
 Cette carte n’est pas dans vos favoris.|This card is not in your favourites.|このカードはお気に入りにありません。
 Retirer de mes favoris|Remove from favourites|お気に入りから削除
 Ajouter à mes favoris|Add to favourites|お気に入りに追加
@@ -647,7 +647,7 @@ Anciennes|Older|古い
 Prix cible atteint|Target price reached|目標価格に到達
 Hausse continue|Steady rise|連続上昇
 Aucune carte aujourd’hui.|No cards today.|本日はありません。
-En hausse sur {} mois et {} jours. Ce n’est pas une garantie : elles peuvent rebaisser.|Rising over {0} month and {1} days. Not a guarantee: they can fall again.|{0}ヶ月と{1}日間で上昇中。保証ではなく、下がることもあります。
+Elles montent sur {} mois et {} jours. Rien n’est garanti : elles peuvent redescendre.|Rising over {0} month and {1} days. Not a guarantee: they can fall again.|{0}ヶ月と{1}日間で上昇中。保証ではなく、下がることもあります。
 Hausse continue · Diamant|Steady rise · Diamond|連続上昇 · ダイヤ
 Favoris en baisse de {} %|Favourites down {0} %|{0} %値下がりしたお気に入り
 Opportunités ({})|Opportunities ({0})|お買い得（{0}）
@@ -668,7 +668,7 @@ Hausse|Rise|値上がり
 Moins chères|Cheapest|安い順
 Plus chères|Most expensive|高い順
 Par numéro|By number|番号順
-Hausses au-dessus de vos seuils, confirmées par la moyenne {} jours et non fragiles. Ce n’est pas une garantie de gain.|Rises above your thresholds, confirmed by the {0}-day average and not fragile. No guarantee of profit.|基準を超え、{0}日平均で確認された安定した値上がり。利益の保証ではありません。
+Grosses montées, confirmées sur {} jours et plutôt stables. Aucun gain n’est garanti.|Rises above your thresholds, confirmed by the {0}-day average and not fragile. No guarantee of profit.|基準を超え、{0}日平均で確認された安定した値上がり。利益の保証ではありません。
 {} cartes affichées sur {}. Précisez la recherche.|{0} cards shown out of {1}. Refine your search.|{1}枚中{0}枚を表示。検索を絞ってください。
 Retour|Back|戻る
 Chargement de toutes les cartes…|Loading all cards…|全カードを読み込み中…
@@ -889,7 +889,7 @@ function choixGrade(c){
   const g=gradee(c);
   const soc=['PSA','PCA','CCC','CGC','BGS','Autre'].map(x=>`<option${g?.soc===x?' selected':''}>${x}</option>`).join('');
   const url=q=>'https://www.ebay.fr/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw='+encodeURIComponent(q);
-  return `<label>Gradation<select id="gs">${soc}</select></label><div class="duo"><label>Note<input id="gn" inputmode="decimal" value="${esc(g?.note||'')}"></label><label>Valeur actuelle, par carte (€)<input id="gv" inputmode="decimal" value="${g?.valeur||''}"></label></div><p>Pour une carte gradée, notez sa valeur d’après les ventes réelles : elle ne bouge pas toute seule.</p>`
+  return `<label>Gradation<select id="gs">${soc}</select></label><div class="duo"><label>Note<input id="gn" inputmode="decimal" value="${esc(g?.note||'')}"></label><label>Valeur actuelle, par carte (€)<input id="gv" inputmode="decimal" value="${g?.valeur||''}"></label></div><p>Carte gradée : notez sa valeur d’après les ventes. Elle ne change pas toute seule.</p>`
     +(g?`<p><a href="${url(`pokemon ${c.nfr||titre(c)} ${c.num||''} ${texteGrade(g)}`)}">Voir les ventes eBay en ${esc(texteGrade(g))}</a></p>`:'')+'<p id="gm" class="dn" role="status"></p>';
 }
 function gain(c){
@@ -917,9 +917,9 @@ function collection(){
   return ajoutRapide()+monnaie()+'<h2><i class=i-sac></i> Mes cartes</h2>'
     +l.map(ligne).join('')
     +absentes.map(k=>`<p>${esc(miennes[k].nom)} : prix introuvable pour le moment.</p><button class="fav" data-del="${esc(k)}">Retirer</button>`).join('')
-    +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Cherchez son nom, touchez-la, puis « Je la possède ».</p>'
+    +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Tapez son nom, touchez-la, puis « Je la possède ».</p>'
     +journal()
-    +'<p>Frais de revente et sauvegarde : dans les réglages, avec le bouton en haut à droite.</p>';
+    +'<p>Frais de vente et sauvegarde sont dans les réglages, en haut à droite.</p>';
 }
 // Profil et réglages, gardés sur l’appareil
 const AVATARS=['👤','🦊','🐺','🦁','🔥','⚡','🌙','💎','🚀','🎴'];
@@ -934,7 +934,7 @@ const PAIEMENT={gold:'',diamant:''};
 const payer=f=>/^https:\/\/buy\.stripe\.com\/test_\w+$/.test(PAIEMENT[f])
   ?`<a class="payer" href="${PAIEMENT[f]}" target="_blank" rel="noopener"><i class=i-carte></i> Payer par carte</a><p>Mode test : aucun argent n’est prélevé.</p>`
   :`<button class="payer" disabled><i class=i-carte></i> Payer par carte · bientôt</button>`;
-const offrePlus=()=>`<div class="total offre plus">${couronneP}<b>CardRise Diamant</b><p>Tout le Gold, plus l’indice de fiabilité des prix et l’aide à l’achat : repérage des baisses et notification pour vos favoris.</p><span class="gros">3,99 € / mois</span>${payer('diamant')}</div>`;
+const offrePlus=()=>`<div class="total offre plus">${couronneP}<b>CardRise Diamant</b><p>Tout le Gold, plus la fiabilité des prix et l’aide à l’achat : on vous prévient quand un favori baisse.</p><span class="gros">3,99 € / mois</span>${payer('diamant')}</div>`;
 const offre=()=>`<div class="total offre">${couronne}<b>CardRise Gold</b><p>Porte-monnaie, collection, alertes de prix, achats et ventes et bilan.</p><span class="gros">1,99 € / mois</span>${payer('gold')}<p>Vos cartes enregistrées sont conservées.</p></div>`;
 // Contenu flouté d’exemple : aucune vraie donnée n’est affichée derrière le cadenas
 const floute=()=>`<div class="voile"><div class="flou" aria-hidden="true">${[['Carte Exemple','120,00 €'],['Autre carte','64,50 €'],['Troisième carte','38,00 €'],['Achat récent','15,00 €'],['Bénéfice du mois','+45,00 €'],['Dernière vente','72,00 €']].map(([a,b])=>`<div class="mc"><b>${a}</b><p>${b}</p></div>`).join('')}</div><div class="dessus">${offre()}</div></div>`;
@@ -973,14 +973,14 @@ try{coord=JSON.parse(localStorage.getItem('coordonnees'))||{}}catch(e){}
 const CHAMPS=[['prenom','Prénom','given-name'],['nom','Nom','family-name'],['adresse','Adresse','street-address'],['cp','Code postal','postal-code'],['ville','Ville','address-level2'],['pays','Pays de résidence','country-name'],['email','E-mail','email','email'],['tel','Téléphone','tel','tel']];
 const formulaire=()=>'<h2><i class=i-fiche></i> Mes coordonnées</h2>'+CHAMPS.map(([k,n,a,t])=>`<label>${n}<input data-coord="${k}" type="${t||'text'}" autocomplete="${a}" maxlength="120" value="${esc(coord[k]||'')}"></label>`).join('')+'<p>Enregistrées à mesure que vous écrivez, sur cet appareil seulement. Elles ne sont pas envoyées en ligne et ne sont pas dans la sauvegarde.</p>';
 function infos(){
-  if(!ouvert) return `<div class="avis"><i class=i-cadenas></i> Informations protégées</div><button class="fav" data-ouvrir="">Déverrouiller</button><p>Face ID ou le code de votre iPhone. La première fois, l’iPhone propose de créer une clé d’accès « CardRise » : acceptez.</p><p class="dn" role="status">${erreurVerrou}</p>${erreurVerrou?'<button class="fav" data-ouvrir="neuf">Recréer le verrou</button>':''}`;
+  if(!ouvert) return `<div class="avis"><i class=i-cadenas></i> Informations protégées</div><button class="fav" data-ouvrir="">Déverrouiller</button><p>Face ID ou code de l’iPhone. La première fois, acceptez la clé d’accès « CardRise ».</p><p class="dn" role="status">${erreurVerrou}</p>${erreurVerrou?'<button class="fav" data-ouvrir="neuf">Recréer le verrou</button>':''}`;
   const ligneInfo=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`, table=(titre,l)=>`<h2>${titre}</h2>`+(l.length?`<table>${l.join('')}</table>`:'<p>Rien pour l’instant.</p>');
   return formulaire()+table('<i class=i-profil></i> Profil',[ligneInfo('Pseudo',esc(profil.pseudo||'—')),ligneInfo('Image',profil.photo?'Photo personnelle':esc(profil.avatar))])
     +(!premium()?'':table('<i class=i-sac></i> Mes cartes',Object.values(miennes).map(m=>ligneInfo(esc(m.nom)+(m.grade?' · '+esc(texteGrade(m.grade)):''),`${m.qte} × ${m.achat?eur(m.achat):'prix non saisi'}`)))
     +table('<i class=i-cloche></i> Prix cibles',Object.entries(cibles).map(([k,t])=>{const c=D.cartes.find(x=>cle(x)===k.replace('#g',''));return ligneInfo(c?esc(titre(c)):esc(k),(t.sens==='achat'?'Acheter à ':'Vendre à ')+eur(t.prix))}))
     +table('<i class=i-pieces></i> Mes ventes',ventes.map(v=>ligneInfo(esc(v.nom)+' · '+esc(v.date),`${v.qte} × ${eur(v.prix)}`)))
     )+table('<i class=i-euro></i> Mes frais',[ligneInfo('Commission',frais.com+' %'),ligneInfo('Envoi par carte',eur(frais.envoi))])
-    +'<button class="fav" data-fermer="">Verrouiller</button><p>Ce verrou cache cet onglet seulement. Le porte-monnaie et les fiches des cartes restent visibles sans code.</p>';
+    +'<button class="fav" data-fermer="">Verrouiller</button><p>Ce code protège cet onglet seulement. Le porte-monnaie et les cartes restent visibles.</p>';
 }
 // Notifications de CardRise : l’iPhone s’abonne, le code obtenu va dans le secret GitHub PUSH
 const pushPossible='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -1008,7 +1008,7 @@ async function activerPush(){
 }
 function notifications(){
   const titre='<h2><i class=i-cloche></i> Notifications</h2>';
-  if(!pushPossible) return titre+'<p>Indisponibles ici. Il faut iOS 16.4 ou plus récent et CardRise ouverte depuis l’écran d’accueil. Si c’est le cas, copiez votre sauvegarde puis réinstallez l’icône.</p>';
+  if(!pushPossible) return titre+'<p>Impossible ici. Il faut iOS 16.4 ou plus et CardRise ouverte depuis l’écran d’accueil. Si c’est déjà le cas, copiez votre sauvegarde et réinstallez l’icône.</p>';
   const corps=`<button class="fav" data-push="">${codePush?'Refaire un code':'Activer les notifications'}</button><p class="dn" role="status">${msgPush}</p>`
     +(codePush?'<details><summary><i class=i-reglage></i> Terminer l’activation (propriétaire)</summary><p>1. Copiez ce code.<br>2. Sur GitHub, créez un secret nommé PUSH et collez-le.<br>Ne le partagez avec personne.</p><button class="fav" data-copier-push="">Copier le code</button><p id="mp" role="status"></p><textarea id="codep" rows="3" readonly aria-label="Code de notification">'+esc(codePush)+'</textarea><p><a href="https://github.com/julesjung55-byte/radar/settings/secrets/actions/new" target="_blank" rel="noopener">Créer le secret sur GitHub</a></p></details>':'');
   return codePush?`<details class="repli"${msgPush?' open':''}><summary><i class=i-cloche></i> Notifications</summary>${corps}</details>`:titre+corps;
@@ -1123,7 +1123,7 @@ function reglages(){
     const texte=v==='prem'?couronne+' Gold · Diamant':ferme?`${couronne}<span><i class=i-cadenas></i> ${n.replace(/<i [^>]*><\/i> ?/,'')}</span><small>1,99 € / mois</small>`:n;
     return `<button data-onglet-reg="${v}" class="${v===ongletReg?'on':''}${ferme?' ferme':''}">${texte}</button>`}).join('')}</nav>`;
   if(ongletReg==='prem') return onglets+(premium()?`<div class="total offre">${couronne}<b>CardRise Gold</b><p>Activé : aperçu gratuit. Porte-monnaie, collection, alertes de prix, achats et ventes et bilan sont ouverts.</p>${payer('gold')}</div>`:offre())+offrePlus()
-    +`<details><summary>Mode aperçu</summary><div class="duo">${[['2','Diamant'],['1','Gold'],['0','Gratuite']].map(([v,n])=>`<button class="fav${v===(plus()?'2':premium()?'1':'0')?' on':''}" data-premium="${v}">${n}</button>`).join('')}</div><p>Bouton d’essai, pour comparer les deux versions. Aucun paiement n’est possible pour le moment.</p></details>`;
+    +`<details><summary>Mode aperçu</summary><div class="duo">${[['2','Diamant'],['1','Gold'],['0','Gratuite']].map(([v,n])=>`<button class="fav${v===(plus()?'2':premium()?'1':'0')?' on':''}" data-premium="${v}">${n}</button>`).join('')}</div><p>Pour essayer les deux versions. Rien n’est payant pour le moment.</p></details>`;
   if(['alertes','coll','recent'].includes(ongletReg)&&!premium()) return onglets+floute();
   if(ongletReg==='infos') return onglets+infos();
   if(ongletReg==='alertes') return onglets+mesAlertes();
@@ -1133,14 +1133,14 @@ function reglages(){
   return onglets+'<h2><i class=i-monde></i> Langue</h2><div class="duo trio">'+[['fr','Français'],['en','English'],['ja','日本語']].map(([v,n])=>`<button class="fav${v===LANGUE?' on':''}" data-langue="${v}">${n}</button>`).join('')+'</div>'
     +'<h2><i class=i-profil></i> Mon compte</h2>'
     +`<div class="couronnee">${plus()?couronneP:premium()?couronne:''}<div class="av grand">${tete()}</div></div><div class="avatars">${AVATARS.map(a=>`<button data-avatar="${a}" class="${!profil.photo&&a===profil.avatar?'on':''}">${a}</button>`).join('')}</div>`
-    +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Ce profil reste sur cet iPhone : il n’y a pas de compte en ligne ni de mot de passe.</p>`
+    +`<label class="fav photo">Choisir une photo<input id="photo" type="file" accept="image/*" hidden></label><label>Mon pseudo<input id="pseudo" maxlength="30" value="${esc(profil.pseudo)}"></label><p>Votre profil reste sur cet iPhone. Pas de compte, pas de mot de passe.</p>`
     +'<h2>Apparence</h2><div class="duo trio">'+[['sombre','Sombre'],['clair','Clair'],['auto','Auto']].map(([v,n])=>`<button class="fav${v===(document.documentElement.dataset.theme||'sombre')?' on':''}" data-theme-c="${v}">${n}</button>`).join('')+'</div>'
     +'<h2><i class=i-eclat></i> Reflet sur les cartes</h2>'+choix('data-calme',[['0','Activé'],['1','Désactivé']],profil.calme?'1':'0')
     +(premium()?'<h2><i class=i-hausse></i> Alerte sur mes cartes</h2><p>Prévenir quand une carte possédée dépasse son prix d’achat de :</p>'+choix('data-seuil',[['0','Non'],['10','+10 %'],['20','+20 %'],['30','+30 %'],['50','+50 %']],String(seuil))+'<p>Cartes non gradées avec un prix d’achat, avant frais. Après chaque changement de vos cartes, recopiez vos alertes avec le bouton ci-dessous.</p>'+boutonAlertes():'')
     +notifications()
     +`<details class="repli"><summary><i class=i-euro></i> Frais de revente</summary><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label></details>`
     +`<h2><i class=i-disque></i> Sauvegarde</h2><button class="fav" id="fichier">Enregistrer dans Fichiers (iCloud)</button><label class="fav photo">Restaurer depuis un fichier<input id="depuis" type="file" accept=".txt,text/plain" hidden></label><p><small>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString(LOCALE):'Aucune copie faite pour le moment'}.</small></p><div id="manuel" hidden><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button></div><p id="msg" role="status">${avis}</p>`
-    +`<h2><i class=i-info></i> L’application</h2><p>CardRise · version ${esc(VERSION.slice(0,6))}<br>Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}<br>Prix : Cardmarket, tendance toutes langues et tous états.<br>Application non officielle, sans lien avec Nintendo ni The Pokémon Company.</p>`;
+    +`<h2><i class=i-info></i> L’application</h2><p>CardRise · version ${esc(VERSION.slice(0,6))}<br>Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}<br>Prix Cardmarket, toutes langues et tous états.<br>Application non officielle, sans lien avec Nintendo ni The Pokémon Company.</p>`;
 }
 let avis='';
 const texteSauvegarde=()=>JSON.stringify({radar:1,miennes,favoris,frais,cibles,ventes,porte,observes,seuil,profil:{pseudo:profil.pseudo,avatar:profil.avatar,photo:profil.photo,calme:profil.calme}});
@@ -1197,7 +1197,7 @@ function resume(){
   l.forEach(chercherCourbe);
   const t=portefeuille(l);
   if(t) return `<button id="coll"><small><i class=i-porte></i> Porte-monnaie · ${n} carte${n>1?'s':''} ›</small><b>${eur(t.valeur)}</b> ${couleur(comptes().total)}</button>`;
-  return `<button id="coll"><i class=i-porte></i> Porte-monnaie (${n} carte${n>1?'s':''}) ›<small>${n?'Ajoutez le prix payé pour voir vos gains.':'Ajoutez vos cartes pour suivre leur valeur.'}</small></button>`;
+  return `<button id="coll"><i class=i-porte></i> Porte-monnaie (${n} carte${n>1?'s':''}) ›<small>${n?'Ajoutez le prix payé pour voir ce que vous gagnez.':'Ajoutez vos cartes et suivez ce qu’elles valent.'}</small></button>`;
 }
 // Indice de fiabilité du prix : surtout l’accord avec la moyenne 7 jours ; l’historique importé est trop irrégulier pour juger sur la seule fréquence
 const changements=c=>{const v=c.h.slice(debutPeriode(30)).filter(x=>x!=null);return v.filter((x,i)=>i&&x!==v[i-1]).length};
@@ -1212,8 +1212,8 @@ function noteFiabilite(c){
   const f=fiabilite(c);
   if(!f) return '';
   if(!plus()) return `<button class="fav" data-onglet-diam>${couronneP} <i class=i-cadenas></i> Indice de fiabilité · Diamant</button>`;
-  if(anormal(c)) return `<p><b><i class=i-alerte></i> À vérifier</b><br><small>Écart de ${c.c>0?'+':''}${String(c.c).replace('.',',')} % en 1 mois : souvent dû à quelques offres isolées. Regardez les ventes conclues avant d’acheter.</small></p>`;
-  const [icone_,titre_,texte]={solide:['<i class="i-dot solide"></i>','Prix solide','Il a évolué récemment et reste proche de la moyenne 7 jours.'],verif:['<i class="i-dot verif"></i>','Prix à vérifier','Comparez avec des ventes conclues avant d’acheter.'],douteux:['<i class="i-dot douteux"></i>','Prix douteux','Instable ou loin de la moyenne 7 jours.']}[f];
+  if(anormal(c)) return `<p><b><i class=i-alerte></i> À vérifier</b><br><small>Écart de ${c.c>0?'+':''}${String(c.c).replace('.',',')} % en 1 mois : souvent à cause de quelques annonces isolées. Regardez les ventes avant d’acheter.</small></p>`;
+  const [icone_,titre_,texte]={solide:['<i class="i-dot solide"></i>','Prix solide','Il a bougé récemment et reste proche de sa moyenne 7 jours.'],verif:['<i class="i-dot verif"></i>','Prix à vérifier','Comparez avec des ventes conclues avant d’acheter.'],douteux:['<i class="i-dot douteux"></i>','Prix douteux','Il fait le yoyo ou s’éloigne de sa moyenne 7 jours.']}[f];
   return `<p><b class="${f==='douteux'?'dn':f==='solide'?'up':''}">${icone_} ${titre_}</b><br><small>${texte} Indice, pas une garantie.</small></p>`;
 }
 // Alerte de baisse (Diamant) : au moins 10 % sous la moyenne 30 jours. Elle informe, sans conseiller d’acheter.
@@ -1230,7 +1230,7 @@ function alerteBaisse(c){
   if(!plus()) return `<h2>${couronneP} Aide à l’achat</h2><div class="voile aide"><div class="flou" aria-hidden="true">${[['Alerte baisse','−12 %'],['Moyenne 30 jours','48,00 €'],['Prix actuel','42,00 €'],['Favoris suivis','6'],['Dernière alerte','hier']].map(([a,b])=>`<div class="mc"><b>${a}</b><p>${b}</p></div>`).join('')}</div><div class="dessus">${`<div class="total offre plus">${couronneP}<b><i class=i-cadenas></i> CardRise Diamant</b><p>L’aide à l’achat : soyez prévenu quand un de vos favoris baisse de 10 %.</p><span class="gros">3,99 € / mois</span></div>`}</div></div>`;
   const a30=c.m&&c.m[3];
   const texte=!a30||!assezChere(c)?'Pas assez de données pour cette carte.':enBaisse(c)?`<b class="dn"><i class=i-baisse></i> Carte en baisse de ${Math.round((1-c.p/a30)*100)} %</b> sous sa moyenne 30 jours (${eur(a30)}).`:`Pas de baisse de 10 % sous la moyenne 30 jours (${eur(a30)}).`;
-  return `<h2>${couronneP} Aide à l’achat</h2><p>${texte}</p><p><small>Information sur les prix Cardmarket, pas un conseil d’achat : une carte peut continuer de baisser. Mettez-la en <i class=i-coeur></i> pour être prévenu.</small></p>`;
+  return `<h2>${couronneP} Aide à l’achat</h2><p>${texte}</p><p><small>Ce sont les prix Cardmarket, pas un conseil : une carte peut encore baisser. Touchez le cœur pour être prévenu.</small></p>`;
 }
 // Ventes réelles (Valo.Data) : une hausse portée par moins de 5 ventes en 30 jours n’est pas retenue
 const peuVendue=c=>!!c.v&&c.v.n<5;
@@ -1320,7 +1320,7 @@ function surPeriode(c){
   const v=c.h.slice(debutPeriode(vue.per)).filter(x=>x!=null);
   if(!v.length) return '<p>Pas de prix sur cette période.</p>';
   const e=c.p-v[0];
-  return `<p>${vue.per===1?'Par rapport à hier':'Sur la période'} : <span class="${e<0?'dn':'up'}">${signe(e)}</span></p><div class="zone"><p class="lu"><i class=i-doigt></i> Touchez la courbe pour voir un jour précis</p><div class="trace">${graphe(c.h,0)}<i class="repere" hidden></i></div></div><p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}</p>${jourParJour(c)}`;
+  return `<p>${vue.per===1?'Par rapport à hier':'Sur la période'} : <span class="${e<0?'dn':'up'}">${signe(e)}</span></p><div class="zone"><p class="lu"><i class=i-doigt></i> Touchez la courbe pour voir un jour</p><div class="trace">${graphe(c.h,0)}<i class="repere" hidden></i></div></div><p>Min ${eur(Math.min(...v))}, max ${eur(Math.max(...v))}</p>${jourParJour(c)}`;
 }
 // Comparateur d’annonce : le prix vu ailleurs face à la revente au prix tendance
 const nombre=v=>parseFloat(String(v||'').replace(',','.'))||0;
@@ -1334,7 +1334,7 @@ function verdict(c){
   if(vu<=0) return conseil;
   const cout=vu+port, g=revente-cout;
   const [avis,cl]=g<=0?['<i class=i-fermer></i> Pas intéressant','dn']:g/cout<.15?['≈ Marge faible','mu']:['<i class=i-etoile></i> Bonne affaire possible','up'];
-  return `<div class="avis"><b class="${cl}">${avis}</b><span class="${g<0?'dn':'up'}">${signe(g)} (${(g>0?'+':'')+Math.round(g/cout*100)} %)</span></div>${vu<c.p/2?'<p class="dn"><i class=i-alerte></i> Prix très bas : risque de contrefaçon ou de mauvais état.</p>':''}<p>Vous payez ${eur(cout)}, la revente vous laisserait environ ${eur(revente)}.</p>${conseil}`;
+  return `<div class="avis"><b class="${cl}">${avis}</b><span class="${g<0?'dn':'up'}">${signe(g)} (${(g>0?'+':'')+Math.round(g/cout*100)} %)</span></div>${vu<c.p/2?'<p class="dn"><i class=i-alerte></i> Prix très bas : attention aux fausses cartes et au mauvais état.</p>':''}<p>Vous payez ${eur(cout)}, la revente vous laisserait environ ${eur(revente)}.</p>${conseil}`;
 }
 function comparateur(c){
   if(vue.vuCle!==cle(c)){vue.vuCle=cle(c);vue.vu='';vue.port=''}
@@ -1353,7 +1353,7 @@ function observe(c){
   const limite=new Date(Date.now()-90*864e5).toLocaleDateString('sv-SE'), r=l.filter(x=>x.d>=limite);
   const moy=r.length?r.reduce((t,x)=>t+x.p,0)/r.length:0, d=moy?(c.p/moy-1)*100:0;
   return '<h2><i class=i-oeil></i> Mes prix observés</h2>'
-    +(r.length?`<div class="total"><small>Moyenne de ${r.length} vente${r.length>1?'s':''} (90 jours)</small><span class="gros">${eur(moy)}</span><p>Cardmarket : ${eur(c.p)} (${d>0?'+':''}${d.toFixed(0)} % par rapport à votre moyenne)</p>${Math.abs(d)>20?'<p class="dn"><i class=i-alerte></i> Écart de plus de 20 % avec vos ventes : vérifiez avant d’acheter ou de vendre.</p>':''}</div>`:'<p>Notez les ventes conclues que vous voyez : même carte, même langue, même état, non gradée.</p>')
+    +(r.length?`<div class="total"><small>Moyenne de ${r.length} vente${r.length>1?'s':''} (90 jours)</small><span class="gros">${eur(moy)}</span><p>Cardmarket : ${eur(c.p)} (${d>0?'+':''}${d.toFixed(0)} % par rapport à votre moyenne)</p>${Math.abs(d)>20?'<p class="dn"><i class=i-alerte></i> Écart de plus de 20 % avec vos ventes : vérifiez avant d’acheter ou de vendre.</p>':''}</div>`:'<p>Notez les ventes que vous voyez : même carte, même langue, même état, non gradée.</p>')
     +(l.length?`<table>${l.map(x=>`<tr><td>${x.d.split('-').reverse().join('/')}</td><td>${eur(x.p)}</td><td><button class="fav" data-obsdel="${x.id}" aria-label="Supprimer"><i class=i-fermer></i></button></td></tr>`).join('')}</table>`:'')
     +`<label>Prix vendu (€)<input id="op" type="text" inputmode="decimal" autocomplete="off"></label><label>Date de la vente<input id="od" type="date" value="${aujourdhui()}" max="${aujourdhui()}"></label><button class="fav" data-obs="${esc(k)}">Noter cette vente</button><p id="om" class="dn" role="status"></p>`;
 }
@@ -1391,7 +1391,7 @@ function evolution(){
   return `<h2><i class=i-barres></i> Gains et pertes par jour</h2><div class="total"><small>Dernier jour relevé (${ecarts.at(-1).jour})</small><span class="gros ${ton(jour)}">${signe(jour)}</span></div>`
     +`<svg class="g" viewBox="0 0 300 110" preserveAspectRatio="none" role="img" aria-label="Gains et pertes par jour"><line x1="0" x2="300" y1="55" y2="55" stroke="currentColor" opacity=".35" vector-effect="non-scaling-stroke"/>${barres}</svg><div class="leg"><span>${vus[0].jour}</span><span>${vus.at(-1).jour}</span></div>`
     +ecarts.slice(-7).reverse().map(x=>`<div class="mvt"><div>${x.jour}</div><b class="${ton(x.g)}">${signe(x.g)}</b></div>`).join('')
-    +'<p>Variation du prix de vos cartes actuelles. Ce n’est pas de l’argent encaissé.</p>';
+    +'<p>Ce que vos cartes ont pris ou perdu. Ce n’est pas de l’argent encaissé.</p>';
 }
 // Ajout rapide d’un achat ou d’une vente depuis le porte-monnaie
 let rapide={mode:null,q:'',k:null,msg:''};
@@ -1479,7 +1479,7 @@ function detail(c){
   const x=gr?copie(c):c;
   const choix=`<nav>${[[k,'Non gradée'],[k+'#g','Gradée']].map(([v,n])=>`<button data-copie="${v}" class="${(v!==k)===gr?'on':''}">${n}${miennes[v]?' ✔︎':''}</button>`).join('')}</nav>`;
   const contenu=vue.onglet==='col'?(premium()?(c.o==='s'?'':choix)+fiche(x)+vendre(x):offre())
-    :vue.onglet==='souhait'?`<p>${voulu?'Cette carte est dans vos favoris. Elle apparaît en haut de l’accueil.':'Cette carte n’est pas dans vos favoris.'}</p><button class="fav${voulu?' on':''}" data-f="${esc(k)}">${icone(I.coeur)}${voulu?'Retirer de mes favoris':'Ajouter à mes favoris'}</button>`
+    :vue.onglet==='souhait'?`<p>${voulu?'Dans vos favoris : vous la verrez en haut de l’accueil.':'Cette carte n’est pas dans vos favoris.'}</p><button class="fav${voulu?' on':''}" data-f="${esc(k)}">${icone(I.coeur)}${voulu?'Retirer de mes favoris':'Ajouter à mes favoris'}</button>`
     :sansCourbe(c)?`<div class="v">${eur(c.p)}</div><p>Courbe en cours de chargement ou indisponible.</p>${cible(c)}${ebay(c)}`
     :`<div class="v">${eur(c.p)} ${badge(c)}</div>${noteFiabilite(c)}${veille(c)}${confirmation(c)}${fragile(c)}${ventesReelles(c)}${periodes()}${surPeriode(c)}${alerteBaisse(c)}${cible(c)}${ebay(c)}`;
   const autre=D.cartes.findIndex(x=>x!==c&&x.id===c.id);
@@ -1516,7 +1516,7 @@ const dansAge=c=>{if(!vue.age||c.o==='s') return true;const d=(D.extensions[c.x]
 const onglesAge=()=>vue.lg==='s'?'<p><b><i class=i-boite></i> Produits scellés</b><br><small>Prix Cardmarket, toutes langues confondues.</small></p>':`<div class="duo trio">${[['','Tout'],['rec','Récentes'],['anc','Anciennes']].map(([v,n])=>`<button class="fav${v===(vue.age||'')?' on':''}" data-age="${v}" aria-pressed="${v===(vue.age||'')}">${n}</button>`).join('')}</div>`;
 // Carte en vedette : les 5 plus fortes hausses fiables du mois, qui défilent toutes les 7 secondes
 let vedettes=[], rang=0, touche=false;
-const carteVedette=c=>`<div class="vedette" data-c="${D.cartes.indexOf(c)}">${vedettes.length>1?'<button class="fleche g" data-tour="-1" aria-label="Précédente">‹</button><button class="fleche d" data-tour="1" aria-label="Suivante">›</button>':''}${photo(c)}<b>${esc(titre(c))}</b><p>${esc(nomExt(c)||'')}</p><div class="v">${eur(c.p)} ${badge(c)}</div><p>Parmi les plus fortes hausses sur 1 mois. Elle peut rebaisser.</p>${vedettes.length>1?`<span class="points">${vedettes.map((x,i)=>`<i class="${i===rang?'on':''}"></i>`).join('')}</span>`:''}</div>`;
+const carteVedette=c=>`<div class="vedette" data-c="${D.cartes.indexOf(c)}">${vedettes.length>1?'<button class="fleche g" data-tour="-1" aria-label="Précédente">‹</button><button class="fleche d" data-tour="1" aria-label="Suivante">›</button>':''}${photo(c)}<b>${esc(titre(c))}</b><p>${esc(nomExt(c)||'')}</p><div class="v">${eur(c.p)} ${badge(c)}</div><p>Une des plus belles montées du mois. Elle peut redescendre.</p>${vedettes.length>1?`<span class="points">${vedettes.map((x,i)=>`<i class="${i===rang?'on':''}"></i>`).join('')}</span>`:''}</div>`;
 function vedette(l){
   vedettes=uneFois(l.filter(c=>c.ok&&c.c>0&&c.o!=='s'&&fiabilite(c)!=='douteux').sort((a,b)=>b.c-a.c)).slice(0,5);
   if(rang>=vedettes.length) rang=0;
@@ -1569,7 +1569,7 @@ function accueil(){
   return onglesAge()+boutonVolet()
     +vedette(l)
     +(prets.length?rail('<i class=i-cloche></i> Prix cible atteint',prets):'')
-    +(plus()?(suite.length?rail('<i class=i-hausse></i> Hausse continue',suite):'<h2><i class=i-hausse></i> Hausse continue</h2><p>Aucune carte aujourd’hui.</p>')+'<p><small>En hausse sur 1 mois et 7 jours. Ce n’est pas une garantie : elles peuvent rebaisser.</small></p>':`<button class="fav" data-onglet-diam>${couronneP} <i class=i-cadenas></i> Hausse continue · Diamant</button>`)
+    +(plus()?(suite.length?rail('<i class=i-hausse></i> Hausse continue',suite):'<h2><i class=i-hausse></i> Hausse continue</h2><p>Aucune carte aujourd’hui.</p>')+'<p><small>Elles montent sur 1 mois et 7 jours. Rien n’est garanti : elles peuvent redescendre.</small></p>':`<button class="fav" data-onglet-diam>${couronneP} <i class=i-cadenas></i> Hausse continue · Diamant</button>`)
     +(bons.length?rail('<i class=i-baisse></i> Favoris en baisse de 10 %',bons):'')
     +`<button id="opp"><i class=i-cible></i> Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail('<i class=i-coeur></i> Mes chouchous',favs):'')
@@ -1630,7 +1630,7 @@ function ouvrirVolet(){
   if(!v){v=document.createElement('div');v.id='voile';document.body.appendChild(v);brancherVolet(v)}
   const nb={};for(const c of D.cartes) if(c.x&&!c.hors) nb[c.x]=(nb[c.x]||0)+1;
   const date=d=>d?new Date(d).toLocaleDateString(LOCALE,{month:'short',year:'numeric'}):'';
-  v.innerHTML=`<div id="volet" role="dialog" aria-label="Choisir les extensions"><h2>Extensions affichées</h2><input id="vq" type="search" placeholder="Chercher une extension"><div class="duo"><button class="fav" id="vtout">Tout sélectionner</button><button class="fav" id="vzero">Réinitialiser</button></div><p>Aucune case cochée : tout est affiché.</p><div id="vliste">`
+  v.innerHTML=`<div id="volet" role="dialog" aria-label="Choisir les extensions"><h2>Extensions affichées</h2><input id="vq" type="search" placeholder="Chercher une extension"><div class="duo"><button class="fav" id="vtout">Tout sélectionner</button><button class="fav" id="vzero">Réinitialiser</button></div><p>Rien de coché : vous voyez tout.</p><div id="vliste">`
     +parSerie(extsLangue()).map(([nom,l])=>`<section><h3>${esc(nom)}</h3>`+l.map(k=>{const e=D.extensions[k];return `<label data-n="${esc(simple(e.n+' '+(e.ja||'')+' '+nom+' '+k.slice(2)))}"><input type="checkbox" value="${esc(k)}"${extsel.includes(k)?' checked':''}><span>${esc(nomJa(k)||e.n)}<small>${[date(e.d),`${nb[k]||0} suivie${nb[k]>1?'s':''}`].filter(Boolean).join(' · ')}</small></span></label>`}).join('')+'</section>').join('')
     +`</div><button id="vferme">Voir les cartes</button></div>`;
   v.offsetWidth;v.classList.add('vu');
@@ -1680,7 +1680,7 @@ function liste(){
   const cases=x=>`<div class="grille">${x.map(tuile).join('')}</div>`;
   const vues=l.slice(0,400);
   const contenu=cases(vues);
-  return `<h2>${esc(entete)}</h2>${vue.set==='!'&&!q?'<p>Hausses au-dessus de vos seuils, confirmées par la moyenne 7 jours et non fragiles. Ce n’est pas une garantie de gain.</p>':''}<div class="tris">${options}</div>`
+  return `<h2>${esc(entete)}</h2>${vue.set==='!'&&!q?'<p>Grosses montées, confirmées sur 7 jours et plutôt stables. Aucun gain n’est garanti.</p>':''}<div class="tris">${options}</div>`
     +(etat?`<p>${etat}</p>`:'')+(l.length?contenu:etat?'':'<p>Aucune carte trouvée.</p>')
     +(l.length>400?`<p>400 cartes affichées sur ${l.length}. Précisez la recherche.</p>`:'');
 }
@@ -1715,7 +1715,7 @@ const allerAccueil=()=>{if(!D)return;avis='';collOuverte=null;ouvert=false;erreu
 for(const e of document.querySelectorAll('header .logo, header h1')){e.style.cursor='pointer';e.onclick=allerAccueil}
 // En descendant, le logo reste en haut à gauche
 const flot=document.createElement('button');
-flot.id='flot';flot.setAttribute('aria-label','Accueil');flot.innerHTML='<img src="icone.png?v=3" alt="">';
+flot.id='flot';flot.setAttribute('aria-label','Accueil');flot.innerHTML='<img src="icone.png?v=4" alt="">';
 flot.onclick=allerAccueil;
 // Un bandeau discret le porte : le texte passe dessous sans être à moitié caché
 const bandeau=document.createElement('div');
@@ -2041,5 +2041,5 @@ function verifierVersion(){
 verifierVersion();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifierVersion()});
 fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{D=localiser(nettoyer(d));D.extensions=D.extensions||{};if([...favoris,...Object.keys(miennes).map(k=>k.replace('#g','')),...Object.keys(cibles)].some(k=>!D.cartes.some(c=>cle(c)===k)))chargerTout();$('info').textContent='';voir()})
-  .catch(()=>$('info').textContent='Données indisponibles pour le moment. Réessayez dans quelques minutes.');
+  .catch(()=>$('info').textContent='Les prix ne répondent pas. Réessayez dans quelques minutes.');
 </script></html>
