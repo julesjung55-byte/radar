@@ -269,10 +269,83 @@ def logo_scelle(nom):
     trouves = [e for e in logos_en if re.search(rf"(?<!\w){re.escape(e)}(?!\w)", nom.lower())]
     return logos_en[max(trouves, key=len)] if trouves else ""
 
+# Photos des produits scellés (PokéWallet, crédit affiché dans l’application).
+# La formule gratuite permet 100 demandes par heure : les photos arrivent en plusieurs relevés.
+DOSSIER_PHOTOS = HIST / "photos"
+POKEWALLET = "https://api.pokewallet.io"
+
+def mots_produit(t):
+    """Même produit si les deux noms ont exactement les mêmes mots."""
+    t = str(t or "").lower().replace("é", "e")
+    return "".join(sorted(m for m in re.findall(r"[a-z0-9]+", t) if m not in ("pokemon", "the", "and", "tcg")))
+
+def photos_scelles(voulus, cle_api, maximum=90):
+    """voulus : {numéro Cardmarket: nom}, les plus importants d’abord. Rend les numéros qui ont une photo."""
+    DOSSIER_PHOTOS.mkdir(exist_ok=True)
+    fichier = HIST / "photos.json"
+    memo = json.loads(fichier.read_text(encoding="utf-8")) if fichier.exists() else {}
+    memo.setdefault("ids", {}); memo.setdefault("absents", [])
+    demandes = 0
+
+    def appel(chemin):
+        nonlocal demandes
+        demandes += 1
+        req = urllib.request.Request(POKEWALLET + chemin, headers={"X-API-Key": cle_api, "User-Agent": "CardRise/1.0"})
+        with urllib.request.urlopen(req, timeout=60) as rep:
+            return rep.headers.get("Content-Type") or "", rep.read()
+
+    try:
+        aujourdhui = dt.date.today()
+        if cle_api and (not memo.get("le") or (aujourdhui - dt.date.fromisoformat(memo["le"])).days >= 7):
+            trouves = {}
+            for mot in ("booster box", "elite trainer box", "booster bundle", "booster", "blister",
+                        "collection", "tin", "deck", "box", "pack"):
+                page = 1
+                while demandes < 55:
+                    _, corps = appel("/search?" + urllib.parse.urlencode({"q": mot, "limit": 100, "page": page}))
+                    corps = json.loads(corps)
+                    for x in corps.get("results") or []:
+                        info = x.get("card_info") or {}
+                        if info.get("product_type") == "sealed" and x.get("id"):
+                            trouves[mots_produit(info.get("name"))] = x["id"]
+                    if page >= min((corps.get("pagination") or {}).get("total_pages") or 1, 10):
+                        break
+                    page += 1
+                    time.sleep(1)
+            for ident, nom in voulus.items():
+                if mots_produit(nom) in trouves:
+                    memo["ids"][str(ident)] = trouves[mots_produit(nom)]
+            memo["le"] = str(aujourdhui)
+        for ident in voulus:
+            k = str(ident)
+            if not cle_api or demandes >= maximum:
+                break
+            image = DOSSIER_PHOTOS / f"{k}.jpg"
+            if k not in memo["ids"] or k in memo["absents"] or image.exists():
+                continue
+            try:
+                genre, contenu = appel(f"/images/{urllib.parse.quote(str(memo['ids'][k]))}?size=low")
+                if genre.startswith("image/") and contenu:
+                    image.write_bytes(contenu)
+            except urllib.error.HTTPError as e:
+                if e.code != 404:
+                    raise
+                memo["absents"].append(k)
+            time.sleep(1)
+    except Exception as ex:  # quota atteint, panne : les prix restent, sans les nouvelles photos
+        print("Photos indisponibles :", repr(ex).replace(cle_api or "\0", "***"))
+    fichier.write_text(json.dumps(memo, separators=(",", ":")), encoding="utf-8")
+    avec = {i for i in voulus if (DOSSIER_PHOTOS / f"{i}.jpg").exists()}
+    print("Photos de produits scellés :", len(avec), "- demandes :", demandes)
+    return avec
+
+en_vente = sorted((i for i in scelles if f"{i}|" in prix), key=lambda i: -prix[f"{i}|"])
+avec_photo = photos_scelles({i: scelles[i][0] for i in en_vente}, os.environ.get("POKEWALLET_KEY", "").strip())
+
 # Les produits scellés suivent le même chemin que les cartes, avec « s » comme origine
 for ident, (nom, rayon) in scelles.items():
     noms[ident] = nom
-    series[str(ident)] = [rayon, "s", logo_scelle(nom), "s:" + rayon, "", nom, ""]
+    series[str(ident)] = [rayon, "s", f"photos/{ident}.jpg" if ident in avec_photo else logo_scelle(nom), "s:" + rayon, "", nom, ""]
     extensions["s:" + rayon] = {"n": rayon, "logo": "", "d": "", "g": "Catégories"}
     cle = f"{ident}|"
     if cle in prix:
@@ -449,6 +522,10 @@ if not deja:
 # Logo affiché sur l’écran d’accueil
 for nom_fichier in ("icone.png", "icone-noel.png", "sw.js", "manifest.json"):
     (site / nom_fichier).write_bytes(pathlib.Path(nom_fichier).read_bytes())
+# Photos des produits scellés déjà récupérées
+(site / "photos").mkdir(exist_ok=True)
+for f in DOSSIER_PHOTOS.glob("*.jpg"):
+    (site / "photos" / f.name).write_bytes(f.read_bytes())
 # Police de l’application
 (site / "polices").mkdir(exist_ok=True)
 for f in pathlib.Path("polices").iterdir():

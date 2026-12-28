@@ -250,6 +250,7 @@ const LOCALE={fr:'fr-FR',en:'en-GB',ja:'ja-JP'}[LANGUE];
 document.documentElement.lang=LANGUE;
 // Chaque ligne : français | anglais | japonais. {} remplace un nombre ou une date.
 const TEXTES=`
+Les photos montrent souvent la version anglaise.|Photos often show the English version.|写真は英語版のことがあります。
 Mode Noël|Christmas mode|クリスマスモード
 La star du moment|Star of the moment|今の注目カード
 Ça grimpe fort|Shooting up|急上昇
@@ -858,7 +859,7 @@ const icone=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="
 const I={retour:'M15 5l-7 7 7 7',plus:'M12 5v14M5 12h14',coche:'M5 13l4 4L19 7',coeur:'M12 20s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.1-8 11-8 11z'};
 function photo(c,q='low'){
   // Produit scellé : logo de l’extension quand on le connaît, et toujours le nom
-  if(c.o==='s') return `<div class="img"><span class="sc${String(c.img).includes('cdn.valotcg.com')?' ph':''}">${c.img?`<img loading="lazy" alt="" src="${esc(c.img)}" onerror="this.remove()">`:''}<br>${esc(c.n)}</span></div>`;
+  if(c.o==='s') return `<div class="img"><span class="sc${/^photos\/|cdn\.valotcg\.com/.test(c.img)?' ph':''}">${c.img?`<img loading="lazy" alt="" src="${esc(c.img)}" onerror="this.remove()">`:''}<br>${esc(c.n)}</span></div>`;
   let u=c.img||'', secours='';
   if(u && !u.startsWith('http')){
     u='https://assets.tcgdex.net/'+u;
@@ -1162,6 +1163,7 @@ function reglages(){
     +notifications()
     +`<details class="repli"><summary><i class=i-euro></i> Frais de revente</summary><label>Commission (%)<input id="com" inputmode="decimal" value="${frais.com}"></label><label>Envoi à votre charge, par carte (€)<input id="env" inputmode="decimal" value="${frais.envoi}"></label></details>`
     +`<h2><i class=i-disque></i> Sauvegarde</h2><button class="fav" id="fichier">Enregistrer dans Fichiers (iCloud)</button><label class="fav photo">Restaurer depuis un fichier<input id="depuis" type="file" accept=".txt,text/plain" hidden></label><p><small>${derniereCopie()?'Dernière copie le '+new Date(derniereCopie()).toLocaleDateString(LOCALE):'Aucune copie faite pour le moment'}.</small></p><div id="manuel" hidden><button class="fav" id="copier">Copier ma sauvegarde</button><textarea id="sauv" rows="4" aria-label="Texte de sauvegarde" placeholder="Pour restaurer, collez ici votre sauvegarde"></textarea><button class="fav" id="restaurer">Restaurer</button></div><p id="msg" role="status">${avis}</p>`
+    +`<p><a href="https://pokewallet.io" target="_blank" rel="noopener">Powered by PokéWallet</a></p>`
     +`<h2><i class=i-info></i> L’application</h2><p>CardRise · version ${esc(VERSION.slice(0,6))}<br>Prix relevés le ${D.jours.at(-1).split('-').reverse().join('/')}<br>Prix Cardmarket, toutes langues et tous états.<br>Application non officielle, sans lien avec Nintendo ni The Pokémon Company.</p>`;
 }
 let avis='';
@@ -1535,7 +1537,7 @@ function classement(l){
 }
 // Âge de la carte d’après la date de sortie de son extension (récente = depuis 2020)
 const dansAge=c=>{if(!vue.age||c.o==='s') return true;const d=(D.extensions[c.x]||{}).d;return !!d&&(d>='2020')===(vue.age==='rec')};
-const onglesAge=()=>vue.lg==='s'?'<p><b><i class=i-boite></i> Produits scellés</b><br><small>Prix Cardmarket, toutes langues confondues.</small></p>':`<div class="duo trio">${[['','Tout'],['rec','Récentes'],['anc','Anciennes']].map(([v,n])=>`<button class="fav${v===(vue.age||'')?' on':''}" data-age="${v}" aria-pressed="${v===(vue.age||'')}">${n}</button>`).join('')}</div>`;
+const onglesAge=()=>vue.lg==='s'?'<p><b><i class=i-boite></i> Produits scellés</b><br><small>Prix Cardmarket, toutes langues confondues.</small><br><small>Les photos montrent souvent la version anglaise.</small></p>':`<div class="duo trio">${[['','Tout'],['rec','Récentes'],['anc','Anciennes']].map(([v,n])=>`<button class="fav${v===(vue.age||'')?' on':''}" data-age="${v}" aria-pressed="${v===(vue.age||'')}">${n}</button>`).join('')}</div>`;
 // Carte en vedette : les 5 plus fortes hausses fiables du mois, qui défilent toutes les 7 secondes
 let vedettes=[], rang=0, touche=false;
 const carteVedette=c=>`<div class="vedette" data-c="${D.cartes.indexOf(c)}">${vedettes.length>1?'<button class="fleche g" data-tour="-1" aria-label="Précédente">‹</button><button class="fleche d" data-tour="1" aria-label="Suivante">›</button>':''}${photo(c,'high')}<b>${esc(titre(c))}</b><p>${esc(nomExt(c)||'')}</p><div class="v">${eur(c.p)} ${badge(c)}</div><p>Une des plus belles montées du mois. Elle peut redescendre.</p>${vedettes.length>1?`<span class="points">${vedettes.map((x,i)=>`<i class="${i===rang?'on':''}"></i>`).join('')}</span>`:''}</div>`;
@@ -1727,6 +1729,8 @@ function voir(){
   const retour=`<a id="retour" href="#">${icone(I.retour)}Retour</a>`;
   $('vue').innerHTML=vue.carte!=null?retour+detail(D.cartes[vue.carte])
     :$('q').value?retour+liste():vue.set==='$'?retour+collection():vue.set==='%'?retour+reglages():vue.set?retour+liste():accueil();
+  // Crédit demandé par PokéWallet, partout où ses photos sont affichées
+  if($('vue').querySelector('img[src^="photos/"]')) $('vue').insertAdjacentHTML('beforeend','<p><a href="https://pokewallet.io" target="_blank" rel="noopener">Powered by PokéWallet</a></p>');
 }
 // Le reflet ne s’anime que sur les cartes affichées, pour que l’iPhone reste fluide
 const visibles=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('brille',e.isIntersecting)));
