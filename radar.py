@@ -252,10 +252,53 @@ def logo_scelle(nom):
     trouves = [e for e in logos_en if re.search(rf"(?<!\w){re.escape(e)}(?!\w)", nom.lower())]
     return logos_en[max(trouves, key=len)] if trouves else ""
 
+def photos_scelles(voulus, cle_api, aujourdhui):
+    """Photos des produits scellés (Valo.Data), reliées par leur numéro Cardmarket.
+
+    Gardées dans historique/valo_scelles.json. Au plus 30 requêtes par jour ; catalogue relu chaque mois."""
+    fichier = HIST / "valo_scelles.json"
+    memo = json.loads(fichier.read_text(encoding="utf-8")) if fichier.exists() else {}
+    memo.setdefault("photos", {})
+    if memo.get("jour") != str(aujourdhui):
+        memo["jour"], memo["requetes"] = str(aujourdhui), 0
+    if memo.get("fini") and (aujourdhui - dt.date.fromisoformat(memo["fini"])).days >= 30:
+        del memo["fini"]
+        memo["langue"], memo["suite"] = 0, None
+    langues = ["fr", "en", None]  # la photo française d'abord, puis tout le reste
+    try:
+        while cle_api and not memo.get("fini") and memo["requetes"] < 30:
+            args = {"game": "pokemon", "page_size": 100}
+            if langues[memo.get("langue", 0)]:
+                args["language"] = langues[memo.get("langue", 0)]
+            if memo.get("suite"):
+                args["cursor"] = memo["suite"]
+            memo["requetes"] += 1
+            req = urllib.request.Request("https://api.valotcg.com/data/v1/sealed?" + urllib.parse.urlencode(args),
+                                         headers={"Authorization": "Bearer " + cle_api, "User-Agent": "CardRise/1.0"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                page = json.load(r)
+            for p in page.get("items", []):
+                ident, url = p.get("cardmarket_product_id"), str(p.get("image_url") or "")
+                if ident in voulus and url.startswith("https://cdn.valotcg.com/"):
+                    memo["photos"].setdefault(str(ident), url)
+            memo["suite"] = page.get("next_cursor")
+            if not memo["suite"]:
+                memo["langue"] = memo.get("langue", 0) + 1
+                if memo["langue"] >= len(langues):
+                    memo["fini"] = str(aujourdhui)
+    except Exception as ex:  # quota atteint, panne : le logo reste à la place
+        print("Photos Valo indisponibles :", repr(ex))
+    fichier.write_text(json.dumps(memo, separators=(",", ":")), encoding="utf-8")
+    print("Photos de produits scellés :", len(memo["photos"]))
+    return memo["photos"]
+
+photos = photos_scelles(set(scelles), os.environ.get("VALO_KEY", "").strip(),
+                        dt.datetime.now(ZoneInfo("Europe/Paris")).date())
+
 # Les produits scellés suivent le même chemin que les cartes, avec « s » comme origine
 for ident, (nom, rayon) in scelles.items():
     noms[ident] = nom
-    series[str(ident)] = [rayon, "s", logo_scelle(nom), "s:" + rayon, "", nom, ""]
+    series[str(ident)] = [rayon, "s", photos.get(str(ident)) or logo_scelle(nom), "s:" + rayon, "", nom, ""]
     extensions["s:" + rayon] = {"n": rayon, "logo": "", "d": "", "g": "Catégories"}
     cle = f"{ident}|"
     if cle in prix:

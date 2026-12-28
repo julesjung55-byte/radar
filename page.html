@@ -148,12 +148,14 @@ nav.quatre{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .img .sc{display:block;padding:3px;overflow:hidden;line-height:1.25;color:var(--fg);text-align:center}.m .img .sc{font-size:9px}
 #zf{display:flex;gap:6px;align-items:stretch}#zf:empty{display:none}#zf .filtre summary{height:100%;box-sizing:border-box}
 .img .sc img{position:static;display:block;margin:0 auto;width:100%;height:auto;max-height:60px;object-fit:contain;box-shadow:none}
+.img .sc.ph{font-size:10px}.img .sc.ph img{max-height:100px;margin-bottom:3px}.m .img .sc.ph{font-size:8px}.m .img .sc.ph img{max-height:68px}
 .mc svg.gains{display:block;width:100%;height:auto}.mc svg .axe{fill:var(--mu)}
 details.repli>summary{font-size:17px;font-weight:700;color:var(--fg);padding:14px 0}
 </style>
 <header><img class="logo" src="icone.png?v=3" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">🇫🇷 FR</button><div id="zf"></div></div>
 <main id="vue"></main>
+<p id="credit" style="text-align:center;font-size:11px;color:var(--mut,#8a86b8);margin:18px 0">Photos des produits scellés et ventes réelles · Data: ValoTCG</p>
 <script>
 let D, vue={lg:'i',set:null,carte:null,tri:'var',note:'10',per:30};
 const $=i=>document.getElementById(i), eur=n=>n.toFixed(2).replace('.',',')+' €';
@@ -217,7 +219,7 @@ const icone=d=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="
 const I={retour:'M15 5l-7 7 7 7',plus:'M12 5v14M5 12h14',coche:'M5 13l4 4L19 7',coeur:'M12 20s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.1-8 11-8 11z'};
 function photo(c){
   // Produit scellé : logo de l’extension quand on le connaît, et toujours le nom
-  if(c.o==='s') return `<div class="img"><span class="sc">${c.img?`<img loading="lazy" alt="" src="${esc(c.img)}" onerror="this.replaceWith('📦')">`:'📦'}<br>${esc(c.n)}</span></div>`;
+  if(c.o==='s') return `<div class="img"><span class="sc${String(c.img).includes('cdn.valotcg.com')?' ph':''}">${c.img?`<img loading="lazy" alt="" src="${esc(c.img)}" onerror="this.replaceWith('📦')">`:'📦'}<br>${esc(c.n)}</span></div>`;
   let u=c.img||'', secours='';
   if(u && !u.startsWith('http')){
     u='https://assets.tcgdex.net/'+u;
