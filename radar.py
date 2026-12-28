@@ -241,6 +241,23 @@ except Exception as e:
             traductions = reste[0] if reste else {}
         print("Copie de secours utilisée")
 
+# Noms japonais des extensions (TCGdex), affichés dans la partie japonaise de l'application
+try:
+    demande = urllib.request.Request("https://api.tcgdex.net/v2/ja/sets", headers={"User-Agent": "radar"})
+    japonais = {e["id"].lower(): e.get("name") or "" for e in charger(demande)}
+    n = 0
+    for cle_set, e in extensions.items():
+        if not cle_set.startswith("j:"):
+            continue
+        ident = cle_set[2:].lower()
+        nom_ja = japonais.get(ident) or japonais.get(ident.removeprefix("ja-")) or ""
+        if re.search(r"[\u3040-\u30ff\u4e00-\u9fff]", nom_ja):  # seulement s'il est bien écrit en japonais
+            e["ja"] = nom_ja
+            n += 1
+    print("Extensions avec nom japonais :", n)
+except Exception as ex:
+    print("Noms japonais indisponibles :", repr(ex))
+
 def instable(historique):
     """Prix qui bondit d'au moins 25 % et chute aussi d'au moins 20 % d'un relevé à l'autre."""
     v = [x for x in historique if x]

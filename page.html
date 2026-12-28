@@ -287,7 +287,7 @@ const possedees=()=>D.cartes.flatMap(c=>{const k=cle(c);return [...(miennes[k]?[
 function ligne(c){
   chercherCourbe(c);
   const m=miennes[cle(c)];
-  return `<div class="mc" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}${m.qte>1?' · × '+m.qte:''}</small><div class="v">${eur(val(c))}${m.grade?` <span class="mu">${esc(texteGrade(m.grade))}</span>`:''}</div>${m.achat?pilule(net(c),m.achat*m.qte):'<span class="pill up">Ajouter le prix payé ›</span>'}${m.achat?ligneNet(net(c)):''}</div></div>${m.grade?'':graphe(c.h,m.achat)}</div>`;
+  return `<div class="mc" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([nomExt(c),c.num&&'n° '+c.num].filter(Boolean).join(' · '))}${m.qte>1?' · × '+m.qte:''}</small><div class="v">${eur(val(c))}${m.grade?` <span class="mu">${esc(texteGrade(m.grade))}</span>`:''}</div>${m.achat?pilule(net(c),m.achat*m.qte):'<span class="pill up">Ajouter le prix payé ›</span>'}${m.achat?ligneNet(net(c)):''}</div></div>${m.grade?'':graphe(c.h,m.achat)}</div>`;
 }
 function collection(){
   if(!premium()) return offre();
@@ -396,7 +396,7 @@ function mesAlertes(){
   const l=Object.entries(cibles).map(([k,t])=>({k,t,c:D.cartes.find(x=>cle(x)===k.replace('#g',''))}));
   const ligne=({k,t,c})=>{
     const ok=c&&atteint(c);
-    return `<div class="mc al">`+(c?`<div data-c="${D.cartes.indexOf(c)}" data-alerte="1"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([c.s,c.num&&'n° '+c.num].filter(Boolean).join(' · '))}</small><div class="v">${eur(c.p)}</div><small class="${ok?'up':'mu'}">${t.sens==='achat'?'Acheter à':'Vendre à'} ${eur(t.prix)} · ${ok?'🔔 Prix atteint':'en attente'}</small></div></div></div>`
+    return `<div class="mc al">`+(c?`<div data-c="${D.cartes.indexOf(c)}" data-alerte="1"><div class="ligne">${photo(c)}<div><b>${esc(titre(c))}</b><small>${esc([nomExt(c),c.num&&'n° '+c.num].filter(Boolean).join(' · '))}</small><div class="v">${eur(c.p)}</div><small class="${ok?'up':'mu'}">${t.sens==='achat'?'Acheter à':'Vendre à'} ${eur(t.prix)} · ${ok?'🔔 Prix atteint':'en attente'}</small></div></div></div>`
       :`<p>Carte en cours de chargement ou introuvable · ${t.sens==='achat'?'acheter à':'vendre à'} ${eur(t.prix)}</p>`)
       +`<button class="fav" data-nocible="${esc(k)}">Supprimer l’alerte</button></div>`;
   };
@@ -414,7 +414,7 @@ function maCollection(){
   if(!l.length) return '<p>Aucune carte pour le moment. Cherchez une carte, ouvrez-la, puis onglet « Collection ».</p>';
   const boutons=`<div class="tris">${TRIS_COLL.map(([v,n])=>`<button data-tri-coll="${v}" class="${v===triColl?'on':''}">${n}</button>`).join('')}</div>`;
   const tuile=c=>{const m=miennes[cle(c)];
-    return `<div class="t" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}">${photo(c)}<b>${esc(titre(c))}</b><small>${esc(c.s||'')}</small><div class="v">${eur(val(c))} ${c.gr?'':badge(c)}</div><small>${m.qte} exemplaire${m.qte>1?'s':''}${c.gr?' · '+esc(texteGrade(m.grade)||'gradée'):''}</small></div>`};
+    return `<div class="t" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}">${photo(c)}<b>${esc(titre(c))}</b><small>${esc(nomExt(c)||'')}</small><div class="v">${eur(val(c))} ${c.gr?'':badge(c)}</div><small>${m.qte} exemplaire${m.qte>1?'s':''}${c.gr?' · '+esc(texteGrade(m.grade)||'gradée'):''}</small></div>`};
   const grille=x=>`<div class="grille">${x.map(tuile).join('')}</div>`;
   const prix=(a,b)=>val(b)-val(a);
   const total=`<p>${l.length} carte${l.length>1?'s':''} · ${eur(l.reduce((t,c)=>t+val(c)*miennes[cle(c)].qte,0))}</p>`;
@@ -422,7 +422,7 @@ function maCollection(){
     // seules les extensions dont on possède au moins une carte, la plus récente en premier
     const groupes={};
     for(const c of l) (groupes[c.x||'?']=groupes[c.x||'?']||[]).push(c);
-    const nom=k=>D.extensions[k]?.n||groupes[k][0].s||'Extension inconnue';
+    const nom=k=>(k.startsWith('j:')&&D.extensions[k]?.ja)||D.extensions[k]?.n||groupes[k][0].s||'Extension inconnue';
     const compte=x=>`${x.length} carte${x.length>1?'s':''} · ${eur(x.reduce((t,c)=>t+val(c)*miennes[cle(c)].qte,0))}`;
     if(groupes[collOuverte])
       return `<button class="fav" data-coll="">‹ Mes collections</button><h2>${esc(nom(collOuverte))}</h2><p>${compte(groupes[collOuverte])}</p>${grille(groupes[collOuverte].sort(prix))}`;
@@ -774,7 +774,7 @@ function resultatsRapides(){
   }
   if(!mots[0]) return '<p>Tapez le nom ou le numéro de la carte.</p>';
   const l=D.cartes.filter(c=>correspond(c,mots)).sort((a,b)=>b.p-a.p);
-  return l.slice(0,12).map(c=>bouton(cle(c),titre(c),[c.o==='j'?'🇯🇵':'🇫🇷',c.s,c.num&&'n° '+c.num,eur(c.p)].filter(Boolean).join(' · '))).join('')
+  return l.slice(0,12).map(c=>bouton(cle(c),titre(c),[c.o==='j'?'🇯🇵':'🇫🇷',nomExt(c),c.num&&'n° '+c.num,eur(c.p)].filter(Boolean).join(' · '))).join('')
     +(l.length>12?'<p>Ajoutez le numéro pour préciser.</p>':l.length?'':`<p>${etat||'Aucune carte trouvée.'}</p>`);
 }
 function ajoutRapide(){
@@ -854,7 +854,7 @@ function detail(c){
     :`<div class="v">${eur(c.p)} ${badge(c)}</div>${noteFiabilite(c)}${veille(c)}${confirmation(c)}${fragile(c)}${ventesReelles(c)}${periodes()}${surPeriode(c)}${alerteBaisse(c)}${cible(c)}${observe(c)}${ebay(c)}`;
   const autre=D.cartes.findIndex(x=>x!==c&&x.id===c.id);
   const versions=autre<0?'':`<nav>${[c,D.cartes[autre]].sort((a,b)=>holo(a)-holo(b)).map(x=>`<button data-version="${D.cartes.indexOf(x)}" class="${x===c?'on':''}">${holo(x)?'Holo / reverse':'Normale'} · ${eur(x.p)}</button>`).join('')}</nav>`;
-  return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur${voulu?' on':''}" data-f="${esc(k)}" aria-label="Favori" aria-pressed="${voulu}">${icone(I.coeur)}</button></div><p>${esc([c.num&&'n° '+c.num,c.s].filter(Boolean).join(' · '))}</p>`
+  return `<div class="tete"><h2>${esc(titre(c))}</h2><button class="coeur${voulu?' on':''}" data-f="${esc(k)}" aria-label="Favori" aria-pressed="${voulu}">${icone(I.coeur)}</button></div><p>${esc([c.num&&'n° '+c.num,nomExt(c)].filter(Boolean).join(' · '))}</p>`
     +`<div class="r gd">${photo(c)}${gain(c)}${gain(copie(c))}</div>${fleches}${versions}<nav>${onglets}</nav><div class="big">${contenu}</div>`;
 }
 function rail(titre,l){
@@ -919,18 +919,23 @@ function logoExt(u,k){
   if(k==='i:30th-c'&&D.extensions['i:30th']) l.push(D.extensions['i:30th'].logo);
   return `<img loading="lazy" alt="" src="${esc(l[0])}" data-s="${esc(l.slice(1).join(' '))}" onerror="const s=this.dataset.s.split(' '),u=s.shift();this.dataset.s=s.join(' ');if(u)this.src=u;else this.remove()">`;
 }
+// Partie japonaise : noms des extensions et des séries en japonais
+const SERIES_JA={'Noir & Blanc':'ブラック&ホワイト','Soleil et Lune':'サン&ムーン','Écarlate et Violet':'スカーレット&バイオレット'};
+const nomExt=c=>(c.o==='j'&&D.extensions[c.x]?.ja)||c.s;
 // Extensions rangées par série, la plus récente en premier
 function groupes(ext,nb){
   const g=new Map();
   for(const k of ext){
-    const e=D.extensions[k];
-    const nom=/mc ?donald|mcdo/i.test(e.n+' '+(e.g||''))?'McDonald’s':e.g||'Autres';
+    const e=D.extensions[k], mcdo=/mc ?donald|mcdo/i.test(e.n+' '+(e.g||''));
+    // Côté français, les collections McDonald’s ne sont pas listées
+    if(mcdo&&k.startsWith('i:')) continue;
+    const nom=mcdo?'McDonald’s':(k.startsWith('j:')&&SERIES_JA[e.g])||e.g||'Autres';
     g.set(nom,[...(g.get(nom)||[]),k]);
   }
-  // McDonald's tout en bas
-  const mc=([nom])=>nom==='McDonald’s'?1:0;
+  // Collections à part tout en bas, les decks et coffrets en dernier
+  const mc=([nom])=>({'McDonald’s':1,'Promos':2,'Decks, boxes and kits':3})[nom]||0;
   return [...g].sort((a,b)=>mc(a)-mc(b)).map(([nom,l])=>`<h3>${esc(nom)}</h3><div class="grille">`
-    +l.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}" data-n="${esc(simple(e.n+' '+nom+' '+k.slice(2)))}">${logoExt(e.logo,k)}${esc(e.n)}<p>${nb[k]||0} suivie${nb[k]>1?'s':''}</p></div>`}).join('')+'</div>').join('');
+    +l.map(k=>{const e=D.extensions[k];return `<div class="e" data-x="${esc(k)}" data-n="${esc(simple(e.n+' '+(e.ja||'')+' '+nom+' '+k.slice(2)))}">${logoExt(e.logo,k)}${esc((k.startsWith('j:')&&e.ja)||e.n)}<p>${nb[k]||0} suivie${nb[k]>1?'s':''}</p></div>`}).join('')+'</div>').join('');
 }
 // Sans pourcentage fiable : classée après les autres
 const hausse=c=>c.ok?c.c:-1e9;
@@ -939,7 +944,7 @@ function liste(){
   let l=D.cartes.filter(c=>(q?c.o===vue.lg||!c.o:vue.set==='!'?c.o===vue.lg&&opportunite(c):vue.set==='?'?!c.x:c.x===vue.set)&&(!q||correspond(c,mots)))
     .sort((a,b)=>vue.tri==='haut'?b.p-a.p:vue.tri==='bas'?a.p-b.p:vue.tri==='num'?String(a.num||'').localeCompare(String(b.num||''),'fr',{numeric:true})||holo(a)-holo(b):hausse(b)-hausse(a)||b.p-a.p);
   l=uneFois(l.filter(c=>dansTranche(c)&&(q||vue.set!=='!'||dansAge(c))));
-  const entete=q?'Résultats':vue.set==='!'?'🎯 Opportunités':vue.set==='?'?'Extension inconnue':D.extensions[vue.set].n;
+  const entete=q?'Résultats':vue.set==='!'?'🎯 Opportunités':vue.set==='?'?'Extension inconnue':(vue.set.startsWith('j:')&&D.extensions[vue.set].ja)||D.extensions[vue.set].n;
   const options=[['var','📈 Hausse'],['bas','Moins chères'],['haut','Plus chères'],['num','Par numéro']]
     .map(([v,n])=>`<button data-tri="${v}" class="${v===vue.tri?'on':''}">${n}</button>`).join('');
   const cases=x=>`<div class="grille">${x.map(tuile).join('')}</div>`;
