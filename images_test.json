@@ -1,0 +1,88 @@
+{
+ "cartes": 4247,
+ "sans_image": 16,
+ "par_site": {
+  "assets.tcgdex.net": 2140,
+  "images.pokemontcg.io": 96,
+  "den-cards.pokellector.com": 539,
+  "tcgplayer-cdn.tcgplayer.com": 1179,
+  "limitlesstcg.nyc3.cdn.digitaloceanspaces.com": 265,
+  "aucune adresse": 16,
+  "cardcodex.com": 5,
+  "images.scrydex.com": 7
+ },
+ "echecs_par_site": {
+  "aucune adresse": 16
+ },
+ "erreurs": {},
+ "exemples": {
+  "aucune adresse": [
+   {
+    "id": "553254",
+    "serie": "XY Promos",
+    "numero": "107",
+    "essais": []
+   },
+   {
+    "id": "554472",
+    "serie": "Pokemon VS",
+    "numero": "062",
+    "essais": []
+   },
+   {
+    "id": "567883",
+    "serie": "ラセンフォース",
+    "numero": "039",
+    "essais": []
+   },
+   {
+    "id": "567896",
+    "serie": "ラセンフォース",
+    "numero": "052",
+    "essais": []
+   },
+   {
+    "id": "567897",
+    "serie": "ラセンフォース",
+    "numero": "053",
+    "essais": []
+   },
+   {
+    "id": "567898",
+    "serie": "ラセンフォース",
+    "numero": "054",
+    "essais": []
+   },
+   {
+    "id": "567899",
+    "serie": "ラセンフォース",
+    "numero": "055",
+    "essais": []
+   },
+   {
+    "id": "567900",
+    "serie": "ラセンフォース",
+    "numero": "056",
+    "essais": []
+   }
+  ]
+ },
+ "ids": [
+  "553254",
+  "554472",
+  "567883",
+  "567896",
+  "567897",
+  "567898",
+  "567899",
+  "567900",
+  "567901",
+  "567902",
+  "669985",
+  "670064",
+  "762551",
+  "762554",
+  "765202",
+  "783161"
+ ]
+}
