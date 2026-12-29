@@ -315,6 +315,7 @@ Courbe du prix|Price chart|価格グラフ
 prix payé {} €|price paid {0} €|購入価格 {0} €
 Si vous vendez, après frais :|If you sell, after fees:|売却した場合（手数料差引後）：
 Image indisponible|No image|画像なし
+Chargement de l’image…|Loading image…|画像を読み込み中…
 Prix instable|Unstable price|価格不安定
 À vérifier|To check|要確認
 Écart de {} % en {} mois : souvent à cause de quelques annonces isolées. Regardez les ventes avant d’acheter.|{0} % change in {1} month: often caused by a few unusual offers. Check completed sales before buying.|{1}ヶ月で{0} %の変動：一部の極端な出品が原因のことがあります。購入前に取引実績を確認してください。
@@ -892,8 +893,8 @@ function photo(c,q='low'){
     if(c.o==='i'&&LANGUE==='fr'){secours=u+`/${q}.webp`;u=u.replace('/en/','/fr/')}
     u+=`/${q}.webp`;
   }
-  const tag=u?`<img loading="lazy" alt="" src="${esc(u)}" data-s="${esc(secours)}" onerror="if(this.dataset.s){this.src=this.dataset.s;this.dataset.s=''}else this.remove()">`:'';
-  return `<div class="img">Image indisponible${tag}</div>`;
+  const tag=u?`<img loading="lazy" alt="" src="${esc(u)}" data-s="${esc(secours)}" onerror="if(this.dataset.s){this.src=this.dataset.s;this.dataset.s=''}else{this.parentNode.firstChild.textContent='Image indisponible';this.remove()}">`:'';
+  return `<div class="img">${tag?'Chargement de l’image…':'Image indisponible'}${tag}</div>`;
 }
 // Produit scellé : plus de 50 % d’écart, c’est souvent quelques offres isolées, pas le marché
 const anormal=c=>c.o==='s'&&c.ok&&Math.abs(c.c)>50;
