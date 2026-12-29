@@ -316,6 +316,17 @@ Courbe du prix|Price chart|価格グラフ
 prix payé {} €|price paid {0} €|購入価格 {0} €
 Si vous vendez, après frais :|If you sell, after fees:|売却した場合（手数料差引後）：
 Image indisponible|No image|画像なし
+Choisir les catégories|Choose categories|カテゴリーを選ぶ
+Aucun produit aujourd’hui.|No products today.|本日はありません。
+Produits scellés ({})|Sealed products ({0})|未開封商品（{0}）
+Cartes ({})|Cards ({0})|カード（{0}）
+{} produits|{0} products|{0}点
+{} produit|{0} product|{0}点
+Aucune carte dans cette partie.|No cards in this section.|このセクションにカードはありません。
+Aucun produit scellé pour le moment.|No sealed product yet.|未開封商品はまだありません。
+Mes produits favoris|My favourite products|お気に入りの商品
+Mes produits scellés|My sealed products|未開封商品
+Mes achats|My purchases|購入品
 Cartes vendues|Cards sold|販売枚数
 Cartes achetées|Cards bought|購入枚数
 Chargement de l’image…|Loading image…|画像を読み込み中…
@@ -966,8 +977,8 @@ function collection(){
   const cles=Object.keys(miennes), l=possedees();
   l.forEach(chercherCourbe);
   const absentes=cles.filter(k=>!l.some(c=>cle(c)===k));
-  return ajoutRapide()+monnaie()+'<h2><i class=i-sac></i> Mes cartes</h2>'
-    +l.map(ligne).join('')
+  return ajoutRapide()+monnaie()+'<h2><i class=i-sac></i> Mes achats</h2>'+choixType(l)
+    +(l.filter(c=>deType(c,typeColl)).map(ligne).join('')||(typeColl==='s'?'<p>Aucun produit scellé pour le moment.</p>':'<p>Aucune carte dans cette partie.</p>'))
     +absentes.map(k=>`<p>${esc(miennes[k].nom)} : prix introuvable pour le moment.</p><button class="fav" data-del="${esc(k)}">Retirer</button>`).join('')
     +'<button class="fav" id="ajout">+ Ajouter une carte</button><p>Tapez son nom, touchez-la, puis « Je la possède ».</p>'
     +journal()
@@ -1069,7 +1080,9 @@ function notifications(){
   return codePush?`<details class="repli"${msgPush?' open':''}><summary><i class=i-cloche></i> Notifications</summary>${corps}</details>`:titre+corps;
 }
 // Ma collection : les cartes possédées, classées au choix
-let triColl='serie', collOuverte=null;
+let triColl='serie', collOuverte=null, typeColl='c';
+const deType=(c,t)=>(c.o==='s')===(t==='s');
+const choixType=l=>`<div class="duo">${[['c','Cartes'],['s','Produits scellés']].map(([v,n])=>`<button class="fav${v===typeColl?' on':''}" data-type-coll="${v}" aria-pressed="${v===typeColl}">${n} (${l.filter(c=>deType(c,v)).length})</button>`).join('')}</div>`;
 const TRIS_COLL=[['serie','Par collection'],['prix','Par prix'],['hausse','En hausse'],['baisse','En baisse']];
 // Toutes les alertes de prix, les achats en premier
 function mesAlertes(){
@@ -1089,21 +1102,22 @@ function mesAlertes(){
 }
 function maCollection(){
   if(!premium()) return offre();
-  const l=possedees();
+  const tous=possedees(), l=tous.filter(c=>deType(c,typeColl)), sc=typeColl==='s';
   l.forEach(chercherCourbe);
-  if(!l.length) return '<p>Aucune carte pour le moment. Cherchez une carte, ouvrez-la, puis onglet « Collection ».</p>';
+  const choix=choixType(tous), unite=x=>`${x} ${sc?'produit':'carte'}${x>1?'s':''}`;
+  if(!l.length) return choix+(sc?'<p>Aucun produit scellé pour le moment.</p>':'<p>Aucune carte pour le moment. Cherchez une carte, ouvrez-la, puis onglet « Collection ».</p>');
   const boutons=`<div class="tris">${TRIS_COLL.map(([v,n])=>`<button data-tri-coll="${v}" class="${v===triColl?'on':''}">${n}</button>`).join('')}</div>`;
   const tuile=c=>{const m=miennes[cle(c)];
     return `<div class="t" data-c="${D.cartes.indexOf(c.base||c)}" data-g="${c.gr?1:''}">${photo(c)}<b>${esc(titre(c))}</b><small>${esc(nomExt(c)||'')}</small><div class="v">${eur(val(c))} ${c.gr?'':badge(c)}</div><small>${m.qte} exemplaire${m.qte>1?'s':''}${c.gr?' · '+esc(texteGrade(m.grade)||'gradée'):''}</small></div>`};
   const grille=x=>`<div class="grille">${x.map(tuile).join('')}</div>`;
   const prix=(a,b)=>val(b)-val(a);
-  const total=`<p>${l.length} carte${l.length>1?'s':''} · ${eur(l.reduce((t,c)=>t+val(c)*miennes[cle(c)].qte,0))}</p>`;
+  const total=choix+`<p>${unite(l.length)} · ${eur(l.reduce((t,c)=>t+val(c)*miennes[cle(c)].qte,0))}</p>`;
   if(triColl==='serie'){
     // seules les extensions dont on possède au moins une carte, la plus récente en premier
     const groupes={};
     for(const c of l) (groupes[c.x||'?']=groupes[c.x||'?']||[]).push(c);
     const nom=k=>nomJa(k)||D.extensions[k]?.n||groupes[k][0].s||'Extension inconnue';
-    const compte=x=>`${x.length} carte${x.length>1?'s':''} · ${eur(x.reduce((t,c)=>t+val(c)*miennes[cle(c)].qte,0))}`;
+    const compte=x=>`${unite(x.length)} · ${eur(x.reduce((t,c)=>t+val(c)*miennes[cle(c)].qte,0))}`;
     if(groupes[collOuverte])
       return `<button class="fav" data-coll="">‹ Mes collections</button><h2>${esc(nom(collOuverte))}</h2><p>${compte(groupes[collOuverte])}</p>${grille(groupes[collOuverte].sort(prix))}`;
     const cles=Object.keys(groupes).sort((a,b)=>(D.extensions[b]?.d||'').localeCompare(D.extensions[a]?.d||'')||nom(a).localeCompare(nom(b),'fr'));
@@ -1577,7 +1591,7 @@ const onglesAge=()=>vue.lg==='s'?'<p><b><i class=i-boite></i> Produits scellés<
 let vedettes=[], rang=0, touche=false;
 const carteVedette=c=>`<div class="vedette" data-c="${D.cartes.indexOf(c)}">${vedettes.length>1?'<button class="fleche g" data-tour="-1" aria-label="Précédente">‹</button><button class="fleche d" data-tour="1" aria-label="Suivante">›</button>':''}${photo(c,'high')}<b>${esc(titre(c))}</b><p>${esc(nomExt(c)||'')}</p><div class="v">${eur(c.p)} ${badge(c)}</div><p>Une des plus belles montées du mois. Elle peut redescendre.</p>${vedettes.length>1?`<span class="points">${vedettes.map((x,i)=>`<i class="${i===rang?'on':''}"></i>`).join('')}</span>`:''}</div>`;
 function vedette(l){
-  vedettes=uneFois(l.filter(c=>c.ok&&c.c>0&&c.o!=='s'&&fiabilite(c)!=='douteux').sort((a,b)=>b.c-a.c)).slice(0,5);
+  vedettes=uneFois(l.filter(c=>c.ok&&c.c>0&&!anormal(c)&&fiabilite(c)!=='douteux').sort((a,b)=>b.c-a.c)).slice(0,5);
   if(rang>=vedettes.length) rang=0;
   return vedettes.length?`<h2><i class=i-etoile></i> La star du moment</h2>`+carteVedette(vedettes[rang]):'';
 }
@@ -1613,25 +1627,25 @@ addEventListener('click',e=>{
 addEventListener('pointerdown',e=>{touche=!!e.target.closest?.('.vedette')});
 for(const f of ['pointerup','pointercancel']) addEventListener(f,()=>touche=false);
 // Mes cartes rangées dans des pochettes, comme dans un classeur
-const classeur=l=>`<h2><i class=i-sac></i> Mon classeur</h2><div class="classeur">${l.slice(0,9).map(mini).join('')}${'<span></span>'.repeat(Math.max(0,9-l.length))}</div>`;
+const classeur=l=>`<h2><i class=i-sac></i> ${vue.lg==='s'?'Mes produits scellés':'Mon classeur'}</h2><div class="classeur">${l.slice(0,9).map(mini).join('')}${'<span></span>'.repeat(Math.max(0,9-l.length))}</div>`;
 function accueil(){
   const l=D.cartes.filter(c=>c.o===vue.lg&&c.ok&&assezChere(c)&&dansTranche(c)&&dansAge(c)&&dansExt(c));
   const nb={};
   for(const c of D.cartes) if(c.o===vue.lg&&c.x&&!c.hors) nb[c.x]=(nb[c.x]||0)+1;
   const ext=Object.keys(D.extensions).filter(k=>k.startsWith(vue.lg+':')).sort((a,b)=>(D.extensions[b].d||'').localeCompare(D.extensions[a].d||''));
   const autres=D.cartes.filter(c=>!c.x).length;
-  const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(c.o===vue.lg||!c.o));
-  const mes=possedees();
-  const prets=premium()?D.cartes.filter(atteint):[];
+  const favs=D.cartes.filter(c=>favoris.includes(cle(c))&&(vue.lg==='s'?c.o==='s':c.o===vue.lg||!c.o));
+  const mes=possedees().filter(c=>deType(c,vue.lg==='s'?'s':'c'));
+  const prets=premium()?D.cartes.filter(c=>atteint(c)&&deType(c,vue.lg==='s'?'s':'c')):[];
   const bons=plus()?D.cartes.filter(c=>c.o===vue.lg&&dansTranche(c)&&dansAge(c)&&dansExt(c)&&favoris.includes(cle(c))&&enBaisse(c)).sort((a,b)=>a.p/a.m[3]-b.p/b.m[3]).slice(0,20):[];
   const suite=plus()?uneFois(D.cartes.filter(c=>c.o===vue.lg&&dansTranche(c)&&dansAge(c)&&dansExt(c)&&enHausseContinue(c)).sort((a,b)=>b.c-a.c)).slice(0,20):[];
   return onglesAge()+boutonVolet()
     +vedette(l)
     +(prets.length?rail('<i class=i-cloche></i> Prix cible atteint',prets):'')
-    +(plus()?(suite.length?rail('<i class=i-hausse></i> Hausse continue',suite):'<h2><i class=i-hausse></i> Hausse continue</h2><p>Aucune carte aujourd’hui.</p>')+'<p><small>Elles montent sur 1 mois et 7 jours. Rien n’est garanti : elles peuvent redescendre.</small></p>':`<button class="fav" data-onglet-diam>${couronneP} <i class=i-cadenas></i> Hausse continue · Diamant</button>`)
+    +(plus()?(suite.length?rail('<i class=i-hausse></i> Hausse continue',suite):`<h2><i class=i-hausse></i> Hausse continue</h2><p>${vue.lg==='s'?'Aucun produit aujourd’hui.':'Aucune carte aujourd’hui.'}</p>`)+'<p><small>Elles montent sur 1 mois et 7 jours. Rien n’est garanti : elles peuvent redescendre.</small></p>':`<button class="fav" data-onglet-diam>${couronneP} <i class=i-cadenas></i> Hausse continue · Diamant</button>`)
     +(bons.length?rail('<i class=i-baisse></i> Favoris en baisse de 10 %',bons):'')
     +`<button id="opp"><i class=i-cible></i> Opportunités (${l.filter(opportunite).length})</button>`
-    +(favs.length?rail('<i class=i-coeur></i> Mes chouchous',favs):'')
+    +(favs.length?rail(vue.lg==='s'?'<i class=i-coeur></i> Mes produits favoris':'<i class=i-coeur></i> Mes chouchous',favs):'')
     +`<div class="duo">${[['mois','Sur 1 mois'],['sem','7 derniers jours']].map(([v,n])=>`<button class="fav${v===(vue.top||'mois')?' on':''}" data-top="${v}">${n}</button>`).join('')}</div>`
     +classement(D.cartes.filter(c=>c.o===vue.lg&&assezChere(c)&&dansTranche(c)&&dansAge(c)&&dansExt(c)))
     +(premium()?`<div class="perso">${resume()}${mes.length?classeur(mes):''}</div>`:`<div class="perso"><button id="coll">${couronne} Porte-monnaie · Gold</button></div>`)
@@ -1683,7 +1697,7 @@ extsel=relire('extsel',[]).filter(k=>typeof k==='string');
 const extsLangue=()=>Object.keys(D.extensions).filter(k=>k.startsWith(vue.lg+':')).sort((a,b)=>(D.extensions[b].d||'').localeCompare(D.extensions[a].d||''));
 const choisies=()=>extsel.filter(k=>k.startsWith(vue.lg+':')&&D.extensions[k]);
 const dansExt=c=>{const s=choisies();return !s.length||s.includes(c.x)};
-const boutonVolet=()=>`<button id="ouvre"><span><i class=i-cartes></i>Choisir les extensions</span><span class="mu">${choisies().length||'Toutes'} ›</span></button>`;
+const boutonVolet=()=>`<button id="ouvre"><span>${vue.lg==='s'?'<i class=i-boite></i>Choisir les catégories':'<i class=i-cartes></i>Choisir les extensions'}</span><span class="mu">${choisies().length||'Toutes'} ›</span></button>`;
 function ouvrirVolet(){
   let v=$('voile');
   if(!v){v=document.createElement('div');v.id='voile';document.body.appendChild(v);brancherVolet(v)}
@@ -1848,6 +1862,8 @@ $('vue').addEventListener('click',e=>{
 $('vue').addEventListener('click',e=>{
   const t=e.target.closest('[data-tri-coll]');
   if(t){triColl=t.dataset.triColl;const y=scrollY;voir();scrollTo(0,y)}
+  const ty=e.target.closest('[data-type-coll]');
+  if(ty){typeColl=ty.dataset.typeColl;collOuverte=null;const y=scrollY;voir();scrollTo(0,y)}
   const o=e.target.closest('[data-coll]');
   if(o){collOuverte=o.dataset.coll||null;voir();scrollTo(0,0)}
 });
