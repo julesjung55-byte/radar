@@ -243,6 +243,12 @@ h2 .i-hausse{color:var(--up)}h2 .i-baisse{color:var(--dn)}h2 .i-etoile,h2 .i-sac
 :root[data-noel] .vedette{background:linear-gradient(var(--su),var(--su)) padding-box,repeating-linear-gradient(45deg,#fff 0 9px,#e8233a 9px 18px) border-box;animation:none}
 :root[data-noel] header{border-bottom:6px solid;border-image:repeating-linear-gradient(45deg,#fff 0 8px,#e8233a 8px 16px) 6;margin-bottom:8px;padding-bottom:4px}
 .cpt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.cpt div{border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:8px;text-align:center}.cpt b{display:block;font-size:22px}.cpt small{display:block;opacity:.75}
+.filtre .tranches.barre{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:14px 16px}.barre .deux{flex:none;width:auto}.barre b{text-align:center;font-size:18px}.deux{position:relative;height:44px;margin:0 4px}
+.deux::before,.deux::after{content:'';position:absolute;top:19px;height:6px;border-radius:9px;left:0;right:0;background:var(--li)}
+.deux::after{background:var(--acc);left:calc(var(--a)*100%);right:calc(100% - var(--b)*100%)}
+.deux input{position:absolute;left:0;top:0;width:100%;height:44px;margin:0;padding:0;background:none;border:0;pointer-events:none;-webkit-appearance:none;appearance:none;z-index:1}
+.deux input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:30px;height:30px;border-radius:50%;background:#fff;border:5px solid var(--acc);box-shadow:0 2px 6px #0008}
+.deux input::-moz-range-thumb{pointer-events:auto;width:20px;height:20px;border-radius:50%;background:#fff;border:5px solid var(--acc)}
 </style>
 <header><img class="logo" src="icone.png?v=4" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">FR</button><div id="zf"></div></div>
@@ -320,6 +326,8 @@ Vendu le {}|Sold on {0}|{0}に販売
 {} × vendu|{0} × sold at|{0} × 販売価格
 {} produit(s) sans prix d’achat, non compté(s).|{0} product(s) without purchase price, not counted.|購入価格のない{0}点は集計対象外です。
 Image indisponible|No image|画像なし
+Prix maximum|Maximum price|最高価格
+Prix minimum|Minimum price|最低価格
 En cours (produits gardés, si vendus aujourd’hui)|Unrealised (products held, if sold today)|含み損益（本日売却した場合）
 Déjà encaissé (produits vendus)|Already earned (products sold)|確定利益（販売済み商品）
 Seuls les produits que vous possédez encore apparaissent ici.|Only products you still own appear here.|現在保有している商品のみ表示されます。
@@ -1583,11 +1591,16 @@ function rail(titre,l){
   return `<h2>${titre}</h2>`+(l.length?`<div class="rail">${l.map(mini).join('')}</div>`:'<p>Aucune pour le moment.</p>');
 }
 // Filtre par tranche de prix, commun à l’accueil et aux listes
-const TRANCHES=[['Tous les prix',0,Infinity],['30 à 70 €',30,70],['70 à 100 €',70,100],['100 à 500 €',100,500],['500 € et +',500,Infinity]];
-const dansTranche=c=>{const [,min,max]=TRANCHES[vue.px||0];return c.p>=min&&c.p<max};
+// Barre de prix : pas fins pour les petits prix, larges ensuite ; le dernier cran veut dire « 1000 € et plus »
+const PRIX=[...Array.from({length:20},(x,i)=>i*5),...Array.from({length:10},(x,i)=>100+i*10),...Array.from({length:12},(x,i)=>200+i*25),...Array.from({length:11},(x,i)=>500+i*50)];
+const FIN=PRIX.length-1;
+const crans=()=>[vue.pa||0,vue.pb??FIN];
+const texteTranche=(a,b)=>`${PRIX[a]} – ${PRIX[b]} €${b===FIN?' +':''}`;
+const prixChoisi=()=>crans()[0]>0||crans()[1]<FIN;
+const dansTranche=c=>{const [a,b]=crans();return c.p>=PRIX[a]&&(b===FIN||c.p<=PRIX[b])};
 // Menu à trois traits : cartes ou produits scellés
 const menuUnivers=()=>`<details class="filtre"><summary aria-label="Cartes ou produits scellés">${icone('M4 6h16M4 12h16M4 18h16')}</summary><div class="tranches">${[['cartes','<i class=i-cartes></i> Cartes'],['s','<i class=i-boite></i> Produits scellés']].map(([v,n])=>{const on=(vue.lg==='s')===(v==='s');return `<button data-univers="${v}" class="${on?'on':''}" aria-pressed="${on}">${n}</button>`}).join('')}</div></details>`;
-const tranches=()=>`<details class="filtre"><summary aria-label="Filtrer par prix">${icone('M3 5h18l-7 8v6l-4-2v-4z')}${vue.px?TRANCHES[vue.px][0]:''}</summary><div class="tranches">${TRANCHES.map(([n],i)=>`<button data-px="${i}" class="${(vue.px||0)===i?'on':''}" aria-pressed="${(vue.px||0)===i}">${n}</button>`).join('')}</div></details>`;
+const tranches=()=>{const [a,b]=crans();return `<details class="filtre"><summary aria-label="Filtrer par prix">${icone('M3 5h18l-7 8v6l-4-2v-4z')}${prixChoisi()?texteTranche(a,b):''}</summary><div class="tranches barre"><b id="pxt">${texteTranche(a,b)}</b><div class="deux" style="--a:${a/FIN};--b:${b/FIN}"><input type="range" id="pxa" min="0" max="${FIN}" value="${a}" aria-label="Prix minimum"><input type="range" id="pxb" min="0" max="${FIN}" value="${b}" aria-label="Prix maximum"></div><button data-px="0">Tous les prix</button></div></details>`};
 // Évolution sur les 7 derniers jours, même début que la période « 7 jours » des courbes
 function deSemaine(c){
   if(c.instable||c.h.at(-1)==null) return 0;
@@ -1666,7 +1679,7 @@ function accueil(){
     +`<button id="opp"><i class=i-cible></i> Opportunités (${l.filter(opportunite).length})</button>`
     +(favs.length?rail(vue.lg==='s'?'<i class=i-coeur></i> Mes produits favoris':'<i class=i-coeur></i> Mes chouchous',favs):'')
     +`<div class="duo">${[['mois','Sur 1 mois'],['sem','7 derniers jours']].map(([v,n])=>`<button class="fav${v===(vue.top||'mois')?' on':''}" data-top="${v}">${n}</button>`).join('')}</div>`
-    +classement(D.cartes.filter(c=>c.o===vue.lg&&assezChere(c)&&dansTranche(c)&&dansAge(c)&&dansExt(c)))
+    +classement(D.cartes.filter(c=>c.o===vue.lg&&(prixChoisi()||assezChere(c))&&dansTranche(c)&&dansAge(c)&&dansExt(c)))
     +(premium()?`<div class="perso">${resume()}${mes.length?classeur(mes):''}</div>`:`<div class="perso"><button id="coll">${couronne} Porte-monnaie · Gold</button></div>`)
     +(vue.lg==='s'?'<h2>Catégories</h2><input id="qx" type="search" placeholder="Chercher une catégorie" aria-label="Chercher une catégorie"><p id="qx0" hidden>Aucune catégorie trouvée.</p>':'<h2>Extensions</h2><input id="qx" type="search" placeholder="Chercher une extension" aria-label="Chercher une extension"><p id="qx0" hidden>Aucune extension trouvée.</p>')+groupes(choisies().length?choisies():ext,nb)
     +(autres?`<div class="grille"><div class="e" data-x="?">Extension inconnue<p>${autres} carte${autres>1?'s':''}</p></div></div>`:'')
@@ -1807,8 +1820,21 @@ $('zf').onclick=e=>{
   const un=e.target.closest('[data-univers]');
   if(un){if(un.dataset.univers==='s'){if(vue.lg!=='s') vue.lgCartes=vue.lg;vue.lg='s'}else if(vue.lg==='s') vue.lg=vue.lgCartes||'i';vue.set=null;vue.carte=null;$('q').value='';voir();return}
   const px=e.target.closest('[data-px]');
-  if(px){vue.px=+px.dataset.px;const y=scrollY;voir();scrollTo(0,y)}
+  if(px){delete vue.pa;delete vue.pb;const y=scrollY;voir();scrollTo(0,y)}
 };
+// Les deux curseurs ne se croisent pas : celui qu’on bouge pousse l’autre
+function lirePrix(e){
+  const A=$('pxa'),B=$('pxb');
+  if(+A.value>+B.value) (e.target===A?B:A).value=e.target.value;
+  const a=+A.value,b=+B.value;
+  $('pxt').textContent=texteTranche(a,b);A.parentNode.style.setProperty('--a',a/FIN);A.parentNode.style.setProperty('--b',b/FIN);
+  return [a,b];
+}
+$('zf').addEventListener('input',e=>{if(e.target.type==='range') lirePrix(e)});
+$('zf').addEventListener('change',e=>{
+  if(e.target.type!=='range') return;
+  [vue.pa,vue.pb]=lirePrix(e);const y=scrollY;voir();const f=$('pxa')?.closest('details');if(f) f.open=true;scrollTo(0,y);
+});
 $('vue').addEventListener('change',e=>{
   if(e.target.id!=='etat') return;
   ecrire('etatmin',+e.target.value);const y=scrollY;voir();scrollTo(0,y);
