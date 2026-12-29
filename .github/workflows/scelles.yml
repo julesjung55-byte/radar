@@ -1,0 +1,19 @@
+name: Essai scelles
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scelles_test.py
+        env:
+          POKEWALLET_KEY: ${{ secrets.POKEWALLET_KEY }}
+      - name: Enregistrer le résultat
+        run: |
+          git config user.name "radar"
+          git config user.email "radar@users.noreply.github.com"
+          git add scelles_test.json
+          git commit -m "Resultat essai scelles" && git push || true
