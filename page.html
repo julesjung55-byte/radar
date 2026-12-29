@@ -315,7 +315,19 @@ Tout|All|すべて
 Courbe du prix|Price chart|価格グラフ
 prix payé {} €|price paid {0} €|購入価格 {0} €
 Si vous vendez, après frais :|If you sell, after fees:|売却した場合（手数料差引後）：
+Ajouté le {}|Added on {0}|{0}に追加
+Vendu le {}|Sold on {0}|{0}に販売
+{} × vendu|{0} × sold at|{0} × 販売価格
+{} produit(s) sans prix d’achat, non compté(s).|{0} product(s) without purchase price, not counted.|購入価格のない{0}点は集計対象外です。
 Image indisponible|No image|画像なし
+En cours (produits gardés, si vendus aujourd’hui)|Unrealised (products held, if sold today)|含み損益（本日売却した場合）
+Déjà encaissé (produits vendus)|Already earned (products sold)|確定利益（販売済み商品）
+Seuls les produits que vous possédez encore apparaissent ici.|Only products you still own appear here.|現在保有している商品のみ表示されます。
+Les produits ajoutés sans date ne figurent pas dans les achats du mois.|Products added without a date are not in the monthly purchases.|日付のない商品は月間の購入に含まれません。
+Produits gardés, un par un|Held products, one by one|保有商品の内訳
+Produits encore gardés|Products still held|保有中の商品
+Produits vendus|Products sold|販売数
+Produits achetés|Products bought|購入数
 Choisir les catégories|Choose categories|カテゴリーを選ぶ
 Aucun produit aujourd’hui.|No products today.|本日はありません。
 Produits scellés ({})|Sealed products ({0})|未開封商品（{0}）
@@ -1131,16 +1143,22 @@ function maCollection(){
 }
 // Derniers achats (cartes encore possédées) et dernières ventes
 // Gains et pertes sur toutes les cartes, puis bilan mois par mois
-let vueRecent='hist';
+let vueRecent='hist', typeVente='c';
+// Achats et ventes : les cartes et les produits scellés ont chacun leur historique et leur bilan
+function partie(){
+  const sc=typeVente==='s', cles=new Set(D.cartes.filter(c=>c.o==='s').map(cle)), dedans=k=>cles.has(k.replace('#g',''))===sc;
+  return {sc,M:Object.fromEntries(Object.entries(miennes).filter(([k])=>dedans(k))),V:ventes.filter(v=>dedans(v.k)),P:possedees().filter(c=>dedans(cle(c)))};
+}
+const choixVente=()=>`<div class="duo">${[['c','<i class=i-cartes></i> Cartes'],['s','<i class=i-boite></i> Produits scellés']].map(([v,n])=>`<button class="fav${v===typeVente?' on':''}" data-type-vente="${v}" aria-pressed="${v===typeVente}">${n}</button>`).join('')}</div>`;
 // Date de départ du bilan général : la plus ancienne connue
 let debutCompte=0;
 try{debutCompte=+localStorage.getItem('depuis')||0;if(!debutCompte){debutCompte=Date.now();localStorage.setItem('depuis',debutCompte)}}catch(e){debutCompte=Date.now()}
-const compteur=(a,v)=>`<div class="cpt"><div><b>${a}</b><small>Cartes achetées</small></div><div><b>${v}</b><small>Cartes vendues</small></div></div>`;
-function bilanGeneral(){
-  const tout=[...Object.values(miennes),...ventes], tr=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
-  const depuis=Math.min(debutCompte,...Object.values(miennes).map(m=>m.le||Infinity),...ventes.map(v=>Math.min(v.le||Infinity,v.id)));
+const compteur=(a,v,sc)=>`<div class="cpt"><div><b>${a}</b><small>${sc?'Produits achetés':'Cartes achetées'}</small></div><div><b>${v}</b><small>${sc?'Produits vendus':'Cartes vendues'}</small></div></div>`;
+function bilanGeneral({sc,M,V:ventes}){
+  const tout=[...Object.values(M),...ventes], tr=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
+  const depuis=Math.min(debutCompte,...Object.values(M).map(m=>m.le||Infinity),...ventes.map(v=>Math.min(v.le||Infinity,v.id)));
   const nb=l=>l.reduce((t,x)=>t+x.qte,0), somme=(l,k)=>l.reduce((t,x)=>t+x[k]*x.qte,0);
-  return `<h2><i class=i-barres></i> Bilan général</h2><div class="mc"><b>Depuis le ${new Date(depuis).toLocaleDateString(LOCALE)}</b>${compteur(nb(tout),nb(ventes))}<table>${tr('Achats',depense(somme(tout,'achat')))}${tr('Ventes',recette(somme(ventes,'prix')))}${tr('Bénéfice sur les ventes',couleur(ventes.reduce((t,v)=>t+benefice(v),0)))}${tr('Cartes encore gardées',nb(Object.values(miennes)))}</table></div>`;
+  return `<h2><i class=i-barres></i> Bilan général</h2><div class="mc"><b>Depuis le ${new Date(depuis).toLocaleDateString(LOCALE)}</b>${compteur(nb(tout),nb(ventes),sc)}<table>${tr('Achats',depense(somme(tout,'achat')))}${tr('Ventes',recette(somme(ventes,'prix')))}${tr('Bénéfice sur les ventes',couleur(ventes.reduce((t,v)=>t+benefice(v),0)))}${tr(sc?'Produits encore gardés':'Cartes encore gardées',nb(Object.values(M)))}</table></div>`;
 }
 const sousOnglets=()=>`<nav>${[['hist','Historique'],['bilan','Bénéfices et bilan']].map(([v,n])=>`<button data-vue-recent="${v}" class="${v===vueRecent?'on':''}">${n}</button>`).join('')}</nav>`;
 const couleur=x=>`<span class="${x<0?'dn':'up'}">${signe(x)}</span>`;
@@ -1153,38 +1171,39 @@ function graphiqueGains(mois){
     return `<g class="${x.g<0?'dn':'up'}"><rect x="${X}" y="${y}" width="36" height="${x.g?Math.max(t,2):0}" rx="5" fill="currentColor"/>${x.g?`<text x="${X+18}" y="${x.g<0?zero+t+14:y-5}" text-anchor="middle" font-size="12" fill="currentColor">${x.g>0?'+':'−'}${Math.round(Math.abs(x.g))} €</text>`:''}</g><text x="${X+18}" y="${haut-6}" text-anchor="middle" font-size="12" class="axe">${new Date(Math.floor(x.k/12),x.k%12,1).toLocaleDateString(LOCALE,{month:'short'})}</text>`}).join('');
   return `<h2><i class=i-hausse></i> Mes bénéfices par mois</h2><div class="mc"><svg viewBox="0 0 360 ${haut}" class="gains" role="img" aria-label="Bénéfices des six derniers mois"><line x1="0" x2="360" y1="${zero}" y2="${zero}" stroke="currentColor" opacity=".25"/>${barres}</svg></div>`;
 }
-function bilanGlobal(){
-  const l=possedees();
+function bilanGlobal(part){
+  const {sc,M:miens,V:ventes,P:l}=part;
   l.forEach(chercherCourbe);
   const payees=l.filter(c=>miennes[cle(c)].achat);
   const latent=payees.map(c=>({c,g:net(c)})).sort((a,b)=>b.g-a.g);
-  const x=comptes();
+  const x=comptes(miens,ventes,l);
   // achats datés : cartes encore là et cartes déjà vendues
   const mois={}, cle_=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
   const ligne=t=>mois[cle_(t)]=mois[cle_(t)]||{achats:0,ventes:0,gain:0,nbA:0,nbV:0};
   ligne(Date.now());
-  for(const m of [...Object.values(miennes),...ventes]) if(m.le){const x=ligne(m.le);x.achats+=m.achat*m.qte;x.nbA+=m.qte}
+  for(const m of [...Object.values(miens),...ventes]) if(m.le){const x=ligne(m.le);x.achats+=m.achat*m.qte;x.nbA+=m.qte}
   for(const v of ventes){const x=ligne(v.id);x.ventes+=v.prix*v.qte;x.gain+=benefice(v);x.nbV+=v.qte}
   const nomMois=k=>new Date(Math.floor(k/12),k%12,1).toLocaleDateString(LOCALE,{month:'long',year:'numeric'});
   const tr=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
-  return `<div class="total">${totalComptes(x)}</div>`+tableComptes(x)
-    +(l.length>payees.length?`<p>${l.length-payees.length} carte(s) sans prix d’achat, non comptée(s).</p>`:'')
+  return `<div class="total">${totalComptes(x)}</div>`+tableComptes(x,sc)
+    +(l.length>payees.length?`<p>${l.length-payees.length} ${sc?'produit(s) sans prix d’achat, non compté(s).':'carte(s) sans prix d’achat, non comptée(s).'}</p>`:'')
     +graphiqueGains(mois)
-    +bilanGeneral()
+    +bilanGeneral(part)
     +'<h2><i class=i-agenda></i> Bilan du mois</h2>'+Object.keys(mois).map(Number).sort((a,b)=>b-a).map((k,i)=>{const x=mois[k];
-      return `${i===1?'<h2>Mois précédents</h2>':''}<div class="mc"><b>${nomMois(k)}</b>${compteur(x.nbA,x.nbV)}<table>${tr('Achats',depense(x.achats))}${tr('Ventes',recette(x.ventes))}${tr('Bénéfice sur les ventes',couleur(x.gain))}</table></div>`}).join('')
-    +'<p>Les cartes ajoutées sans date ne figurent pas dans les achats du mois.</p>'
-    +(latent.length?`<h2><i class=i-cartes></i> Cartes gardées, une par une</h2><table>${latent.map(x=>tr(esc(titre(x.c)),couleur(x.g))).join('')}</table>`:'');
+      return `${i===1?'<h2>Mois précédents</h2>':''}<div class="mc"><b>${nomMois(k)}</b>${compteur(x.nbA,x.nbV,sc)}<table>${tr('Achats',depense(x.achats))}${tr('Ventes',recette(x.ventes))}${tr('Bénéfice sur les ventes',couleur(x.gain))}</table></div>`}).join('')
+    +(sc?'<p>Les produits ajoutés sans date ne figurent pas dans les achats du mois.</p>':'<p>Les cartes ajoutées sans date ne figurent pas dans les achats du mois.</p>')
+    +(latent.length?`<h2>${sc?'<i class=i-boite></i> Produits gardés, un par un':'<i class=i-cartes></i> Cartes gardées, une par une'}</h2><table>${latent.map(x=>tr(esc(titre(x.c)),couleur(x.g))).join('')}</table>`:'');
 }
 function recents(){
   if(!premium()) return offre();
-  if(vueRecent==='bilan') return sousOnglets()+bilanGlobal();
+  const part=partie(), {sc,M,V}=part, haut=choixVente()+sousOnglets();
+  if(vueRecent==='bilan') return haut+bilanGlobal(part);
   const jour=t=>new Date(t).toLocaleDateString(LOCALE);
-  const achats=Object.values(miennes).sort((a,b)=>(b.le||0)-(a.le||0)).slice(0,20)
-    .map(m=>`<div class="mc"><b>${esc(m.nom)}${m.grade?' · '+esc(texteGrade(m.grade)):''}</b><p>${m.le?'Ajoutée le '+jour(m.le):'Date non enregistrée'} · ${m.qte} × ${m.achat?depense(m.achat):'prix non saisi'}</p></div>`).join('');
-  const vendues=[...ventes].sort((a,b)=>b.id-a.id).slice(0,20)
-    .map(v=>`<div class="mc"><b>${esc(v.nom)}${v.grade?' · '+esc(texteGrade(v.grade)):''}</b><p>Vendue le ${esc(v.date)} · ${v.qte} × vendue ${recette(v.prix)}, achetée ${depense(v.achat)}</p><p class="${benefice(v)<0?'dn':'up'}">${benefice(v)<0?'Perte':'Bénéfice'} : ${signe(benefice(v))}</p><button class="fav" data-annule="${v.id}">Annuler cette vente</button></div>`).join('');
-  return sousOnglets()+'<h2><i class=i-panier></i> Achats récents</h2>'+(achats||'<p>Aucun achat enregistré.</p>')+'<p>Seules les cartes que vous possédez encore apparaissent ici.</p>'
+  const achats=Object.values(M).sort((a,b)=>(b.le||0)-(a.le||0)).slice(0,20)
+    .map(m=>`<div class="mc"><b>${esc(m.nom)}${m.grade?' · '+esc(texteGrade(m.grade)):''}</b><p>${m.le?(sc?'Ajouté le ':'Ajoutée le ')+jour(m.le):'Date non enregistrée'} · ${m.qte} × ${m.achat?depense(m.achat):'prix non saisi'}</p></div>`).join('');
+  const vendues=[...V].sort((a,b)=>b.id-a.id).slice(0,20)
+    .map(v=>`<div class="mc"><b>${esc(v.nom)}${v.grade?' · '+esc(texteGrade(v.grade)):''}</b><p>${sc?'Vendu':'Vendue'} le ${esc(v.date)} · ${v.qte} × ${sc?'vendu':'vendue'} ${recette(v.prix)}, ${sc?'acheté':'achetée'} ${depense(v.achat)}</p><p class="${benefice(v)<0?'dn':'up'}">${benefice(v)<0?'Perte':'Bénéfice'} : ${signe(benefice(v))}</p><button class="fav" data-annule="${v.id}">Annuler cette vente</button></div>`).join('');
+  return haut+'<h2><i class=i-panier></i> Achats récents</h2>'+(achats||'<p>Aucun achat enregistré.</p>')+(sc?'<p>Seuls les produits que vous possédez encore apparaissent ici.</p>':'<p>Seules les cartes que vous possédez encore apparaissent ici.</p>')
     +'<h2><i class=i-pieces></i> Ventes récentes</h2>'+(vendues||'<p>Aucune vente enregistrée.</p>');
 }
 function reglages(){
@@ -1522,12 +1541,12 @@ function monnaie(){
     +evolution();
 }
 const benefice=v=>(v.prix*(1-v.com/100)-v.envoi-v.achat)*v.qte;
-function comptes(){
+function comptes(M=miennes,V=ventes,P=possedees()){
   const somme=(l,k)=>l.reduce((t,x)=>t+x[k]*x.qte,0);
-  const encours=possedees().filter(c=>miennes[cle(c)].achat).reduce((t,c)=>t+net(c),0), realise=ventes.reduce((t,v)=>t+benefice(v),0);
-  return {achats:somme([...Object.values(miennes),...ventes],'achat'),ventes:somme(ventes,'prix'),encours,realise,total:encours+realise};
+  const encours=P.filter(c=>miennes[cle(c)].achat).reduce((t,c)=>t+net(c),0), realise=V.reduce((t,v)=>t+benefice(v),0);
+  return {achats:somme([...Object.values(M),...V],'achat'),ventes:somme(V,'prix'),encours,realise,total:encours+realise};
 }
-const tableComptes=x=>`<table><tr><td>Achats</td><td>${depense(x.achats)}</td></tr><tr><td>Ventes</td><td>${recette(x.ventes)}</td></tr><tr><td>Déjà encaissé (cartes vendues)</td><td>${couleur(x.realise)}</td></tr><tr><td>En cours (cartes gardées, si vendues aujourd’hui)</td><td>${couleur(x.encours)}</td></tr></table>`;
+const tableComptes=(x,sc)=>`<table><tr><td>Achats</td><td>${depense(x.achats)}</td></tr><tr><td>Ventes</td><td>${recette(x.ventes)}</td></tr><tr><td>${sc?'Déjà encaissé (produits vendus)':'Déjà encaissé (cartes vendues)'}</td><td>${couleur(x.realise)}</td></tr><tr><td>${sc?'En cours (produits gardés, si vendus aujourd’hui)':'En cours (cartes gardées, si vendues aujourd’hui)'}</td><td>${couleur(x.encours)}</td></tr></table>`;
 const totalComptes=x=>`<small>Bénéfice ou perte au total, frais déduits</small><span class="gros ${x.total<0?'dn':'up'}">${signe(x.total)}</span>`;
 function vendre(c){
   const m=miennes[cle(c)];
@@ -1889,6 +1908,8 @@ $('vue').addEventListener('change',async e=>{
   chargerTout();const y=scrollY;voir();scrollTo(0,y);
 });
 $('vue').addEventListener('click',e=>{
+  const tv=e.target.closest('[data-type-vente]');
+  if(tv){typeVente=tv.dataset.typeVente;const y=scrollY;voir();scrollTo(0,y);return}
   const v=e.target.closest('[data-vue-recent]');
   if(v){vueRecent=v.dataset.vueRecent;const y=scrollY;voir();scrollTo(0,y)}
 });
@@ -1919,9 +1940,11 @@ $('vue').addEventListener('input',e=>{
   rapide.q=e.target.value;$('rr').innerHTML=resultatsRapides();
 });
 $('q').oninput=()=>{vue.carte=null;chargerTout();voir()};
+// Même écriture pour « 30ème », « 30e », « 30th », « 30 ans » et « 30ᵉ »
+const uni=t=>simple(t.normalize('NFKD')).replace(/(\d+)\s*(?:ans|eme|ieme|th|e)(?![a-z0-9])/g,'$1e').replace(/anniversary|anniv(?![a-z])/g,'anniversaire').replace(/(\d+e) celebration/g,'$1 anniversaire');
 function correspond(c,mots){
-  c.t=c.t||simple(titre(c)+' '+c.n+' '+(c.s||''));
-  return mots.every(mot=>{
+  if(!c.t){const e=D.extensions[c.x]||{};c.t=uni([titre(c),c.n,c.s,nomExt(c),e.n,e.en,e.g].filter(Boolean).join(' '))}
+  return uni(mots.join(' ')).split(' ').every(mot=>{
     // « 094/088 » ou « 94 » : le numéro en bas à gauche de la carte
     const n=mot.match(/^0*(\d+)(?:\/\w+)?$/);
     if(n) return String(c.num||'').replace(/^0+/,'')===n[1]||c.t.split(' ').includes(mot);
