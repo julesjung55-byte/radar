@@ -13,6 +13,8 @@ permissions:
   contents: write
   pages: write
   id-token: write
+concurrency:
+  group: radar
 jobs:
   radar:
     runs-on: ubuntu-latest
@@ -32,7 +34,12 @@ jobs:
           git config user.name radar
           git config user.email radar@users.noreply.github.com
           git add historique
-          git diff --cached --quiet || (git commit -m "releve du jour" && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "releve du jour"
+          # Si GitHub a changé entre-temps, on reprend ces changements avant d'envoyer.
+          # Un échec ici ne doit pas empêcher la mise en ligne du site.
+          for essai in 1 2 3; do git pull --rebase && git push && exit 0; git rebase --abort 2>/dev/null; sleep 5; done
+          echo "::warning::Relevé non enregistré, il sera refait au prochain lancement"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
