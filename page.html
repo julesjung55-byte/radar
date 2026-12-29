@@ -242,6 +242,7 @@ h2 .i-hausse{color:var(--up)}h2 .i-baisse{color:var(--dn)}h2 .i-etoile,h2 .i-sac
 :root:root[data-noel][data-theme=auto] .vedette{--su:#FFFFFF}}
 :root[data-noel] .vedette{background:linear-gradient(var(--su),var(--su)) padding-box,repeating-linear-gradient(45deg,#fff 0 9px,#e8233a 9px 18px) border-box;animation:none}
 :root[data-noel] header{border-bottom:6px solid;border-image:repeating-linear-gradient(45deg,#fff 0 8px,#e8233a 8px 16px) 6;margin-bottom:8px;padding-bottom:4px}
+.cpt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.cpt div{border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:8px;text-align:center}.cpt b{display:block;font-size:22px}.cpt small{display:block;opacity:.75}
 </style>
 <header><img class="logo" src="icone.png?v=4" alt=""><h1>CardRise</h1><span id="nom"></span><button id="reg" aria-label="Réglages"></button></header><p id="info">Chargement…</p>
 <div class="barre"><input id="q" placeholder="Chercher une carte" aria-label="Chercher une carte"><button id="lg" aria-label="Changer la langue des cartes">FR</button><div id="zf"></div></div>
@@ -315,6 +316,8 @@ Courbe du prix|Price chart|価格グラフ
 prix payé {} €|price paid {0} €|購入価格 {0} €
 Si vous vendez, après frais :|If you sell, after fees:|売却した場合（手数料差引後）：
 Image indisponible|No image|画像なし
+Cartes vendues|Cards sold|販売枚数
+Cartes achetées|Cards bought|購入枚数
 Chargement de l’image…|Loading image…|画像を読み込み中…
 Prix instable|Unstable price|価格不安定
 À vérifier|To check|要確認
@@ -1118,11 +1121,12 @@ let vueRecent='hist';
 // Date de départ du bilan général : la plus ancienne connue
 let debutCompte=0;
 try{debutCompte=+localStorage.getItem('depuis')||0;if(!debutCompte){debutCompte=Date.now();localStorage.setItem('depuis',debutCompte)}}catch(e){debutCompte=Date.now()}
+const compteur=(a,v)=>`<div class="cpt"><div><b>${a}</b><small>Cartes achetées</small></div><div><b>${v}</b><small>Cartes vendues</small></div></div>`;
 function bilanGeneral(){
   const tout=[...Object.values(miennes),...ventes], tr=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
   const depuis=Math.min(debutCompte,...Object.values(miennes).map(m=>m.le||Infinity),...ventes.map(v=>Math.min(v.le||Infinity,v.id)));
   const nb=l=>l.reduce((t,x)=>t+x.qte,0), somme=(l,k)=>l.reduce((t,x)=>t+x[k]*x.qte,0);
-  return `<h2><i class=i-barres></i> Bilan général</h2><div class="mc"><b>Depuis le ${new Date(depuis).toLocaleDateString(LOCALE)}</b><table>${tr(`Achats (${nb(tout)})`,depense(somme(tout,'achat')))}${tr(`Ventes (${nb(ventes)})`,recette(somme(ventes,'prix')))}${tr('Bénéfice sur les ventes',couleur(ventes.reduce((t,v)=>t+benefice(v),0)))}${tr('Cartes encore gardées',nb(Object.values(miennes)))}</table></div>`;
+  return `<h2><i class=i-barres></i> Bilan général</h2><div class="mc"><b>Depuis le ${new Date(depuis).toLocaleDateString(LOCALE)}</b>${compteur(nb(tout),nb(ventes))}<table>${tr('Achats',depense(somme(tout,'achat')))}${tr('Ventes',recette(somme(ventes,'prix')))}${tr('Bénéfice sur les ventes',couleur(ventes.reduce((t,v)=>t+benefice(v),0)))}${tr('Cartes encore gardées',nb(Object.values(miennes)))}</table></div>`;
 }
 const sousOnglets=()=>`<nav>${[['hist','Historique'],['bilan','Bénéfices et bilan']].map(([v,n])=>`<button data-vue-recent="${v}" class="${v===vueRecent?'on':''}">${n}</button>`).join('')}</nav>`;
 const couleur=x=>`<span class="${x<0?'dn':'up'}">${signe(x)}</span>`;
@@ -1154,7 +1158,7 @@ function bilanGlobal(){
     +graphiqueGains(mois)
     +bilanGeneral()
     +'<h2><i class=i-agenda></i> Bilan du mois</h2>'+Object.keys(mois).map(Number).sort((a,b)=>b-a).map((k,i)=>{const x=mois[k];
-      return `${i===1?'<h2>Mois précédents</h2>':''}<div class="mc"><b>${nomMois(k)}</b><table>${tr(`Achats (${x.nbA})`,depense(x.achats))}${tr(`Ventes (${x.nbV})`,recette(x.ventes))}${tr('Bénéfice sur les ventes',couleur(x.gain))}</table></div>`}).join('')
+      return `${i===1?'<h2>Mois précédents</h2>':''}<div class="mc"><b>${nomMois(k)}</b>${compteur(x.nbA,x.nbV)}<table>${tr('Achats',depense(x.achats))}${tr('Ventes',recette(x.ventes))}${tr('Bénéfice sur les ventes',couleur(x.gain))}</table></div>`}).join('')
     +'<p>Les cartes ajoutées sans date ne figurent pas dans les achats du mois.</p>'
     +(latent.length?`<h2><i class=i-cartes></i> Cartes gardées, une par une</h2><table>${latent.map(x=>tr(esc(titre(x.c)),couleur(x.g))).join('')}</table>`:'');
 }
